@@ -1,5 +1,5 @@
-// MedDue PWA Service Worker (v5.5.1)
-const CACHE_NAME = 'meddue-cache-v5.5.1';
+// MedDue PWA Service Worker (v5.5.12)
+const CACHE_NAME = 'meddue-cache-v5.5.12';
 
 const APP_ASSETS = [
   './',
@@ -7,8 +7,8 @@ const APP_ASSETS = [
   './changelog.html',
   './arquitectura.html',
   './modos.html',
-  './meddue.css?v=5.5.1',
-  './app.js?v=5.5.1',
+  './meddue.css?v=5.5.12',
+  './app.js?v=5.5.12',
   './styles.css?v=3.0.1',
   './scripts.js',
   './manifest.webmanifest',
@@ -25,7 +25,7 @@ const APP_ASSETS = [
   './images/showcase-calendario-light.jpg',
   './images/showcase-progreso-light.jpg',
   './images/dispositivo.png',
-  './images/qr-code.png?v=4.0.0',
+  './images/qr-code.png?v=5.5.2',
   './images/calendar-feature.png',
   './images/notifications-feature.png',
   './images/reports-feature.png',

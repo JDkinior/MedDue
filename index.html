@@ -28,12 +28,13 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="meddue.css?v=5.5.1" />
+  <link rel="stylesheet" href="meddue.css?v=5.5.12" />
   <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.18/dist/lenis.min.js" defer></script>
-  <script src="app.js?v=5.5.1" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js" defer></script>
+  <script src="app.js?v=5.5.12" defer></script>
 </head>
 <body>
   <div class="scroll-progress-bar" aria-hidden="true"></div>
@@ -484,16 +485,23 @@
         </div>
 
         <div class="showcase-device">
-          <div class="phone-shell showcase-phone">
-            <div class="phone-screen showcase-screen">
-              <div class="showcase-slide" id="showcase-recetas" role="tabpanel" aria-labelledby="showcase-tab-recetas">
-                <video class="showcase-video" src="Video/Recetaspage.mp4" controls loop muted playsinline preload="metadata" poster="images/showcase-receta-dark.jpg" aria-label="Demostración del plan de recetas"></video>
-              </div>
-              <div class="showcase-slide" id="showcase-cuidador" role="tabpanel" aria-labelledby="showcase-tab-cuidador" hidden>
-                <video class="showcase-video" src="Video/cuidadorpage.mp4" loop muted playsinline preload="none" aria-label="Demostración del Modo Cuidador"></video>
-              </div>
-              <div class="showcase-slide" id="showcase-animales" role="tabpanel" aria-labelledby="showcase-tab-animales" hidden>
-                <video class="showcase-video" src="Video/animalespage.mp4" loop muted playsinline preload="none" aria-label="Demostración del Modo Animales"></video>
+          <div class="showcase-mask-wrap">
+            <div class="phone-shell showcase-phone">
+              <div class="phone-screen showcase-screen">
+                <div class="showcase-slide" id="showcase-recetas" role="tabpanel" aria-labelledby="showcase-tab-recetas">
+                  <video class="showcase-video" src="Video/Recetaspage.mp4" width="300" height="563" loading="lazy" controls loop muted playsinline preload="metadata" poster="images/showcase-receta-dark.jpg" aria-label="Demostración del plan de recetas"></video>
+                </div>
+                <div class="showcase-slide" id="showcase-cuidador" role="tabpanel" aria-labelledby="showcase-tab-cuidador" hidden>
+                  <video class="showcase-video" src="Video/cuidadorpage.mp4" width="300" height="563" loading="lazy" loop muted playsinline preload="none" aria-label="Demostración del Modo Cuidador"></video>
+                </div>
+                <div class="showcase-slide" id="showcase-animales" role="tabpanel" aria-labelledby="showcase-tab-animales" hidden>
+                  <video class="showcase-video" src="Video/animalespage.mp4" width="300" height="563" loading="lazy" loop muted playsinline preload="none" aria-label="Demostración del Modo Animales"></video>
+                </div>
+                <div class="showcase-loading" aria-live="polite">
+                  <progress class="showcase-spinner-a11y" aria-label="Cargando demostración"></progress>
+                  <span class="showcase-spinner" aria-hidden="true"></span>
+                  <span>Cargando vista previa…</span>
+                </div>
               </div>
             </div>
           </div>
@@ -560,7 +568,7 @@
               <div><span class="meta-label">Seguridad</span><span class="meta-value">Open Source</span></div>
             </div>
 
-            <a id="main-download-btn" href="https://github.com/JDkinior/MediTime/releases/latest" class="btn btn-primary btn-lg" target="_blank" rel="noopener noreferrer">
+            <a id="main-download-btn" href="https://github.com/JDkinior/MedDue/releases/latest" class="btn btn-primary btn-lg" target="_blank" rel="noopener noreferrer">
               <span>Descargar MedDue APK</span>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
             </a>
@@ -574,7 +582,7 @@
           </div>
 
           <figure class="download-qr">
-            <img id="download-qr-image" src="images/qr-code.png?v=4.0.0" alt="Código QR para descargar MedDue" width="180" height="180" loading="lazy" />
+            <img id="download-qr-image" src="images/qr-code.png?v=5.5.2" alt="Código QR para descargar MedDue" width="180" height="180" loading="lazy" />
             <figcaption>Escanea con tu teléfono Android para descargar el APK al instante.</figcaption>
           </figure>
         </div>

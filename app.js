@@ -978,10 +978,13 @@
               tz += shapes.driftVec[i3 + 2] * released * (0.65 + Math.sin(t * 1.9 + phase) * 0.45);
             } else {
               const start = (1 - shapes.birthY[i]) * 0.84;
-              const settled = THREE.MathUtils.smoothstep(layout.formation, start, start + 0.16);
+              const isDissolving = layout.dissolve !== undefined;
+              const sweep = isDissolving ? layout.dissolve : layout.formation;
+              const step = THREE.MathUtils.smoothstep(sweep, start, start + 0.16);
+              const settled = isDissolving ? 1 - step : step;
               tx = cloudX + (tx - cloudX) * settled;
               ty = cloudY + (ty - cloudY) * settled;
-              flash = Math.max(0, 1 - Math.abs(layout.formation - start - 0.08) / 0.13) * 0.72;
+              flash = Math.max(0, 1 - Math.abs(sweep - start - 0.08) / 0.13) * 0.72;
             }
           }
 
@@ -1299,6 +1302,14 @@
     };
 
     if (prefersReducedMotion) return;
+    const syncHeroStickyTop = () => {
+      if (!hero) return;
+      const vh = window.innerHeight || (threeCtrl ? threeCtrl.getViewport().height : 0);
+      const stickyTop = Math.min(0, Math.round(vh - hero.offsetHeight));
+      hero.style.setProperty('--hero-sticky-top', `${stickyTop}px`);
+    };
+    syncHeroStickyTop();
+
     const { gsap, ScrollTrigger } = window;
     const hasScrollTrigger = Boolean(gsap && ScrollTrigger);
     const usesNativeStory = () => compactView.matches || !hasScrollTrigger;
@@ -1395,7 +1406,7 @@
       threeCtrl.state.targetScale = phoneOriginScale;
       threeCtrl.masterGroup.position.copy(phoneOriginPos);
       threeCtrl.masterGroup.scale.setScalar(phoneOriginScale);
-      threeCtrl.masterGroup.rotation.set(-0.07, -0.227, 0);
+      threeCtrl.masterGroup.rotation.set(compactView.matches ? 0 : -0.07, compactView.matches ? 0 : -0.227, 0);
 
       const updateHeroTransition = (p) => {
         if (lowerActive) return;
@@ -1414,9 +1425,7 @@
           ? Math.max(0, Math.min(1, (phoneRect.bottom - waveCrestY) / phoneRect.height))
           : Math.max(0, Math.min(1, (p - 0.01) / 0.55));
         const compact = compactView.matches;
-        const compactScanEnd = 0.28;
-        // The phone and wave scroll together on smaller screens.
-        const d = compact ? smoothstep(p, 0.01, compactScanEnd) : waveProgress;
+        const d = waveProgress;
 
         if (compact) syncPhoneOrigin();
 
@@ -1442,7 +1451,7 @@
           const bottomPad = heroMaskWrap
             ? Math.max(0, heroMaskWrap.offsetHeight - (heroPhone.offsetTop + phoneH))
             : 0;
-          const cutPx = d <= 0.001 ? 0 : bottomPad + phoneH * d;
+          const cutPx = d <= 0.001 ? 0 : bottomPad * Math.min(1, d / 0.06) + phoneH * d;
           const edgePx = cutPx + 34;
           const maskGrad = d >= 0.99
             ? 'linear-gradient(to top, transparent 0%, transparent 100%)'
@@ -1485,7 +1494,7 @@
           const waveDistance = phoneRect ? phoneRect.top - waveCrestY : 0;
           const waveTravel = clamp(waveDistance + storyTop - HEADER_SCROLL_OFFSET, 1, 260);
           const waveMix = phoneRect ? clamp(waveDistance / waveTravel, 0, 1) : clamp((p - 0.62) / 0.38, 0, 1);
-          const rawM = compact ? clamp((p - compactScanEnd) / 0.48, 0, 1) : waveMix;
+          const rawM = waveMix;
           const m = rawM * rawM * (3 - 2 * rawM);
           threeCtrl.state.dissolveProgress = 1.0 + rawM * 0.35;
           threeCtrl.state.isDigitizing = false;
@@ -1563,16 +1572,23 @@
         if (usesNativeStory()) markStoryDirty();
       }, { passive: true });
       const handleStoryResize = () => {
+        syncHeroStickyTop();
         syncPhoneOrigin();
         syncStorySlot();
         storyDirty = true;
         if (usesNativeStory()) syncStoryFromViewport();
       };
+      if (typeof ResizeObserver !== 'undefined' && hero) {
+        new ResizeObserver(handleStoryResize).observe(hero);
+      }
       window.addEventListener('resize', handleStoryResize, { passive: true });
       window.addEventListener('orientationchange', handleStoryResize, { passive: true });
       window.addEventListener('pageshow', markStoryDirty);
       window.addEventListener('hashchange', markStoryDirty);
-      document.fonts?.ready.then(markStoryDirty);
+      document.fonts?.ready.then(() => {
+        syncHeroStickyTop();
+        markStoryDirty();
+      });
       syncStoryFromViewport();
 
       if (hasScrollTrigger) {
@@ -1612,6 +1628,7 @@
   function initLowerParticles(threeCtrl, setLowerActive) {
     const app = $('#app');
     const device = $('.showcase-device', app);
+    const maskWrap = $('.showcase-mask-wrap', device);
     const phone = $('.showcase-phone', device);
     const pricing = $('#pricing');
     const download = $('.download-layout');
@@ -1654,12 +1671,23 @@
       const progress = clamp((entrance - phoneRect.top) / (entrance - completion), 0, 1);
       const formation = smoothstep(progress, 0.02, 0.86);
       const reveal = smoothstep(progress, 0.34, 1);
-      const fade = smoothstep(priceRect.top / height, 0.54, 0.70);
-      const isRevealing = reveal > 0 && reveal < 1;
-      phone.classList.toggle('is-assembling', isRevealing);
-      device.style.setProperty('--showcase-reveal', `${(reveal * 100).toFixed(2)}%`);
-      device.style.setProperty('--showcase-phone-opacity', reveal > 0 ? fade.toFixed(3) : '0');
-      device.style.setProperty('--showcase-beam-opacity', (isRevealing ? Math.sin(reveal * Math.PI) * 0.86 : 0).toFixed(3));
+      const exitProgress = clamp((0.88 - priceRect.top / height) / 0.38, 0, 1);
+      const exitCut = smoothstep(exitProgress, 0, 0.72);
+      const exitDissolve = smoothstep(exitProgress, 0.12, 0.98);
+      const isDissolvingPhase = exitProgress > 0 && reveal >= 0.95;
+      const effectiveReveal = isDissolvingPhase ? exitCut : Math.min(reveal, 1 - exitCut);
+      const isRevealing = effectiveReveal > 0 && effectiveReveal < 1;
+      const beamOpacity = isRevealing ? Math.min(1, Math.sin(effectiveReveal * Math.PI) * 1.7) * 0.92 : 0;
+      const maskTarget = maskWrap || phone;
+      maskTarget.classList.toggle('is-assembling', !isDissolvingPhase && isRevealing);
+      maskTarget.classList.toggle('is-dissolving', isDissolvingPhase && isRevealing);
+      device.style.setProperty('--showcase-progress', effectiveReveal.toFixed(4));
+      device.style.setProperty('--showcase-reveal', `${(effectiveReveal * 100).toFixed(2)}%`);
+      device.style.setProperty(
+        '--showcase-phone-opacity',
+        (isDissolvingPhase ? exitCut < 1 : effectiveReveal > 0) ? '1' : '0'
+      );
+      device.style.setProperty('--showcase-beam-opacity', beamOpacity.toFixed(3));
 
       if (appRect.top > height * 0.77) {
         state.layout = null;
@@ -1725,7 +1753,7 @@
           halo,
           groupAtRect(downloadButton.getBoundingClientRect())
         ]);
-      } else if (priceRect.top <= height * 0.66) {
+      } else if (priceRect.top <= height * 0.50) {
         const visibleTop = Math.max(priceRect.top, 64);
         const visibleBottom = Math.min(priceRect.bottom, height);
         const waveHeight = Math.min(priceRect.height * 0.49, height * 0.51);
@@ -1734,8 +1762,11 @@
         ]);
       } else {
         const lift = width > 960 ? (1 - smoothstep(progress, 0, 0.30)) * Math.min(96, height * 0.10) : 0;
-        const opacity = (0.36 + formation * 0.60) * (1 - reveal * fade);
-        setLayout('phone', '#38bdf8', opacity, 0.071, [
+        const opacity = isDissolvingPhase
+          ? (0.48 + (1 - exitDissolve) * 0.48) * exitCut
+          : (0.48 + Math.min(formation, 1 - exitDissolve) * 0.48) * (1 - effectiveReveal);
+        const showcaseColors = { recetas: '#38bdf8', cuidador: '#a78bfa', animales: '#10b981' };
+        setLayout('phone', showcaseColors[app.dataset.showcaseMode] || '#38bdf8', opacity, 0.071, [
           groupAt(
             phoneRect.left + phoneRect.width / 2,
             phoneRect.top - lift + phoneRect.height / 2,
@@ -1743,7 +1774,11 @@
             (phoneRect.height / 2 + 3) / 1.775
           )
         ]);
-        state.layout.formation = formation;
+        if (isDissolvingPhase) {
+          state.layout.dissolve = exitDissolve;
+        } else {
+          state.layout.formation = Math.min(formation, 1 - exitDissolve);
+        }
       }
     };
 
@@ -1753,6 +1788,7 @@
     threeCtrl.addBeforeRender(() => {
       if (lowerDirty) sync();
     }, { prepend: true });
+    app.addEventListener('meddue-showcase-change', markLowerDirty);
     window.addEventListener('scroll', markLowerDirty, { passive: true });
     window.addEventListener('resize', markLowerDirty, { passive: true });
     window.addEventListener('orientationchange', markLowerDirty, { passive: true });
@@ -1765,24 +1801,73 @@
 
   // --- 6. DEMOSTRACIÓN DE MEDDUE ---
   function initShowcase() {
+    const appSection = $('#app');
+    const screen = $('.showcase-screen');
+    const device = $('.showcase-device');
     const tabs = $$('.showcase-tab');
     const slides = $$('.showcase-slide');
     const videos = $$('.showcase-video');
+    const modes = ['recetas', 'cuidador', 'animales'];
     let currentSlide = 0;
     let inView = false;
+
+    const warmVideo = (video, level = 'metadata') => {
+      if (!video) return;
+      const rank = { none: 0, metadata: 1, auto: 2 };
+      const current = video.getAttribute('preload') || 'none';
+      if ((rank[level] || 0) > (rank[current] || 0)) {
+        video.preload = level;
+      }
+      if (video.readyState === 0) {
+        video.load();
+      }
+    };
+
+    const syncLoadingState = () => {
+      const activeVideo = videos[currentSlide];
+      if (!activeVideo) return;
+      const ready = activeVideo.readyState >= 2 || (!activeVideo.paused && activeVideo.currentTime > 0);
+      activeVideo.classList.toggle('is-ready', ready);
+      if (screen) screen.classList.toggle('is-loading', !ready);
+    };
 
     const syncVideos = () => {
       videos.forEach((video, index) => {
         if (!inView || document.hidden || index !== currentSlide) {
           video.pause();
         } else if (!prefersReducedMotion) {
+          warmVideo(video, 'auto');
           video.play().catch(() => {});
         }
       });
     };
 
+    videos.forEach((video, index) => {
+      const markReady = () => {
+        video.classList.add('is-ready');
+        if (index === currentSlide && screen) screen.classList.remove('is-loading');
+      };
+      video.addEventListener('loadeddata', markReady);
+      video.addEventListener('canplay', markReady);
+      video.addEventListener('canplaythrough', markReady);
+      video.addEventListener('playing', markReady);
+      video.addEventListener('timeupdate', () => {
+        if (video.readyState >= 2 || video.currentTime > 0) markReady();
+      });
+      video.addEventListener('waiting', () => {
+        if (index === currentSlide && video.readyState < 2 && screen) {
+          screen.classList.add('is-loading');
+        }
+      });
+      if (video.readyState >= 2) video.classList.add('is-ready');
+    });
+
     const selectSlide = (index) => {
       currentSlide = index;
+      if (appSection) {
+        appSection.dataset.showcaseMode = modes[index] || 'recetas';
+        appSection.dispatchEvent(new CustomEvent('meddue-showcase-change'));
+      }
       tabs.forEach((tab, i) => {
         const selected = i === index;
         tab.classList.toggle('active', selected);
@@ -1790,11 +1875,16 @@
         tab.tabIndex = selected ? 0 : -1;
         slides[i].hidden = !selected;
       });
+      warmVideo(videos[index], 'auto');
+      syncLoadingState();
       syncVideos();
     };
 
     tabs.forEach((tab, i) => {
       tab.addEventListener('click', () => selectSlide(i));
+      tab.addEventListener('pointerenter', () => warmVideo(videos[i], 'auto'), { passive: true });
+      tab.addEventListener('touchstart', () => warmVideo(videos[i], 'auto'), { passive: true });
+      tab.addEventListener('focus', () => warmVideo(videos[i], 'auto'));
       tab.addEventListener('keydown', (event) => {
         const next = {
           ArrowRight: (i + 1) % tabs.length,
@@ -1811,11 +1901,20 @@
       });
     });
 
+    if (appSection) {
+      const warmObserver = new IntersectionObserver((entries, obs) => {
+        if (!entries[0].isIntersecting) return;
+        videos.forEach((video) => warmVideo(video, 'auto'));
+        obs.unobserve(appSection);
+      }, { rootMargin: '400px 0px' });
+      warmObserver.observe(appSection);
+    }
+
     const observer = new IntersectionObserver(([entry]) => {
-      inView = entry.isIntersecting && entry.intersectionRatio >= 0.35;
+      inView = entry.isIntersecting && entry.intersectionRatio >= 0.15;
       syncVideos();
-    }, { threshold: 0.35 });
-    observer.observe($('.showcase-device'));
+    }, { threshold: 0.15 });
+    if (device) observer.observe(device);
     document.addEventListener('visibilitychange', syncVideos);
     videos.forEach((video) => { video.controls = prefersReducedMotion; });
     selectSlide(0);
@@ -1840,8 +1939,46 @@
       });
     });
 
+    function updateDownloadQr(url, tag) {
+      const qrEl = $('#download-qr-image');
+      if (!qrEl || typeof window.qrcode !== 'function' || !url) return;
+      try {
+        const qr = window.qrcode(0, 'M');
+        qr.addData(url);
+        qr.make();
+        const count = qr.getModuleCount();
+        const margin = 2;
+        const totalModules = count + margin * 2;
+        const size = 360;
+        const cellSize = size / totalModules;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, size, size);
+        ctx.fillStyle = '#000000';
+        for (let r = 0; r < count; r++) {
+          for (let c = 0; c < count; c++) {
+            if (qr.isDark(r, c)) {
+              const x = Math.floor((c + margin) * cellSize);
+              const y = Math.floor((r + margin) * cellSize);
+              const w = Math.ceil((c + margin + 1) * cellSize) - x;
+              const h = Math.ceil((r + margin + 1) * cellSize) - y;
+              ctx.fillRect(x, y, w, h);
+            }
+          }
+        }
+        qrEl.src = canvas.toDataURL('image/png');
+        if (tag) qrEl.alt = `Código QR para descargar MedDue ${tag} (APK)`;
+      } catch {
+        // Keep static fallback QR image if generation fails
+      }
+    }
+
     // Latest GitHub APK metadata (silent fallback to v2.38.0 if offline/rate-limited)
-    fetch('https://api.github.com/repos/JDkinior/MediTime/releases/latest', {
+    fetch('https://api.github.com/repos/JDkinior/MedDue/releases/latest', {
       headers: { Accept: 'application/vnd.github.v3+json' }
     })
       .then((r) => (r.ok ? r.json() : null))
@@ -1855,6 +1992,7 @@
         if (verEl) verEl.textContent = rel.tag_name;
         if (mainBtn && url) mainBtn.href = url;
         if (heroBtn && url) heroBtn.setAttribute('title', `Descargar MedDue ${rel.tag_name}`);
+        if (url) updateDownloadQr(url, rel.tag_name);
       })
       .catch(() => {});
 
