@@ -1802,7 +1802,6 @@
   // --- 6. DEMOSTRACIÓN DE MEDDUE ---
   function initShowcase() {
     const appSection = $('#app');
-    const screen = $('.showcase-screen');
     const device = $('.showcase-device');
     const tabs = $$('.showcase-tab');
     const slides = $$('.showcase-slide');
@@ -1821,14 +1820,6 @@
       if (video.readyState === 0) {
         video.load();
       }
-    };
-
-    const syncLoadingState = () => {
-      const activeVideo = videos[currentSlide];
-      if (!activeVideo) return;
-      const ready = activeVideo.readyState >= 2 || (!activeVideo.paused && activeVideo.currentTime > 0);
-      activeVideo.classList.toggle('is-ready', ready);
-      if (screen) screen.classList.toggle('is-loading', !ready);
     };
 
     const syncVideos = () => {
@@ -1852,26 +1843,11 @@
     };
 
     videos.forEach((video, index) => {
-      const markReady = () => {
-        video.classList.add('is-ready');
-        if (index === currentSlide) {
-          if (screen) screen.classList.remove('is-loading');
-          warmSecondaryMetadata();
-        }
+      const onReady = () => {
+        if (index === currentSlide) warmSecondaryMetadata();
       };
-      video.addEventListener('loadeddata', markReady);
-      video.addEventListener('canplay', markReady);
-      video.addEventListener('canplaythrough', markReady);
-      video.addEventListener('playing', markReady);
-      video.addEventListener('timeupdate', () => {
-        if (video.readyState >= 2 || video.currentTime > 0) markReady();
-      });
-      video.addEventListener('waiting', () => {
-        if (index === currentSlide && video.readyState < 2 && screen) {
-          screen.classList.add('is-loading');
-        }
-      });
-      if (video.readyState >= 2) video.classList.add('is-ready');
+      video.addEventListener('loadeddata', onReady);
+      video.addEventListener('canplay', onReady);
     });
 
     const selectSlide = (index) => {
@@ -1888,7 +1864,6 @@
         slides[i].hidden = !selected;
       });
       warmVideo(videos[index], 'auto');
-      syncLoadingState();
       syncVideos();
     };
 
