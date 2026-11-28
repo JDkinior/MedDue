@@ -1842,10 +1842,22 @@
       });
     };
 
+    let warmedSecondary = false;
+    const warmSecondaryMetadata = () => {
+      if (warmedSecondary) return;
+      warmedSecondary = true;
+      videos.forEach((v, idx) => {
+        if (idx !== currentSlide) warmVideo(v, 'metadata');
+      });
+    };
+
     videos.forEach((video, index) => {
       const markReady = () => {
         video.classList.add('is-ready');
-        if (index === currentSlide && screen) screen.classList.remove('is-loading');
+        if (index === currentSlide) {
+          if (screen) screen.classList.remove('is-loading');
+          warmSecondaryMetadata();
+        }
       };
       video.addEventListener('loadeddata', markReady);
       video.addEventListener('canplay', markReady);
@@ -1904,7 +1916,8 @@
     if (appSection) {
       const warmObserver = new IntersectionObserver((entries, obs) => {
         if (!entries[0].isIntersecting) return;
-        videos.forEach((video) => warmVideo(video, 'auto'));
+        warmVideo(videos[currentSlide], 'auto');
+        if (videos[currentSlide]?.readyState >= 2) warmSecondaryMetadata();
         obs.unobserve(appSection);
       }, { rootMargin: '400px 0px' });
       warmObserver.observe(appSection);

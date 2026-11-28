@@ -1739,12 +1739,6 @@ html[data-theme="light"] .footer {
 .showcase-video {
   object-fit: cover;
   display: block;
-  opacity: 0;
-  transition: opacity 220ms ease;
-}
-
-.showcase-video.is-ready {
-  opacity: 1;
 }
 
 .showcase-loading {
