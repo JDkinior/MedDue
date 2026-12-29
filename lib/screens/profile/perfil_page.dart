@@ -19,6 +19,7 @@ import 'package:meditime/widgets/profile_avatar.dart';
 import 'package:meditime/services/profile_cache_service.dart';
 import 'package:meditime/widgets/modern_app_bar.dart';
 import 'package:meditime/widgets/modern_content_fade.dart';
+import 'package:meditime/core/app_icons.dart';
 
 class PerfilPage extends StatefulWidget {
   final GlobalKey? profileKey;
@@ -502,7 +503,7 @@ class _PerfilPageState extends State<PerfilPage> {
                                     color: AppTheme.primaryColor,
                                     shape: BoxShape.circle,
                                   ),
-                                  child: const Icon(Icons.camera_alt, color: Colors.white, size: 14),
+                                  child: const AppIcon(icon: HugeIcons.strokeRoundedCamera01, color: Colors.white, size: 14),
                                 ),
                               ),
                             ),
@@ -532,7 +533,7 @@ class _PerfilPageState extends State<PerfilPage> {
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    Icon(Icons.email_outlined, color: AppTheme.primaryColor, size: 14),
+                                    AppIcon(icon: HugeIcons.strokeRoundedMail01, color: AppTheme.primaryColor, size: 14),
                                     const SizedBox(width: 6),
                                     Text(
                                       _emailController.text,
@@ -562,19 +563,19 @@ class _PerfilPageState extends State<PerfilPage> {
                           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                           children: [
                             _buildHeaderStatItem(
-                              icon: Icons.calendar_month_rounded,
+                              icon: HugeIcons.strokeRoundedCalendar04,
                               label: l10n?.profileBirthDate ?? 'Fecha de nacimiento',
                               value: _dobController.text.isNotEmpty ? _dobController.text : (l10n?.profileNotSpecified ?? 'No especificado'),
                             ),
                             _buildStatDivider(),
                             _buildHeaderStatItem(
-                              icon: Icons.water_drop_rounded,
+                              icon: HugeIcons.strokeRoundedDroplet,
                               label: l10n?.profileBloodType ?? 'Tipo de sangre',
                               value: _bloodTypeController.text.isNotEmpty ? _bloodTypeController.text : (l10n?.profileNotSpecified ?? 'No especificado'),
                             ),
                             _buildStatDivider(),
                             _buildHeaderStatItem(
-                              icon: Icons.shield_rounded,
+                              icon: HugeIcons.strokeRoundedShield01,
                               label: l10n?.profileAllergies ?? 'Alergias',
                               value: _allergiesController.text.isNotEmpty ? _allergiesController.text : (l10n?.profileNotSpecified ?? 'No especificado'),
                             ),
@@ -593,13 +594,13 @@ class _PerfilPageState extends State<PerfilPage> {
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _buildSectionTitle(l10n?.profilePersonalData ?? 'Datos Personales', Icons.person_outline_rounded),
+                      _buildSectionTitle(l10n?.profilePersonalData ?? 'Datos Personales', HugeIcons.strokeRoundedUser),
                       const SizedBox(height: 8),
                       _buildEditableOrDisplayField(
                         controller: _nameController,
                         labelText: l10n?.profileName ?? 'Nombre',
                         hintText: l10n?.profileNameHint ?? 'Tu nombre completo',
-                        icon: Icons.person_outline_rounded,
+                        icon: HugeIcons.strokeRoundedUser,
                         focusNode: _nameFocusNode,
                       ),
                       _buildEditableOrDisplayField(
@@ -607,7 +608,7 @@ class _PerfilPageState extends State<PerfilPage> {
                         labelText: l10n?.profilePhone ?? 'Número de Teléfono',
                         hintText: l10n?.profilePhoneHint ?? 'Tu número de teléfono',
                         keyboardType: TextInputType.phone,
-                        icon: Icons.phone_outlined,
+                        icon: HugeIcons.strokeRoundedCall02,
                         focusNode: _phoneFocusNode,
                       ),
                       _buildEditableOrDisplayField(
@@ -615,48 +616,48 @@ class _PerfilPageState extends State<PerfilPage> {
                         labelText: l10n?.profileEmail ?? 'Correo',
                         hintText: l10n?.profileEmailHint ?? 'Tu correo electrónico',
                         enabled: false,
-                        icon: Icons.email_outlined,
+                        icon: HugeIcons.strokeRoundedMail01,
                         focusNode: _emailFocusNode,
                       ),
                       _buildEditableOrDisplayField(
                         controller: _dobController,
                         labelText: l10n?.profileDob ?? 'Fecha de Nacimiento',
                         hintText: 'Ej: 01/01/1990',
-                        icon: Icons.calendar_month_outlined,
+                        icon: HugeIcons.strokeRoundedCalendar04,
                         focusNode: _dobFocusNode,
                         readOnly: true,
                         onTap: () => _selectDate(context),
                       ),
 
                       const SizedBox(height: 24),
-                      _buildSectionTitle(l10n?.profileMedicalData ?? 'Datos Médicos', Icons.favorite_border_rounded),
+                      _buildSectionTitle(l10n?.profileMedicalData ?? 'Datos Médicos', HugeIcons.strokeRoundedHeart),
                       const SizedBox(height: 8),
                       _buildEditableOrDisplayField(
                         controller: _bloodTypeController,
                         labelText: l10n?.profileBloodType ?? 'Tipo de Sangre',
                         hintText: l10n?.profileBloodTypeHint ?? 'Ej: O+',
-                        icon: Icons.water_drop_outlined,
+                        icon: HugeIcons.strokeRoundedDroplet,
                         focusNode: _bloodTypeFocusNode,
                       ),
                       _buildEditableOrDisplayField(
                         controller: _allergiesController,
                         labelText: l10n?.profileAllergies ?? 'Alergias',
                         hintText: l10n?.profileAllergiesHint ?? 'Ej: Penicilina',
-                        icon: Icons.shield_outlined,
+                        icon: HugeIcons.strokeRoundedShield01,
                         focusNode: _allergiesFocusNode,
                       ),
                       _buildEditableOrDisplayField(
                         controller: _medicationsController,
                         labelText: l10n?.profileImportantMeds ?? 'Medicamentos Importantes',
                         hintText: l10n?.profileImportantMedsHint ?? 'Los que tomas regularmente',
-                        icon: Icons.link_rounded,
+                        icon: HugeIcons.strokeRoundedLink01,
                         focusNode: _medicationsFocusNode,
                       ),
                       _buildEditableOrDisplayField(
                         controller: _medicalHistoryController,
                         labelText: l10n?.profileMedicalHistory ?? 'Historial Médico',
                         hintText: l10n?.profileMedicalHistoryHint ?? 'Condiciones médicas relevantes',
-                        icon: Icons.description_outlined,
+                        icon: HugeIcons.strokeRoundedFile02,
                         focusNode: _medicalHistoryFocusNode,
                       ),
                     ],
@@ -680,7 +681,7 @@ class _PerfilPageState extends State<PerfilPage> {
   }
 
   Widget _buildHeaderStatItem({
-    required IconData icon,
+    required AppIconData icon,
     required String label,
     required String value,
   }) {
@@ -693,7 +694,7 @@ class _PerfilPageState extends State<PerfilPage> {
               color: AppTheme.primaryColor.withValues(alpha: 0.08),
               shape: BoxShape.circle,
             ),
-            child: Icon(icon, color: AppTheme.primaryColor, size: 18),
+            child: AppIcon(icon: icon, color: AppTheme.primaryColor, size: 18),
           ),
           const SizedBox(height: 6),
           Text(
@@ -763,12 +764,12 @@ class _PerfilPageState extends State<PerfilPage> {
     return avatar;
   }
 
-  Widget _buildSectionTitle(String title, IconData icon) {
+  Widget _buildSectionTitle(String title, AppIconData icon) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 12.0),
       child: Row(
         children: [
-          Icon(icon, color: AppTheme.primaryColor, size: 20),
+          AppIcon(icon: icon, color: AppTheme.primaryColor, size: 20),
           const SizedBox(width: 8),
           Text(
             title,
@@ -820,7 +821,7 @@ class _PerfilPageState extends State<PerfilPage> {
         ),
         child: Row(
           children: [
-            const Icon(Icons.local_pharmacy_outlined, color: Colors.white, size: 28),
+            const AppIcon(icon: HugeIcons.strokeRoundedClinic, color: Colors.white, size: 28),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -842,7 +843,7 @@ class _PerfilPageState extends State<PerfilPage> {
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right, color: Colors.white),
+            const AppIcon(icon: HugeIcons.strokeRoundedArrowRight01, color: Colors.white),
           ],
         ),
       ),
@@ -853,7 +854,7 @@ class _PerfilPageState extends State<PerfilPage> {
     required TextEditingController controller,
     required String labelText,
     required String hintText,
-    required IconData icon,
+    required AppIconData icon,
     required FocusNode focusNode,
     TextInputType keyboardType = TextInputType.text,
     bool enabled = true,
@@ -891,7 +892,7 @@ class _PerfilPageState extends State<PerfilPage> {
                 color: AppTheme.primaryColor.withValues(alpha: 0.08),
                 shape: BoxShape.circle,
               ),
-              child: Icon(icon, color: AppTheme.primaryColor, size: 20),
+              child: AppIcon(icon: icon, color: AppTheme.primaryColor, size: 20),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -937,7 +938,7 @@ class _PerfilPageState extends State<PerfilPage> {
               ),
             ),
             if (enabled)
-              Icon(Icons.chevron_right, color: AppTheme.secondaryTextColor, size: 20),
+              AppIcon(icon: HugeIcons.strokeRoundedArrowRight01, color: AppTheme.secondaryTextColor, size: 20),
           ],
         ),
       ),
@@ -963,11 +964,11 @@ class _PerfilPageState extends State<PerfilPage> {
               color: AppTheme.primaryColor.withValues(alpha: 0.1),
               shape: BoxShape.circle,
             ),
-            child: Icon(
-              Icons.info_outline_rounded,
-              color: AppTheme.primaryColor,
-              size: 24,
-            ),
+            child: AppIcon(
+icon: HugeIcons.strokeRoundedInformationCircle,
+color: AppTheme.primaryColor,
+size: 24,
+),
           ),
           const SizedBox(width: 16),
           Expanded(

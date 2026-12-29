@@ -4,6 +4,7 @@ import 'package:meditime/theme/app_theme.dart';
 import 'package:meditime/widgets/modern_app_bar.dart';
 import 'package:meditime/widgets/modern_content_fade.dart';
 import 'package:meditime/widgets/primary_button.dart';
+import 'package:meditime/core/app_icons.dart';
 
 /// Pantalla completa y visor modal interactivo de Términos de Servicio y Política de Privacidad.
 class LegalDocumentPage extends StatefulWidget {
@@ -101,11 +102,11 @@ class _LegalDocumentPageState extends State<LegalDocumentPage>
             labelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5),
             tabs: const [
               Tab(
-                icon: Icon(Icons.description_outlined, size: 20),
+                icon: AppIcon(icon: HugeIcons.strokeRoundedFile02, size: 20),
                 text: 'Términos de Uso',
               ),
               Tab(
-                icon: Icon(Icons.shield_outlined, size: 20),
+                icon: AppIcon(icon: HugeIcons.strokeRoundedShield01, size: 20),
                 text: 'Política de Privacidad',
               ),
             ],
@@ -127,7 +128,7 @@ class _LegalDocumentPageState extends State<LegalDocumentPage>
             ),
             child: Row(
               children: [
-                Icon(Icons.verified_rounded, size: 16, color: primaryColor),
+                AppIcon(icon: HugeIcons.strokeRoundedCheckmarkBadge01, size: 16, color: primaryColor),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -228,8 +229,8 @@ class _LegalDocumentPageState extends State<LegalDocumentPage>
                         : AppTheme.primaryColor.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: Icon(
-                    sec.icon,
+                  child: AppIcon(
+                    icon: sec.icon!,
                     size: 18,
                     color: sec.isHighlight ? Colors.teal : AppTheme.primaryColor,
                   ),

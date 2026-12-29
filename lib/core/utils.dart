@@ -1,5 +1,4 @@
 // lib/core/utils.dart
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:meditime/notifiers/preference_notifier.dart';
@@ -8,6 +7,7 @@ import 'package:meditime/models/tratamiento.dart';
 import 'package:meditime/services/tratamiento_service.dart';
 import 'package:meditime/theme/app_theme.dart';
 import 'package:meditime/l10n/generated/app_localizations.dart';
+import 'package:meditime/widgets/glass_surface.dart';
 
 /// Alias for TratamientoService date utility functions
 typedef TreatmentDateUtils = TratamientoService;
@@ -307,12 +307,11 @@ class AppUtils {
           backgroundColor: Colors.transparent,
           insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
           elevation: 0,
-          child: ClipRRect(
+          child: GlassSurface(
+            useGlass: useGlass,
+            mode: GlassMode.deferredBlur,
             borderRadius: BorderRadius.circular(28),
-            child: RepaintBoundary(
-              child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 14.0, sigmaY: 14.0),
-                child: Container(
+            child: Container(
                 constraints: const BoxConstraints(maxWidth: 400),
                 decoration: BoxDecoration(
                   color: useGlass
@@ -387,8 +386,6 @@ class AppUtils {
                   ],
                 ),
               ),
-            ),
-            ),
           ),
         );
       },

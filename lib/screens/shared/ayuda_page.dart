@@ -10,6 +10,8 @@ import 'package:meditime/l10n/generated/app_localizations.dart';
 import 'guia_optimizacion_page.dart';
 import 'instrucciones_page.dart';
 import 'legal_document_page.dart';
+import 'package:meditime/screens/tutorial/tutorial_hub_page.dart';
+import 'package:meditime/core/app_icons.dart';
 
 class AyudaPage extends StatelessWidget {
   const AyudaPage({super.key});
@@ -53,7 +55,7 @@ class AyudaPage extends StatelessWidget {
             title: l10n?.helpGuideTitle ?? 'Guía de Optimización de Recordatorios',
             subtitle: l10n?.helpGuideSubtitle ??
                 'Evita que el ahorro de batería o el sistema silencien tus alarmas. Diagnóstico en vivo y accesos directos a configuraciones.',
-            icon: Icons.shield_outlined,
+            icon: HugeIcons.strokeRoundedShield01,
             iconColor: Colors.white,
             gradient: LinearGradient(
               colors: [AppTheme.primaryColor, const Color(0xFF0072FF)],
@@ -79,13 +81,34 @@ class AyudaPage extends StatelessWidget {
             secondaryTextColor: secondaryTextColor,
             title: l10n?.helpHowToUseTitle ?? '¿Cómo usar la aplicación?',
             subtitle: l10n?.helpHowToUseSubtitle ?? 'Aprende a registrar tratamientos, horarios e inventario.',
-            icon: Icons.menu_book_rounded,
+            icon: HugeIcons.strokeRoundedBookOpen01,
             iconColor: Colors.teal,
             onTap: () {
               Navigator.push(
                 context,
                 MaterialPageRoute(
                   builder: (context) => const InstruccionesPage(),
+                ),
+              );
+            },
+          ),
+
+          // Tutoriales y Guías Interactivas
+          _buildItemCard(
+            context: context,
+            cardBg: cardBg,
+            primaryTextColor: primaryTextColor,
+            secondaryTextColor: secondaryTextColor,
+            title: 'Tutoriales y Guías Interactivas',
+            subtitle:
+                'Aprende a usar recetas, Modo Cuidador, Veterinaria y funciones Pro.',
+            icon: HugeIcons.strokeRoundedGraduationCap,
+            iconColor: const Color(0xFF7C3AED),
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const TutorialHubPage(),
                 ),
               );
             },
@@ -99,7 +122,7 @@ class AyudaPage extends StatelessWidget {
             secondaryTextColor: secondaryTextColor,
             title: l10n?.helpTermsTitle ?? 'Términos de uso',
             subtitle: l10n?.helpTermsSubtitle ?? 'Condiciones de servicio y responsabilidades.',
-            icon: Icons.description_outlined,
+            icon: HugeIcons.strokeRoundedFile02,
             iconColor: Colors.blueGrey,
             onTap: () {
               Navigator.push(
@@ -119,7 +142,7 @@ class AyudaPage extends StatelessWidget {
             secondaryTextColor: secondaryTextColor,
             title: l10n?.helpPrivacyTitle ?? 'Política de Privacidad',
             subtitle: l10n?.helpPrivacySubtitle ?? 'Cómo tratamos y protegemos tus datos médicos.',
-            icon: Icons.privacy_tip_outlined,
+            icon: HugeIcons.strokeRoundedShield02,
             iconColor: Colors.indigo,
             onTap: () {
               Navigator.push(
@@ -139,7 +162,7 @@ class AyudaPage extends StatelessWidget {
             secondaryTextColor: secondaryTextColor,
             title: l10n?.helpAppVersionTitle ?? 'Versión de la aplicación',
             subtitle: l10n?.helpAppVersionSubtitle ?? 'Información de la versión y compilación actual.',
-            icon: Icons.info_outline_rounded,
+            icon: HugeIcons.strokeRoundedInformationCircle,
             iconColor: Colors.blue,
             onTap: () {
               showDialog(
@@ -192,7 +215,7 @@ class AyudaPage extends StatelessWidget {
             secondaryTextColor: secondaryTextColor,
             title: l10n?.helpDevelopersTitle ?? 'Desarrolladores',
             subtitle: l10n?.helpDevelopersSubtitle ?? 'Equipo creador y créditos del proyecto.',
-            icon: Icons.code_rounded,
+            icon: HugeIcons.strokeRoundedCode,
             iconColor: Colors.deepPurple,
             onTap: () {
               showDialog(
@@ -285,7 +308,7 @@ class AyudaPage extends StatelessWidget {
     required BuildContext context,
     required String title,
     required String subtitle,
-    required IconData icon,
+    required AppIconData icon,
     required Color iconColor,
     required Gradient gradient,
     required VoidCallback onTap,
@@ -318,7 +341,7 @@ class AyudaPage extends StatelessWidget {
                     color: Colors.white.withValues(alpha: 0.2),
                     shape: BoxShape.circle,
                   ),
-                  child: Icon(icon, color: iconColor, size: 28),
+                  child: AppIcon(icon: icon, color: iconColor, size: 28),
                 ),
                 const SizedBox(width: 14),
                 Expanded(
@@ -345,11 +368,11 @@ class AyudaPage extends StatelessWidget {
                     ],
                   ),
                 ),
-                const Icon(
-                  Icons.arrow_forward_ios_rounded,
-                  color: Colors.white,
-                  size: 16,
-                ),
+                const AppIcon(
+icon: HugeIcons.strokeRoundedArrowRight01,
+color: Colors.white,
+size: 16,
+),
               ],
             ),
           ),
@@ -365,7 +388,7 @@ class AyudaPage extends StatelessWidget {
     required Color secondaryTextColor,
     required String title,
     required String subtitle,
-    required IconData icon,
+    required AppIconData icon,
     required Color iconColor,
     required VoidCallback onTap,
   }) {
@@ -396,7 +419,7 @@ class AyudaPage extends StatelessWidget {
             color: iconColor.withValues(alpha: 0.12),
             shape: BoxShape.circle,
           ),
-          child: Icon(icon, color: iconColor, size: 22),
+          child: AppIcon(icon: icon, color: iconColor, size: 22),
         ),
         title: Text(
           title,
@@ -416,11 +439,11 @@ class AyudaPage extends StatelessWidget {
             ),
           ),
         ),
-        trailing: const Icon(
-          Icons.chevron_right_rounded,
-          size: 20,
-          color: Colors.grey,
-        ),
+        trailing: const AppIcon(
+icon: HugeIcons.strokeRoundedArrowRight01,
+size: 20,
+color: Colors.grey,
+),
         onTap: onTap,
       ),
     );

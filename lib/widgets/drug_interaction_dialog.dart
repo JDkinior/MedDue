@@ -1,9 +1,10 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:meditime/notifiers/preference_notifier.dart';
 import 'package:meditime/theme/app_theme.dart';
 import 'package:meditime/l10n/generated/app_localizations.dart';
+import 'package:meditime/widgets/glass_surface.dart';
+import 'package:meditime/core/app_icons.dart';
 
 /// Diálogo estético para advertir al usuario sobre interacciones farmacológicas detectadas por IA.
 class DrugInteractionDialog extends StatelessWidget {
@@ -77,11 +78,11 @@ class DrugInteractionDialog extends StatelessWidget {
                       color: Colors.amber.shade100,
                       shape: BoxShape.circle,
                     ),
-                    child: Icon(
-                      Icons.warning_amber_rounded,
-                      color: Colors.amber.shade900,
-                      size: 26,
-                    ),
+                    child: AppIcon(
+icon: HugeIcons.strokeRoundedAlert02,
+color: Colors.amber.shade900,
+size: 26,
+),
                   ),
                   const SizedBox(width: 14),
                   Expanded(
@@ -110,11 +111,11 @@ class DrugInteractionDialog extends StatelessWidget {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(
-                      Icons.info_outline,
-                      color: isDark ? Colors.amber.shade300 : Colors.amber.shade900,
-                      size: 20,
-                    ),
+                    AppIcon(
+icon: HugeIcons.strokeRoundedInformationCircle,
+color: isDark ? Colors.amber.shade300 : Colors.amber.shade900,
+size: 20,
+),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
@@ -195,16 +196,11 @@ class DrugInteractionDialog extends StatelessWidget {
       ),
       elevation: useGlass ? 0 : 8,
       backgroundColor: Colors.transparent,
-      child: ClipRRect(
+      child: GlassSurface(
+        useGlass: useGlass,
+        mode: GlassMode.deferredBlur,
         borderRadius: BorderRadius.circular(28),
-        child: useGlass
-            ? RepaintBoundary(
-                child: BackdropFilter(
-                  filter: ImageFilter.blur(sigmaX: 14.0, sigmaY: 14.0),
-                  child: dialogContent,
-                ),
-              )
-            : dialogContent,
+        child: dialogContent,
       ),
     );
   }

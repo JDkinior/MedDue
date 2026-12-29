@@ -19,6 +19,7 @@ import 'package:meditime/services/tratamiento_service.dart';
 import 'package:meditime/widgets/modern_app_bar.dart';
 import 'package:meditime/widgets/modern_content_fade.dart';
 import 'package:meditime/screens/medication/editar_tratamiento_page.dart';
+import 'package:meditime/core/app_icons.dart';
 
 class DetalleRecetaPage extends StatefulWidget {
   final Tratamiento tratamiento;
@@ -282,11 +283,11 @@ class _DetalleRecetaPageState extends State<DetalleRecetaPage> {
               ),
               child: IconButton(
                 padding: EdgeInsets.zero,
-                icon: Icon(
-                  Icons.chevron_left_rounded,
-                  size: 26,
-                  color: AppTheme.primaryTextColor,
-                ),
+                icon: AppIcon(
+icon: HugeIcons.strokeRoundedArrowLeft01,
+size: 26,
+color: AppTheme.primaryTextColor,
+),
                 onPressed: () => Navigator.of(context).maybePop(),
               ),
             ),
@@ -311,11 +312,11 @@ class _DetalleRecetaPageState extends State<DetalleRecetaPage> {
                       ),
                       child: IconButton(
                         padding: EdgeInsets.zero,
-                        icon: Icon(
-                          Icons.edit_outlined,
-                          size: 20,
-                          color: AppTheme.primaryTextColor,
-                        ),
+                        icon: AppIcon(
+icon: HugeIcons.strokeRoundedPencilEdit02,
+size: 20,
+color: AppTheme.primaryTextColor,
+),
                         tooltip: l10n?.editTreatment ?? 'Editar receta',
                         onPressed: _showEditOptionsDialog,
                       ),
@@ -458,18 +459,18 @@ class _DetalleRecetaPageState extends State<DetalleRecetaPage> {
     }
   }
 
-  IconData _getDoseStatusIcon(DoseStatus status, bool isPast) {
+  AppIconData _getDoseStatusIcon(DoseStatus status, bool isPast) {
     switch (status) {
       case DoseStatus.tomada:
-        return Icons.check_circle_outline;
+        return HugeIcons.strokeRoundedCheckmarkCircle01;
       case DoseStatus.omitida:
-        return Icons.cancel_outlined;
+        return HugeIcons.strokeRoundedCancelCircle;
       case DoseStatus.notificada:
-        return Icons.notifications;
+        return HugeIcons.strokeRoundedNotification01;
       case DoseStatus.aplazada:
-        return Icons.schedule;
+        return HugeIcons.strokeRoundedClock01;
       case DoseStatus.pendiente:
-        return isPast ? Icons.notifications : Icons.alarm;
+        return isPast ? HugeIcons.strokeRoundedNotification01 : HugeIcons.strokeRoundedAlarmClock;
     }
   }
 
@@ -547,7 +548,7 @@ class _DetalleRecetaPageState extends State<DetalleRecetaPage> {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(statusIcon, color: statusColor, size: 16),
+              AppIcon(icon: statusIcon, color: statusColor, size: 16),
               const SizedBox(width: 6),
               Text(
                 statusText,
@@ -574,7 +575,7 @@ class _DetalleRecetaPageState extends State<DetalleRecetaPage> {
             Expanded(
               flex: 3,
               child: _buildPillActionButton(
-                icon: Icons.access_alarm_rounded,
+                icon: HugeIcons.strokeRoundedAlarmClock,
                 label: l10n?.actionSnooze ?? 'Aplazar',
                 color: Colors.orange,
                 onTap:
@@ -587,7 +588,7 @@ class _DetalleRecetaPageState extends State<DetalleRecetaPage> {
             Expanded(
               flex: 4,
               child: _buildPillActionButton(
-                icon: Icons.check_rounded,
+                icon: HugeIcons.strokeRoundedTick02,
                 label: l10n?.actionTake ?? 'Tomar',
                 color: const Color(0xFF10B981),
                 isHero: true,
@@ -601,7 +602,7 @@ class _DetalleRecetaPageState extends State<DetalleRecetaPage> {
             Expanded(
               flex: 3,
               child: _buildPillActionButton(
-                icon: Icons.close_rounded,
+                icon: HugeIcons.strokeRoundedCancel01,
                 label: l10n?.actionSkip ?? 'Omitir',
                 color: const Color(0xFFEF4444),
                 onTap:
@@ -617,7 +618,7 @@ class _DetalleRecetaPageState extends State<DetalleRecetaPage> {
   }
 
   Widget _buildPillActionButton({
-    required IconData icon,
+    required AppIconData icon,
     required String label,
     required Color color,
     required VoidCallback? onTap,
@@ -666,7 +667,7 @@ class _DetalleRecetaPageState extends State<DetalleRecetaPage> {
                       mainAxisAlignment: MainAxisAlignment.center,
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(icon, color: Colors.white, size: isHero ? 20 : 18),
+                        AppIcon(icon: icon, color: Colors.white, size: isHero ? 20 : 18),
                         const SizedBox(width: 6),
                         Flexible(
                           child: Text(
@@ -703,7 +704,7 @@ class _DetalleRecetaPageState extends State<DetalleRecetaPage> {
         valueListenable: _nowNotifier,
         builder: (context, _, __) {
           return _buildStatusBannerCard(
-            icon: Icons.notifications_active_rounded,
+            icon: HugeIcons.strokeRoundedNotification01,
             color: AppTheme.primaryColor,
             title:
                 (l10n?.doseDetailNextDosePrompt ?? 'Esta es la próxima dosis')
@@ -754,11 +755,11 @@ class _DetalleRecetaPageState extends State<DetalleRecetaPage> {
           ),
           child: Row(
             children: [
-              const Icon(
-                Icons.access_time_rounded,
-                color: Color(0xFFFE8A23),
-                size: 32,
-              ),
+              const AppIcon(
+icon: HugeIcons.strokeRoundedClock01,
+color: Color(0xFFFE8A23),
+size: 32,
+),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
@@ -801,11 +802,11 @@ class _DetalleRecetaPageState extends State<DetalleRecetaPage> {
                 ),
               ),
               const SizedBox(width: 8),
-              const Icon(
-                Icons.chevron_right_rounded,
-                color: Color(0xFF6D7A90),
-                size: 24,
-              ),
+              const AppIcon(
+icon: HugeIcons.strokeRoundedArrowRight01,
+color: Color(0xFF6D7A90),
+size: 24,
+),
             ],
           ),
         ),
@@ -814,7 +815,7 @@ class _DetalleRecetaPageState extends State<DetalleRecetaPage> {
   }
 
   Widget _buildStatusBannerCard({
-    required IconData icon,
+    required AppIconData icon,
     required Color color,
     required String title,
     required String subtitle,
@@ -828,7 +829,7 @@ class _DetalleRecetaPageState extends State<DetalleRecetaPage> {
       ),
       child: Row(
         children: [
-          Icon(icon, color: color, size: 32),
+          AppIcon(icon: icon, color: color, size: 32),
           const SizedBox(width: 14),
           Expanded(
             child: Column(
@@ -979,11 +980,11 @@ class _DetalleRecetaPageState extends State<DetalleRecetaPage> {
                         color: AppTheme.primaryColor.withValues(alpha: 0.1),
                         shape: BoxShape.circle,
                       ),
-                      child: Icon(
-                        Icons.edit_note_rounded,
-                        color: AppTheme.primaryColor,
-                        size: 24,
-                      ),
+                      child: AppIcon(
+icon: HugeIcons.strokeRoundedNoteEdit,
+color: AppTheme.primaryColor,
+size: 24,
+),
                     ),
                     const SizedBox(width: 14),
                     Expanded(
@@ -1036,11 +1037,11 @@ class _DetalleRecetaPageState extends State<DetalleRecetaPage> {
                             backgroundColor: AppTheme.primaryColor.withValues(
                               alpha: 0.1,
                             ),
-                            child: Icon(
-                              Icons.edit_calendar_outlined,
-                              color: AppTheme.primaryColor,
-                              size: 20,
-                            ),
+                            child: AppIcon(
+icon: HugeIcons.strokeRoundedCalendar04,
+color: AppTheme.primaryColor,
+size: 20,
+),
                           ),
                           title: Text(
                             l10n?.editSingleDose ?? 'Editar solo esta dosis',
@@ -1058,7 +1059,7 @@ class _DetalleRecetaPageState extends State<DetalleRecetaPage> {
                               color: AppTheme.secondaryTextColor,
                             ),
                           ),
-                          trailing: const Icon(Icons.chevron_right, size: 20),
+                          trailing: const AppIcon(icon: HugeIcons.strokeRoundedArrowRight01, size: 20),
                           onTap:
                               () => Navigator.of(sheetCtx).pop('single_dose'),
                         ),
@@ -1077,11 +1078,11 @@ class _DetalleRecetaPageState extends State<DetalleRecetaPage> {
                             backgroundColor: AppTheme.primaryColor.withValues(
                               alpha: 0.1,
                             ),
-                            child: Icon(
-                              Icons.medication_outlined,
-                              color: AppTheme.primaryColor,
-                              size: 20,
-                            ),
+                            child: AppIcon(
+icon: HugeIcons.strokeRoundedPill,
+color: AppTheme.primaryColor,
+size: 20,
+),
                           ),
                           title: Text(
                             l10n?.editFullTreatment ??
@@ -1100,7 +1101,7 @@ class _DetalleRecetaPageState extends State<DetalleRecetaPage> {
                               color: AppTheme.secondaryTextColor,
                             ),
                           ),
-                          trailing: const Icon(Icons.chevron_right, size: 20),
+                          trailing: const AppIcon(icon: HugeIcons.strokeRoundedArrowRight01, size: 20),
                           onTap:
                               () =>
                                   Navigator.of(sheetCtx).pop('full_treatment'),

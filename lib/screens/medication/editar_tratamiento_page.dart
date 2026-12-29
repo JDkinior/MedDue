@@ -15,6 +15,7 @@ import 'package:meditime/widgets/pill_icon.dart';
 import 'package:meditime/theme/app_theme.dart';
 import 'package:meditime/core/utils.dart';
 import 'package:meditime/l10n/generated/app_localizations.dart';
+import 'package:meditime/core/app_icons.dart';
 
 /// Pantalla personalizada y concisa para la edición completa del tratamiento.
 /// Muestra las dosis del medicamento en una lista visual con la estética de la app.
@@ -380,11 +381,11 @@ class _EditarTratamientoPageState extends State<EditarTratamientoPage> {
             ],
           ),
           child: IconButton(
-            icon: Icon(
-              Icons.arrow_back,
-              color: AppTheme.primaryTextColor,
-              size: 20,
-            ),
+            icon: AppIcon(
+icon: HugeIcons.strokeRoundedArrowLeft02,
+color: AppTheme.primaryTextColor,
+size: 20,
+),
             onPressed: () => Navigator.of(context).pop(false),
           ),
         ),
@@ -410,11 +411,11 @@ class _EditarTratamientoPageState extends State<EditarTratamientoPage> {
                     )
                     : TextButton.icon(
                       onPressed: _saveTreatment,
-                      icon: Icon(
-                        Icons.check_rounded,
-                        color: AppTheme.primaryColor,
-                        size: 20,
-                      ),
+                      icon: AppIcon(
+icon: HugeIcons.strokeRoundedTick02,
+color: AppTheme.primaryColor,
+size: 20,
+),
                       label: Text(
                         l10n?.commonSave ?? 'Guardar',
                         style: TextStyle(
@@ -440,7 +441,7 @@ class _EditarTratamientoPageState extends State<EditarTratamientoPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     _buildSectionHeader(
-                      icon: Icons.medication_rounded,
+                      icon: HugeIcons.strokeRoundedMedicine02,
                       title: 'Medicamento',
                     ),
                     const SizedBox(height: 16),
@@ -464,10 +465,10 @@ class _EditarTratamientoPageState extends State<EditarTratamientoPage> {
                           color: AppTheme.secondaryTextColor,
                           fontSize: 14,
                         ),
-                        prefixIcon: Icon(
-                          Icons.medication_outlined,
-                          color: AppTheme.primaryColor,
-                        ),
+                        prefixIcon: AppIcon(
+icon: HugeIcons.strokeRoundedPill,
+color: AppTheme.primaryColor,
+),
                         filled: true,
                         fillColor:
                             isDark
@@ -591,7 +592,7 @@ class _EditarTratamientoPageState extends State<EditarTratamientoPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     _buildSectionHeader(
-                      icon: Icons.access_time_filled_rounded,
+                      icon: HugeIcons.strokeRoundedClock01,
                       title: 'Dosis y Horarios',
                       trailing: Container(
                         padding: const EdgeInsets.symmetric(
@@ -651,7 +652,7 @@ class _EditarTratamientoPageState extends State<EditarTratamientoPage> {
                           child: Row(
                             children: [
                               IconButton(
-                                icon: const Icon(Icons.remove, size: 18),
+                                icon: const AppIcon(icon: HugeIcons.strokeRoundedMinusSign, size: 18),
                                 color:
                                     _dosisPorToma > 1
                                         ? AppTheme.primaryColor
@@ -679,7 +680,7 @@ class _EditarTratamientoPageState extends State<EditarTratamientoPage> {
                                 ),
                               ),
                               IconButton(
-                                icon: const Icon(Icons.add, size: 18),
+                                icon: const AppIcon(icon: HugeIcons.strokeRoundedAdd01, size: 18),
                                 color: AppTheme.primaryColor,
                                 onPressed: () {
                                   setState(() {
@@ -1014,11 +1015,11 @@ class _EditarTratamientoPageState extends State<EditarTratamientoPage> {
                                         ),
 
                                         // Icono de edición
-                                        Icon(
-                                          Icons.access_time_rounded,
-                                          size: 18,
-                                          color: AppTheme.primaryColor,
-                                        ),
+                                        AppIcon(
+icon: HugeIcons.strokeRoundedClock01,
+size: 18,
+color: AppTheme.primaryColor,
+),
                                       ],
                                     ),
                                   ),
@@ -1042,7 +1043,7 @@ class _EditarTratamientoPageState extends State<EditarTratamientoPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     _buildSectionHeader(
-                      icon: Icons.calendar_today_rounded,
+                      icon: HugeIcons.strokeRoundedCalendar04,
                       title: 'Duración del Tratamiento',
                     ),
                     const SizedBox(height: 16),
@@ -1164,11 +1165,11 @@ class _EditarTratamientoPageState extends State<EditarTratamientoPage> {
                         ),
                         child: Row(
                           children: [
-                            Icon(
-                              Icons.event_available_rounded,
-                              size: 16,
-                              color: AppTheme.primaryColor,
-                            ),
+                            AppIcon(
+icon: HugeIcons.strokeRoundedCalendar04,
+size: 16,
+color: AppTheme.primaryColor,
+),
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
@@ -1197,7 +1198,7 @@ class _EditarTratamientoPageState extends State<EditarTratamientoPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     _buildSectionHeader(
-                      icon: Icons.inventory_2_outlined,
+                      icon: HugeIcons.strokeRoundedPackage01,
                       title: 'Control de Inventario',
                     ),
                     const SizedBox(height: 12),
@@ -1283,7 +1284,7 @@ class _EditarTratamientoPageState extends State<EditarTratamientoPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     _buildSectionHeader(
-                      icon: Icons.notes_rounded,
+                      icon: HugeIcons.strokeRoundedNote01,
                       title: 'Notas e Indicaciones Médicas',
                     ),
                     const SizedBox(height: 14),
@@ -1358,10 +1359,10 @@ class _EditarTratamientoPageState extends State<EditarTratamientoPage> {
                               color: Colors.white,
                             ),
                           )
-                          : const Icon(
-                            Icons.check_circle_rounded,
-                            color: Colors.white,
-                          ),
+                          : const AppIcon(
+icon: HugeIcons.strokeRoundedCheckmarkCircle02,
+color: Colors.white,
+),
                   label: Text(
                     _isSaving ? 'Guardando...' : 'Guardar Cambios',
                     style: const TextStyle(
@@ -1412,7 +1413,7 @@ class _EditarTratamientoPageState extends State<EditarTratamientoPage> {
   }
 
   Widget _buildSectionHeader({
-    required IconData icon,
+    required AppIconData icon,
     required String title,
     Widget? trailing,
   }) {
@@ -1424,7 +1425,7 @@ class _EditarTratamientoPageState extends State<EditarTratamientoPage> {
             color: AppTheme.primaryColor.withValues(alpha: 0.1),
             borderRadius: BorderRadius.circular(10),
           ),
-          child: Icon(icon, color: AppTheme.primaryColor, size: 20),
+          child: AppIcon(icon: icon, color: AppTheme.primaryColor, size: 20),
         ),
         const SizedBox(width: 10),
         Expanded(

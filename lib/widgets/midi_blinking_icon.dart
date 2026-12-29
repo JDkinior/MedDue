@@ -14,7 +14,8 @@ class MidiBlinkingIcon extends StatefulWidget {
   State<MidiBlinkingIcon> createState() => _MidiBlinkingIconState();
 }
 
-class _MidiBlinkingIconState extends State<MidiBlinkingIcon> {
+class _MidiBlinkingIconState extends State<MidiBlinkingIcon>
+    with WidgetsBindingObserver {
   bool _isBlinking = false;
   bool _precached = false;
   Timer? _blinkTimer;
@@ -23,7 +24,18 @@ class _MidiBlinkingIconState extends State<MidiBlinkingIcon> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _scheduleBlink();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) {
+      _blinkTimer?.cancel();
+      _blinkTimer = null;
+    } else if (_blinkTimer == null || !_blinkTimer!.isActive) {
+      _scheduleBlink();
+    }
   }
 
   @override
@@ -38,6 +50,7 @@ class _MidiBlinkingIconState extends State<MidiBlinkingIcon> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _blinkTimer?.cancel();
     super.dispose();
   }
@@ -57,10 +70,13 @@ class _MidiBlinkingIconState extends State<MidiBlinkingIcon> {
 
   @override
   Widget build(BuildContext context) {
+    final cacheDim = (widget.size * MediaQuery.devicePixelRatioOf(context)).round();
     return Image.asset(
       _isBlinking ? 'assets/chatbot/midi_blink.png' : 'assets/chatbot/midi_open.png',
       width: widget.size,
       height: widget.size,
+      cacheWidth: cacheDim,
+      cacheHeight: cacheDim,
       fit: BoxFit.contain,
       gaplessPlayback: true,
     );

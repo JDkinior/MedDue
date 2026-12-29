@@ -354,25 +354,38 @@ class _ModernAppBarState extends State<ModernAppBar> {
                 final alphaScale = widget.encapsulateOnScroll
                     ? (1.0 - progress).clamp(0.0, 1.0)
                     : 1.0;
+                final disableAnimations = MediaQuery.disableAnimationsOf(context);
+                final glassDecoration = BoxDecoration(
+                  color: isDark
+                      ? Theme.of(context).scaffoldBackgroundColor.withValues(
+                          alpha: (disableAnimations ? 0.92 : 0.78) * alphaScale,
+                        )
+                      : Colors.white.withValues(
+                          alpha: (disableAnimations ? 0.94 : 0.82) * alphaScale,
+                        ),
+                  border: Border(
+                    bottom: BorderSide(
+                      color: (isDark ? Colors.white : Colors.black).withValues(
+                        alpha: (isDark ? 0.08 : 0.06) * alphaScale,
+                      ),
+                      width: 1.0,
+                    ),
+                  ),
+                );
+                if (disableAnimations) {
+                  return RepaintBoundary(
+                    child: Container(decoration: glassDecoration),
+                  );
+                }
                 return RepaintBoundary(
                   child: ClipRect(
                     child: BackdropFilter(
-                      filter: ImageFilter.blur(sigmaX: 12.0, sigmaY: 12.0),
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: isDark
-                              ? Theme.of(context).scaffoldBackgroundColor.withValues(alpha: 0.78 * alphaScale)
-                              : Colors.white.withValues(alpha: 0.82 * alphaScale),
-                          border: Border(
-                            bottom: BorderSide(
-                              color: (isDark ? Colors.white : Colors.black).withValues(
-                                alpha: (isDark ? 0.08 : 0.06) * alphaScale,
-                              ),
-                              width: 1.0,
-                            ),
-                          ),
-                        ),
+                      filter: ImageFilter.blur(
+                        sigmaX: 7.0,
+                        sigmaY: 7.0,
+                        tileMode: TileMode.mirror,
                       ),
+                      child: Container(decoration: glassDecoration),
                     ),
                   ),
                 );

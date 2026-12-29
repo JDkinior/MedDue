@@ -1,6 +1,7 @@
 // lib/widgets/pill_icon.dart
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:meditime/core/app_icons.dart';
 
 /// Widget que dibuja un icono vectorial de una cápsula medicinal inclinada a 45 grados.
 class PillIcon extends StatelessWidget {
@@ -170,10 +171,10 @@ class _SachetPainter extends CustomPainter {
 /// - Comprimidos / Grageas / Tablets: TabletIcon
 /// - Cápsulas / Capsules: PillIcon
 /// - Sobres / Sachets / Envelopes: SachetIcon
-/// - Jarabes / Syrups: Icons.medication_liquid_rounded
-/// - Gotas / Drops: Icons.water_drop_outlined
-/// - Suspensiones / Suspensions: Icons.science_outlined
-/// - Emulsiones / Emulsions: Icons.opacity_rounded
+/// - Jarabes / Syrups: HugeIcons.strokeRoundedMedicineSyrup
+/// - Gotas / Drops: HugeIcons.strokeRoundedDroplet
+/// - Suspensiones / Suspensions: HugeIcons.strokeRoundedTestTube01
+/// - Emulsiones / Emulsions: HugeIcons.strokeRoundedDroplet
 class MedicationPresentationIcon extends StatelessWidget {
   final String presentation;
   final double size;
@@ -207,13 +208,13 @@ class MedicationPresentationIcon extends StatelessWidget {
     } else if (clean.contains('jarabe') ||
         clean.contains('syrup') ||
         clean.contains('xarope')) {
-      return Icon(Icons.medication_liquid_rounded, size: size, color: color);
+      return AppIcon(icon: HugeIcons.strokeRoundedMedicineSyrup, size: size, color: color);
     } else if (clean.contains('gota') || clean.contains('drop')) {
-      return Icon(Icons.water_drop_outlined, size: size, color: color);
+      return AppIcon(icon: HugeIcons.strokeRoundedDroplet, size: size, color: color);
     } else if (clean.contains('suspens')) {
-      return Icon(Icons.science_outlined, size: size, color: color);
+      return AppIcon(icon: HugeIcons.strokeRoundedTestTube01, size: size, color: color);
     } else if (clean.contains('emuls')) {
-      return Icon(Icons.opacity_rounded, size: size, color: color);
+      return AppIcon(icon: HugeIcons.strokeRoundedDroplet, size: size, color: color);
     } else {
       return PillIcon(size: size, color: color);
     }

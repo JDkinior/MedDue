@@ -62,6 +62,7 @@ import 'package:meditime/widgets/reports/full_treatment_breakdown_sheet.dart';
 import 'package:meditime/widgets/reports/treatment_accordion_card.dart';
 
 import 'package:meditime/widgets/reports/omission_analysis_sheet.dart';
+import 'package:meditime/core/app_icons.dart';
 
 
 
@@ -1002,7 +1003,7 @@ class _ReportesPageState extends State<ReportesPage> {
 
           IconButton(
 
-            icon: Icon(Icons.file_download_outlined, color: AppTheme.primaryColor),
+            icon: AppIcon(icon: HugeIcons.strokeRoundedFileDownload, color: AppTheme.primaryColor),
 
             onPressed: () async {
 
@@ -1696,7 +1697,7 @@ class _ReportesPageState extends State<ReportesPage> {
 
     final String title;
     final String message;
-    final IconData icon;
+    final AppIconData icon;
     final Color accentColor;
     final Color bgColor;
     final Color borderColor;
@@ -1705,21 +1706,21 @@ class _ReportesPageState extends State<ReportesPage> {
       accentColor = AppTheme.primaryColor;
       title = "Sin tomas en este período";
       message = "No hay dosis programadas para el rango de fechas seleccionado.";
-      icon = Icons.calendar_today_outlined;
+      icon = HugeIcons.strokeRoundedCalendar04;
       bgColor = isDark ? const Color(0xFF141923) : const Color(0xFFF1F5F9);
       borderColor = isDark ? const Color(0xFF283244) : const Color(0xFFCBD5E1);
     } else if (adherence >= 95) {
       accentColor = AppTheme.successColor;
       title = "Excelente adherencia";
       message = "Mantienes una constancia óptima en tus tomas. ¡Sigue así!";
-      icon = Icons.check_circle_outline;
+      icon = HugeIcons.strokeRoundedCheckmarkCircle01;
       bgColor = isDark ? const Color(0xFF0F231B) : const Color(0xFFECFDF5);
       borderColor = isDark ? const Color(0xFF1E4B39) : const Color(0xFFA7F3D0);
     } else if (adherence >= 80) {
       accentColor = AppTheme.primaryColor;
       title = "Buen progreso";
       message = "Vas por buen camino. Asocia tus tomas a hábitos diarios para no olvidar ninguna.";
-      icon = Icons.trending_up;
+      icon = HugeIcons.strokeRoundedTrendingUp;
       bgColor = isDark ? const Color(0xFF131D31) : const Color(0xFFEFF6FF);
       borderColor = isDark ? const Color(0xFF233B6E) : const Color(0xFFBFDBFE);
     } else if (adherence >= 60) {
@@ -1728,21 +1729,21 @@ class _ReportesPageState extends State<ReportesPage> {
       message = totalAplazadas >= 3
           ? "Has aplazado varias dosis. Evalúa ajustar los horarios en tu receta."
           : "Activa recordatorios 15 minutos antes de cada toma para tener tu medicamento listo.";
-      icon = Icons.lightbulb_outline;
+      icon = HugeIcons.strokeRoundedBulb;
       bgColor = isDark ? const Color(0xFF231B0E) : const Color(0xFFFFFBEB);
       borderColor = isDark ? const Color(0xFF4D3815) : const Color(0xFFFDE68A);
     } else if (adherence >= 40) {
       accentColor = const Color(0xFFF97316);
       title = "Dosis omitidas frecuentes";
       message = "Has omitido varias tomas. Sube el volumen de tus alarmas para no perder efectividad.";
-      icon = Icons.warning_amber_rounded;
+      icon = HugeIcons.strokeRoundedAlert02;
       bgColor = isDark ? const Color(0xFF26160F) : const Color(0xFFFFF7ED);
       borderColor = isDark ? const Color(0xFF542E1B) : const Color(0xFFFED7AA);
     } else {
       accentColor = AppTheme.errorColor;
       title = "Baja adherencia";
       message = "La mayoría de las dosis no se han registrado. Consulta a tu médico si tienes dificultades con el tratamiento.";
-      icon = Icons.error_outline_rounded;
+      icon = HugeIcons.strokeRoundedAlertCircle;
       bgColor = isDark ? const Color(0xFF261012) : const Color(0xFFFEF2F2);
       borderColor = isDark ? const Color(0xFF542025) : const Color(0xFFFECACA);
     }
@@ -1768,11 +1769,11 @@ class _ReportesPageState extends State<ReportesPage> {
               color: accentColor,
               borderRadius: BorderRadius.circular(10),
             ),
-            child: Icon(
-              icon,
-              color: Colors.white,
-              size: 20,
-            ),
+            child: AppIcon(
+icon: icon,
+color: Colors.white,
+size: 20,
+),
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -1830,7 +1831,7 @@ class _ReportesPageState extends State<ReportesPage> {
 
             _buildQuickStatCard(
 
-              icon: Icons.check_circle_outline,
+              icon: HugeIcons.strokeRoundedCheckmarkCircle01,
 
               iconColor: AppTheme.successColor,
 
@@ -1844,7 +1845,7 @@ class _ReportesPageState extends State<ReportesPage> {
 
             _buildQuickStatCard(
 
-              icon: Icons.cancel_outlined,
+              icon: HugeIcons.strokeRoundedCancelCircle,
 
               iconColor: AppTheme.errorColor,
 
@@ -1858,7 +1859,7 @@ class _ReportesPageState extends State<ReportesPage> {
 
             _buildQuickStatCard(
 
-              icon: Icons.notifications_outlined,
+              icon: HugeIcons.strokeRoundedNotification01,
 
               iconColor: const Color(0xFFFFB703),
 
@@ -1872,7 +1873,7 @@ class _ReportesPageState extends State<ReportesPage> {
 
             _buildQuickStatCard(
 
-              icon: Icons.watch_later_outlined,
+              icon: HugeIcons.strokeRoundedClock02,
 
               iconColor: Colors.orange,
 
@@ -1886,7 +1887,7 @@ class _ReportesPageState extends State<ReportesPage> {
 
             _buildQuickStatCard(
 
-              icon: Icons.percent,
+              icon: HugeIcons.strokeRoundedPercent,
 
               iconColor: AppTheme.primaryColor,
 
@@ -1912,7 +1913,7 @@ class _ReportesPageState extends State<ReportesPage> {
 
   Widget _buildQuickStatCard({
 
-    required IconData icon,
+    required AppIconData icon,
 
     required Color iconColor,
 
@@ -1970,7 +1971,7 @@ class _ReportesPageState extends State<ReportesPage> {
 
               decoration: BoxDecoration(color: iconBgColor, shape: BoxShape.circle),
 
-              child: Icon(icon, color: iconColor, size: 16),
+              child: AppIcon(icon: icon, color: iconColor, size: 16),
 
             ),
 
@@ -2591,7 +2592,7 @@ class _ReportesPageState extends State<ReportesPage> {
 
                 Color statusColor;
 
-                IconData statusIcon;
+                AppIconData statusIcon;
 
                 String statusText;
 
@@ -2603,7 +2604,7 @@ class _ReportesPageState extends State<ReportesPage> {
 
                     statusColor = AppTheme.successColor;
 
-                    statusIcon = Icons.check;
+                    statusIcon = HugeIcons.strokeRoundedTick02;
 
                     statusText = "Tomada";
 
@@ -2613,7 +2614,7 @@ class _ReportesPageState extends State<ReportesPage> {
 
                     statusColor = AppTheme.errorColor;
 
-                    statusIcon = Icons.close;
+                    statusIcon = HugeIcons.strokeRoundedCancel01;
 
                     statusText = "Omitida";
 
@@ -2623,7 +2624,7 @@ class _ReportesPageState extends State<ReportesPage> {
 
                     statusColor = Colors.amber;
 
-                    statusIcon = Icons.notifications;
+                    statusIcon = HugeIcons.strokeRoundedNotification01;
 
                     statusText = "Notificada";
 
@@ -2633,7 +2634,7 @@ class _ReportesPageState extends State<ReportesPage> {
 
                     statusColor = Colors.orange;
 
-                    statusIcon = Icons.schedule;
+                    statusIcon = HugeIcons.strokeRoundedClock01;
 
                     statusText = "Aplazada";
 
@@ -2643,7 +2644,7 @@ class _ReportesPageState extends State<ReportesPage> {
 
                     statusColor = Colors.grey;
 
-                    statusIcon = Icons.hourglass_empty;
+                    statusIcon = HugeIcons.strokeRoundedHourglass;
 
                     statusText = "Pendiente";
 
@@ -2669,15 +2670,11 @@ class _ReportesPageState extends State<ReportesPage> {
 
                     ),
 
-                    child: Icon(
-
-                      statusIcon,
-
-                      color: statusColor,
-
-                      size: 16,
-
-                    ),
+                    child: AppIcon(
+icon: statusIcon,
+color: statusColor,
+size: 16,
+),
 
                   ),
 
@@ -2869,15 +2866,11 @@ class _ReportesPageState extends State<ReportesPage> {
 
             ),
 
-            child: const Icon(
-
-              Icons.star_rounded,
-
-              color: Colors.white,
-
-              size: 22,
-
-            ),
+            child: const AppIcon(
+icon: HugeIcons.strokeRoundedStar,
+color: Colors.white,
+size: 22,
+),
 
           ),
 
@@ -2955,15 +2948,11 @@ class _ReportesPageState extends State<ReportesPage> {
 
               children: [
 
-                Icon(
-
-                  Icons.trending_up_rounded,
-
-                  color: isDark ? const Color(0xFF818CF8) : const Color(0xFF4F46E5),
-
-                  size: 14,
-
-                ),
+                AppIcon(
+icon: HugeIcons.strokeRoundedTrendingUp,
+color: isDark ? const Color(0xFF818CF8) : const Color(0xFF4F46E5),
+size: 14,
+),
 
                 const SizedBox(width: 4),
 
@@ -3093,15 +3082,11 @@ class _ReportesPageState extends State<ReportesPage> {
 
                 ),
 
-                child: const Icon(
-
-                  Icons.bar_chart,
-
-                  color: AppTheme.errorColor,
-
-                  size: 24,
-
-                ),
+                child: const AppIcon(
+icon: HugeIcons.strokeRoundedChartNoAxesColumn,
+color: AppTheme.errorColor,
+size: 24,
+),
 
               ),
 

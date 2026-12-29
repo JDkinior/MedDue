@@ -5,6 +5,7 @@ import 'package:meditime/models/caregiver_profile.dart';
 import 'package:meditime/notifiers/caregiver_notifier.dart';
 import 'package:meditime/notifiers/preference_notifier.dart';
 import 'package:meditime/theme/app_theme.dart';
+import 'package:meditime/core/app_icons.dart';
 
 class PrescriptionFormCard extends StatefulWidget {
   final Map<String, dynamic> prescriptionData;
@@ -209,10 +210,10 @@ class PrescriptionFormCardState extends State<PrescriptionFormCard> {
         children: [
           Row(
             children: [
-              Icon(
-                isSaved ? Icons.check_circle : Icons.receipt_long_rounded,
-                color: isSaved ? Colors.green : AppTheme.primaryColor,
-              ),
+              AppIcon(
+icon: isSaved ? HugeIcons.strokeRoundedCheckmarkCircle02 : HugeIcons.strokeRoundedFile02,
+color: isSaved ? Colors.green : AppTheme.primaryColor,
+),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
@@ -246,11 +247,11 @@ class PrescriptionFormCardState extends State<PrescriptionFormCard> {
                 ),
                 child: Row(
                   children: [
-                    Icon(
-                      isAnimal ? Icons.pets_rounded : Icons.person_rounded,
-                      size: 20,
-                      color: isAnimal ? Colors.teal : AppTheme.primaryColor,
-                    ),
+                    AppIcon(
+icon: isAnimal ? HugeIcons.strokeRoundedPawPrint : HugeIcons.strokeRoundedUser,
+size: 20,
+color: isAnimal ? Colors.teal : AppTheme.primaryColor,
+),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Column(
@@ -284,11 +285,11 @@ class PrescriptionFormCardState extends State<PrescriptionFormCard> {
                         ],
                       ),
                     ),
-                    Icon(
-                      Icons.check_circle_rounded,
-                      size: 18,
-                      color: isAnimal ? Colors.teal : AppTheme.primaryColor,
-                    ),
+                    AppIcon(
+icon: HugeIcons.strokeRoundedCheckmarkCircle02,
+size: 18,
+color: isAnimal ? Colors.teal : AppTheme.primaryColor,
+),
                   ],
                 ),
               )
@@ -300,13 +301,13 @@ class PrescriptionFormCardState extends State<PrescriptionFormCard> {
                   children: [
                     Row(
                       children: [
-                        Icon(
-                          isAnimal
-                              ? Icons.pets_rounded
-                              : Icons.person_outline_rounded,
-                          size: 16,
-                          color: isAnimal ? Colors.teal : AppTheme.primaryColor,
-                        ),
+                        AppIcon(
+icon: isAnimal
+                              ? HugeIcons.strokeRoundedPawPrint
+                              : HugeIcons.strokeRoundedUser,
+size: 16,
+color: isAnimal ? Colors.teal : AppTheme.primaryColor,
+),
                         const SizedBox(width: 6),
                         Text(
                           isAnimal
@@ -340,11 +341,11 @@ class PrescriptionFormCardState extends State<PrescriptionFormCard> {
                             value: null,
                             child: Row(
                               children: [
-                                Icon(
-                                  Icons.person_pin_rounded,
-                                  size: 18,
-                                  color: Colors.grey,
-                                ),
+                                AppIcon(
+icon: HugeIcons.strokeRoundedUserCircle,
+size: 18,
+color: Colors.grey,
+),
                                 SizedBox(width: 8),
                                 Text(
                                   'Mi Perfil Personal (Yo)',

@@ -17,6 +17,19 @@ class FirestoreService {
   static final StreamCache<String, List<Tratamiento>> _medicamentosCache =
       StreamCache<String, List<Tratamiento>>();
 
+  /// When a user belongs to a shared multi-user plan (Veterinarias, Clínicas,
+  /// Hospitales, or shared family pets), points `managed_profiles` to the
+  /// workspace owner's UID so all team members see and manage the same directory.
+  static String? activeWorkspaceOwnerUid;
+
+  String _resolveManagedOwnerUid(String userId) {
+    final sharedOwner = activeWorkspaceOwnerUid;
+    if (sharedOwner != null && sharedOwner.trim().isNotEmpty) {
+      return sharedOwner.trim();
+    }
+    return userId;
+  }
+
   FirestoreService() {
     _db.settings = const Settings(
       persistenceEnabled: true,
@@ -79,8 +92,9 @@ class FirestoreService {
   
   Future<List<CaregiverProfile>> getCaregiverProfiles(String userId) async {
     try {
+      final ownerId = _resolveManagedOwnerUid(userId);
       final query = await _getQueryFast(
-        _db.collection('users').doc(userId).collection('managed_profiles'),
+        _db.collection('users').doc(ownerId).collection('managed_profiles'),
       );
       return query.docs.map((doc) => CaregiverProfile.fromMap(doc.id, doc.data())).toList();
     } catch (e) {
@@ -89,18 +103,34 @@ class FirestoreService {
     }
   }
 
+  /// Real-time stream of managed profiles for the active personal or shared workspace.
+  Stream<List<CaregiverProfile>> getCaregiverProfilesStream(String userId) {
+    final ownerId = _resolveManagedOwnerUid(userId);
+    return _db
+        .collection('users')
+        .doc(ownerId)
+        .collection('managed_profiles')
+        .snapshots()
+        .map((snap) => snap.docs
+            .map((doc) => CaregiverProfile.fromMap(doc.id, doc.data()))
+            .toList());
+  }
+
   Future<void> saveCaregiverProfile(String userId, CaregiverProfile profile) {
-    return _db.collection('users').doc(userId).collection('managed_profiles').doc(profile.id).set(profile.toMap());
+    final ownerId = _resolveManagedOwnerUid(userId);
+    return _db.collection('users').doc(ownerId).collection('managed_profiles').doc(profile.id).set(profile.toMap());
   }
 
   Future<void> deleteCaregiverProfile(String userId, String profileId) {
-    return _db.collection('users').doc(userId).collection('managed_profiles').doc(profileId).delete();
+    final ownerId = _resolveManagedOwnerUid(userId);
+    return _db.collection('users').doc(ownerId).collection('managed_profiles').doc(profileId).delete();
   }
 
   Future<CaregiverProfile?> getCaregiverProfile(String userId, String profileId) async {
     try {
+      final ownerId = _resolveManagedOwnerUid(userId);
       final doc = await _getDocFast(
-        _db.collection('users').doc(userId).collection('managed_profiles').doc(profileId),
+        _db.collection('users').doc(ownerId).collection('managed_profiles').doc(profileId),
       );
       if (doc.exists && doc.data() != null) {
         return CaregiverProfile.fromMap(doc.id, doc.data()!);
@@ -127,6 +157,7 @@ class FirestoreService {
     }
 
     if (profileId != null && profileId.isNotEmpty) {
+      final ownerId = _resolveManagedOwnerUid(userId);
       final loadedProfile = await getCaregiverProfile(userId, profileId);
       final docRef = (loadedProfile != null &&
               loadedProfile.isExternalUser &&
@@ -138,7 +169,7 @@ class FirestoreService {
               .doc(docId)
           : _db
               .collection('users')
-              .doc(userId)
+              .doc(ownerId)
               .collection('managed_profiles')
               .doc(profileId)
               .collection('userMedicamentos')
@@ -161,10 +192,11 @@ class FirestoreService {
       debugPrint("Error verificando colección personal: $e");
     }
 
-    // 2. Buscar en perfiles gestionados del usuario (cuidador / animales)
+    // 2. Buscar en perfiles gestionados del usuario o espacio de trabajo compartido (cuidador / animales)
     try {
+      final ownerId = _resolveManagedOwnerUid(userId);
       final profilesSnap = await _getQueryFast(
-        _db.collection('users').doc(userId).collection('managed_profiles'),
+        _db.collection('users').doc(ownerId).collection('managed_profiles'),
       );
 
       for (final profileDoc in profilesSnap.docs) {
@@ -228,7 +260,8 @@ class FirestoreService {
     if (profile.isExternalUser && profile.linkedUid != null) {
       return _db.collection('medicamentos').doc(profile.linkedUid!).collection('userMedicamentos');
     }
-    return _db.collection('users').doc(userId).collection('managed_profiles').doc(profile.id).collection('userMedicamentos');
+    final ownerId = _resolveManagedOwnerUid(userId);
+    return _db.collection('users').doc(ownerId).collection('managed_profiles').doc(profile.id).collection('userMedicamentos');
   }
 
   /// Obtiene un `Stream` con la lista de todos los tratamientos de un usuario.
@@ -236,7 +269,10 @@ class FirestoreService {
   /// El `Stream` se actualiza automáticamente cuando hay cambios en Firestore.
   /// Transforma los documentos de Firestore en una lista de objetos `Tratamiento`.
   Stream<List<Tratamiento>> getMedicamentosStream(String userId, [CaregiverProfile? profile]) {
-    final cacheKey = profile == null ? userId : '${userId}_${profile.id}';
+    final ownerId = (profile != null && !profile.isExternalUser)
+        ? _resolveManagedOwnerUid(userId)
+        : userId;
+    final cacheKey = profile == null ? userId : '${ownerId}_${profile.id}';
     return _medicamentosCache.getStream(cacheKey, () {
       return _getMedicamentosCollection(userId, profile)
           .snapshots()
@@ -252,7 +288,10 @@ class FirestoreService {
 
   /// Obtiene los medicamentos de la cache de forma sincrónica.
   List<Tratamiento>? getCachedMedicamentos(String userId, [CaregiverProfile? profile]) {
-    final cacheKey = profile == null ? userId : '${userId}_${profile.id}';
+    final ownerId = (profile != null && !profile.isExternalUser)
+        ? _resolveManagedOwnerUid(userId)
+        : userId;
+    final cacheKey = profile == null ? userId : '${ownerId}_${profile.id}';
     return _medicamentosCache.getLastValue(cacheKey);
   }
 
@@ -274,23 +313,23 @@ class FirestoreService {
   /// Obtiene los tratamientos de todos los perfiles de cuidadores humanos.
   Future<List<Tratamiento>> getCaregiverTreatments(String userId, [List<CaregiverProfile>? profiles]) async {
     final targetProfiles = profiles ?? await getCaregiverProfiles(userId);
-    final List<Tratamiento> result = [];
-    for (final profile in targetProfiles.where((p) => !p.isAnimal)) {
-      final meds = await getMedicamentos(userId, profile);
-      result.addAll(meds);
-    }
-    return result;
+    final humanProfiles = targetProfiles.where((p) => !p.isAnimal).toList();
+    if (humanProfiles.isEmpty) return [];
+    final lists = await Future.wait(
+      humanProfiles.map((profile) => getMedicamentos(userId, profile)),
+    );
+    return [for (final meds in lists) ...meds];
   }
 
   /// Obtiene los tratamientos de todos los perfiles de animales / mascotas.
   Future<List<Tratamiento>> getAnimalTreatments(String userId, [List<CaregiverProfile>? profiles]) async {
     final targetProfiles = profiles ?? await getCaregiverProfiles(userId);
-    final List<Tratamiento> result = [];
-    for (final profile in targetProfiles.where((p) => p.isAnimal)) {
-      final meds = await getMedicamentos(userId, profile);
-      result.addAll(meds);
-    }
-    return result;
+    final animalProfiles = targetProfiles.where((p) => p.isAnimal).toList();
+    if (animalProfiles.isEmpty) return [];
+    final lists = await Future.wait(
+      animalProfiles.map((profile) => getMedicamentos(userId, profile)),
+    );
+    return [for (final meds in lists) ...meds];
   }
 
   /// Invalida la caché de medicamentos para un usuario o perfil específico, o toda la caché.
@@ -805,11 +844,29 @@ class FirestoreService {
       }
 
       try {
+        if (await prefs.isTreatmentRevoked(userId, docId, reload: false)) {
+          await prefs.removePendingOfflineDoseAction(
+            userId: actionUserId!,
+            docId: docId,
+            doseTimeIso: doseTimeIso,
+          );
+          continue;
+        }
         final resolved = await resolveMedicamentoWithProfile(
           userId,
           docId,
           profileId: profileId,
         );
+        final docRef = resolved?.docRef ?? getMedicamentoDocRef(userId, docId);
+        final docSnap = await _getDocFast(docRef);
+        if (!docSnap.exists) {
+          await prefs.removePendingOfflineDoseAction(
+            userId: actionUserId!,
+            docId: docId,
+            doseTimeIso: doseTimeIso,
+          );
+          continue;
+        }
         await updateDoseStatus(
           userId,
           docId,
@@ -874,6 +931,7 @@ class FirestoreService {
         .doc(userId)
         .collection('chats')
         .orderBy('lastUpdated', descending: true)
+        .limit(30)
         .snapshots();
   }
 

@@ -11,6 +11,7 @@ import 'package:meditime/screens/caregiver/add_edit_caregiver_profile_page.dart'
 import 'package:meditime/core/subscription_guard.dart';
 import 'package:meditime/widgets/modern_app_bar.dart';
 import 'package:meditime/widgets/modern_content_fade.dart';
+import 'package:meditime/core/app_icons.dart';
 
 class ManageCaregiverProfilesPage extends StatefulWidget {
   final bool isAnimalMode;
@@ -26,8 +27,7 @@ class _ManageCaregiverProfilesPageState extends State<ManageCaregiverProfilesPag
 
   bool _getEffectiveAnimalMode() {
     return widget.isAnimalMode ||
-        context.read<PreferenceNotifier>().isAnimalMode ||
-        context.read<CaregiverNotifier>().modeType == CaregiverModeType.veterinario;
+        context.read<PreferenceNotifier>().isAnimalMode;
   }
 
   Future<void> _deleteProfile(String profileId, String profileName) async {
@@ -38,7 +38,7 @@ class _ManageCaregiverProfilesPageState extends State<ManageCaregiverProfilesPag
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Row(
           children: [
-            const Icon(Icons.warning_amber_rounded, color: AppTheme.errorColor),
+            const AppIcon(icon: HugeIcons.strokeRoundedAlert02, color: AppTheme.errorColor),
             const SizedBox(width: 8),
             Text(isAnimal ? 'Eliminar Mascota' : 'Eliminar Paciente'),
           ],
@@ -79,9 +79,15 @@ class _ManageCaregiverProfilesPageState extends State<ManageCaregiverProfilesPag
       final profile = caregiverNotifier.managedProfiles.firstWhere((p) => p.id == profileId);
       final deletedMeds = await firestoreService.clearAllMedicamentos(userId, profile);
       for (final m in deletedMeds) {
+        try {
+          await NotificationService.revokeTreatmentLocally(userId, m.id);
+        } catch (_) {}
         if (m.prescriptionAlarmId != 0) {
           try {
-            await NotificationService.cancelTreatmentAlarms(m.prescriptionAlarmId);
+            await NotificationService.cancelTreatmentAlarms(
+              m.prescriptionAlarmId,
+              docId: m.id,
+            );
           } catch (_) {}
         }
       }
@@ -155,8 +161,7 @@ class _ManageCaregiverProfilesPageState extends State<ManageCaregiverProfilesPag
     final prefNotifier = context.watch<PreferenceNotifier>();
     final caregiverNotifier = context.watch<CaregiverNotifier>();
     final isAnimal = widget.isAnimalMode ||
-        prefNotifier.isAnimalMode ||
-        caregiverNotifier.modeType == CaregiverModeType.veterinario;
+        prefNotifier.isAnimalMode;
     final isClinico = isAnimal ? prefNotifier.animalModeType == 'veterinaria' : caregiverNotifier.modeType == CaregiverModeType.clinico;
 
     // Si estamos en modo animales, mostramos perfiles de animales si existen; de lo contrario todos
@@ -184,7 +189,7 @@ class _ManageCaregiverProfilesPageState extends State<ManageCaregiverProfilesPag
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _addProfile,
         backgroundColor: AppTheme.primaryColor,
-        icon: Icon(isAnimal ? Icons.pets_rounded : Icons.person_add_rounded, color: Colors.white),
+        icon: AppIcon(icon: isAnimal ? HugeIcons.strokeRoundedPawPrint : HugeIcons.strokeRoundedUserAdd01, color: Colors.white),
         label: Text(
           isAnimal ? 'Agregar Mascota' : 'Agregar Paciente',
           style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
@@ -220,7 +225,7 @@ class _ManageCaregiverProfilesPageState extends State<ManageCaregiverProfilesPag
                       children: [
                         Row(
                           children: [
-                            Icon(isAnimal ? Icons.pets_rounded : Icons.analytics_rounded, color: AppTheme.primaryColor, size: 22),
+                            AppIcon(icon: isAnimal ? HugeIcons.strokeRoundedPawPrint : HugeIcons.strokeRoundedChartNoAxesColumn, color: AppTheme.primaryColor, size: 22),
                             const SizedBox(width: 8),
                             Text(
                               isAnimal ? 'Resumen de Mascotas' : 'Resumen de Pacientes',
@@ -252,13 +257,13 @@ class _ManageCaregiverProfilesPageState extends State<ManageCaregiverProfilesPag
                     const SizedBox(height: 16),
                     Row(
                       children: [
-                        _buildStatItem('Total', countTotal.toString(), isAnimal ? Icons.pets_rounded : Icons.people_alt_rounded, Colors.blue),
+                        _buildStatItem('Total', countTotal.toString(), isAnimal ? HugeIcons.strokeRoundedPawPrint : HugeIcons.strokeRoundedUserGroup, Colors.blue),
                         if (isAnimal)
-                          _buildStatItem('Con Microchip', countWithMicrochip.toString(), Icons.qr_code_rounded, Colors.teal)
+                          _buildStatItem('Con Microchip', countWithMicrochip.toString(), HugeIcons.strokeRoundedQrCode, Colors.teal)
                         else if (isClinico)
-                          _buildStatItem('En Habitación', countWithRoom.toString(), Icons.hotel_rounded, Colors.amber.shade700)
+                          _buildStatItem('En Habitación', countWithRoom.toString(), HugeIcons.strokeRoundedBed, Colors.amber.shade700)
                         else
-                          _buildStatItem('Vinculados', countLinked.toString(), Icons.link_rounded, Colors.teal),
+                          _buildStatItem('Vinculados', countLinked.toString(), HugeIcons.strokeRoundedLink01, Colors.teal),
                       ],
                     ),
                   ],
@@ -288,11 +293,11 @@ class _ManageCaregiverProfilesPageState extends State<ManageCaregiverProfilesPag
                   ),
                   child: Column(
                     children: [
-                      Icon(
-                        isAnimal ? Icons.pets_rounded : Icons.person_search_rounded,
-                        size: 56,
-                        color: AppTheme.secondaryTextColor.withValues(alpha: 0.5),
-                      ),
+                      AppIcon(
+icon: isAnimal ? HugeIcons.strokeRoundedPawPrint : HugeIcons.strokeRoundedUserSearch01,
+size: 56,
+color: AppTheme.secondaryTextColor.withValues(alpha: 0.5),
+),
                       const SizedBox(height: 12),
                       Text(
                         isAnimal ? 'No tienes mascotas registradas' : 'No tienes pacientes registrados',
@@ -313,7 +318,7 @@ class _ManageCaregiverProfilesPageState extends State<ManageCaregiverProfilesPag
                       const SizedBox(height: 16),
                       OutlinedButton.icon(
                         onPressed: _addProfile,
-                        icon: const Icon(Icons.add_rounded),
+                        icon: const AppIcon(icon: HugeIcons.strokeRoundedAdd01),
                         label: Text(isAnimal ? 'Agregar Primera Mascota' : 'Agregar Primer Paciente'),
                         style: OutlinedButton.styleFrom(
                           foregroundColor: AppTheme.primaryColor,
@@ -360,7 +365,7 @@ class _ManageCaregiverProfilesPageState extends State<ManageCaregiverProfilesPag
                                 radius: 22,
                                 backgroundColor: color.withValues(alpha: 0.2),
                                 child: profile.isAnimal
-                                    ? Icon(Icons.pets_rounded, color: color, size: 22)
+                                    ? AppIcon(icon: HugeIcons.strokeRoundedPawPrint, color: color, size: 22)
                                     : Text(
                                         profile.name.isNotEmpty ? profile.name[0].toUpperCase() : '?',
                                         style: TextStyle(color: color, fontWeight: FontWeight.bold, fontSize: 18),
@@ -392,12 +397,12 @@ class _ManageCaregiverProfilesPageState extends State<ManageCaregiverProfilesPag
                                 ),
                               ),
                               IconButton(
-                                icon: Icon(Icons.edit_outlined, color: AppTheme.primaryColor),
+                                icon: AppIcon(icon: HugeIcons.strokeRoundedPencilEdit02, color: AppTheme.primaryColor),
                                 tooltip: 'Editar',
                                 onPressed: () => _editProfile(profile),
                               ),
                               IconButton(
-                                icon: const Icon(Icons.delete_outline_rounded, color: AppTheme.errorColor),
+                                icon: const AppIcon(icon: HugeIcons.strokeRoundedDelete02, color: AppTheme.errorColor),
                                 tooltip: 'Eliminar',
                                 onPressed: () => _deleteProfile(profile.id, profile.name),
                               ),
@@ -409,25 +414,25 @@ class _ManageCaregiverProfilesPageState extends State<ManageCaregiverProfilesPag
                             runSpacing: 6,
                             children: [
                               if (profile.species != null && profile.species!.isNotEmpty)
-                                _buildBadge(Icons.pets_rounded, profile.species!, AppTheme.primaryColor),
+                                _buildBadge(HugeIcons.strokeRoundedPawPrint, profile.species!, AppTheme.primaryColor),
                               if (profile.breed != null && profile.breed!.isNotEmpty)
-                                _buildBadge(Icons.info_outline_rounded, profile.breed!, Colors.teal),
+                                _buildBadge(HugeIcons.strokeRoundedInformationCircle, profile.breed!, Colors.teal),
                               if (profile.weight != null)
-                                _buildBadge(Icons.scale_rounded, '${profile.weight} kg', Colors.purple),
+                                _buildBadge(HugeIcons.strokeRoundedJusticeScale01, '${profile.weight} kg', Colors.purple),
                               if (profile.microchip != null && profile.microchip!.isNotEmpty)
-                                _buildBadge(Icons.qr_code_rounded, 'Chip: ${profile.microchip}', Colors.indigo),
+                                _buildBadge(HugeIcons.strokeRoundedQrCode, 'Chip: ${profile.microchip}', Colors.indigo),
                               if (profile.category != null && profile.category!.isNotEmpty)
-                                _buildBadge(Icons.category_outlined, profile.category!, AppTheme.primaryColor),
+                                _buildBadge(HugeIcons.strokeRoundedDashboardSquare01, profile.category!, AppTheme.primaryColor),
                               if (profile.roomNumber != null && profile.roomNumber!.isNotEmpty)
-                                _buildBadge(Icons.meeting_room_outlined, profile.isAnimal ? 'Box: ${profile.roomNumber}' : 'Hab: ${profile.roomNumber}', Colors.amber.shade800),
+                                _buildBadge(HugeIcons.strokeRoundedDoor01, profile.isAnimal ? 'Box: ${profile.roomNumber}' : 'Hab: ${profile.roomNumber}', Colors.amber.shade800),
                               if (profile.bloodType != null && profile.bloodType!.isNotEmpty)
-                                _buildBadge(Icons.bloodtype_outlined, profile.bloodType!, AppTheme.errorColor),
+                                _buildBadge(HugeIcons.strokeRoundedBloodType, profile.bloodType!, AppTheme.errorColor),
                               if (profile.isExternalUser)
-                                _buildBadge(Icons.link_rounded, 'Vinculado', Colors.teal),
+                                _buildBadge(HugeIcons.strokeRoundedLink01, 'Vinculado', Colors.teal),
                               if (profile.allergies != null && profile.allergies!.isNotEmpty)
-                                _buildBadge(Icons.warning_amber_rounded, 'Alergias: ${profile.allergies}', Colors.orange.shade800),
+                                _buildBadge(HugeIcons.strokeRoundedAlert02, 'Alergias: ${profile.allergies}', Colors.orange.shade800),
                               if (profile.notes != null && profile.notes!.isNotEmpty)
-                                _buildBadge(Icons.note_alt_outlined, 'Con notas', Colors.blueGrey),
+                                _buildBadge(HugeIcons.strokeRoundedNote01, 'Con notas', Colors.blueGrey),
                             ],
                           ),
                         ],
@@ -451,7 +456,7 @@ class _ManageCaregiverProfilesPageState extends State<ManageCaregiverProfilesPag
     );
   }
 
-  Widget _buildStatItem(String label, String value, IconData icon, Color color) {
+  Widget _buildStatItem(String label, String value, AppIconData icon, Color color) {
     return Expanded(
       child: Row(
         children: [
@@ -461,7 +466,7 @@ class _ManageCaregiverProfilesPageState extends State<ManageCaregiverProfilesPag
               color: color.withValues(alpha: 0.12),
               shape: BoxShape.circle,
             ),
-            child: Icon(icon, color: color, size: 20),
+            child: AppIcon(icon: icon, color: color, size: 20),
           ),
           const SizedBox(width: 10),
           Column(
@@ -489,7 +494,7 @@ class _ManageCaregiverProfilesPageState extends State<ManageCaregiverProfilesPag
     );
   }
 
-  Widget _buildBadge(IconData icon, String text, Color color) {
+  Widget _buildBadge(AppIconData icon, String text, Color color) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
@@ -500,7 +505,7 @@ class _ManageCaregiverProfilesPageState extends State<ManageCaregiverProfilesPag
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 13, color: color),
+          AppIcon(icon: icon, size: 13, color: color),
           const SizedBox(width: 4),
           Text(
             text,

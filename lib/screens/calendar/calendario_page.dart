@@ -26,6 +26,7 @@ import 'package:meditime/l10n/generated/app_localizations.dart';
 import 'package:meditime/widgets/modern_content_fade.dart';
 import 'package:meditime/widgets/calendar_expand_handle.dart';
 import 'package:meditime/widgets/pill_icon.dart';
+import 'package:meditime/core/app_icons.dart';
 
 class CalendarioPage extends StatefulWidget {
   final GlobalKey? calendarKey;
@@ -769,11 +770,11 @@ class _CalendarioContenidoState extends State<_CalendarioContenido> with SingleT
                       color: AppTheme.primaryColor.withValues(alpha: 0.1),
                       shape: BoxShape.circle,
                     ),
-                    child: Icon(
-                      Icons.medical_services_outlined,
-                      color: AppTheme.primaryColor,
-                      size: 24,
-                    ),
+                    child: AppIcon(
+icon: HugeIcons.strokeRoundedFirstAidKit,
+color: AppTheme.primaryColor,
+size: 24,
+),
                   ),
                   const SizedBox(width: 16),
                   Expanded(
@@ -860,11 +861,11 @@ class _CalendarioContenidoState extends State<_CalendarioContenido> with SingleT
                             color: AppTheme.successColor.withValues(alpha: 0.2),
                             shape: BoxShape.circle,
                           ),
-                          child: const Icon(
-                            Icons.check,
-                            color: AppTheme.successColor,
-                            size: 24,
-                          ),
+                          child: const AppIcon(
+icon: HugeIcons.strokeRoundedTick02,
+color: AppTheme.successColor,
+size: 24,
+),
                         ),
                         const SizedBox(width: 16),
                         Expanded(
@@ -919,11 +920,11 @@ class _CalendarioContenidoState extends State<_CalendarioContenido> with SingleT
                           backgroundColor: isDark
                               ? AppTheme.errorColor.withValues(alpha: 0.1)
                               : const Color(0xFFE8ECF2),
-                          child: const Icon(
-                            Icons.close,
-                            color: AppTheme.errorColor,
-                            size: 20,
-                          ),
+                          child: const AppIcon(
+icon: HugeIcons.strokeRoundedCancel01,
+color: AppTheme.errorColor,
+size: 20,
+),
                         ),
                         title: Text(
                           'Marcar como omitida',
@@ -977,11 +978,11 @@ class _CalendarioContenidoState extends State<_CalendarioContenido> with SingleT
                           backgroundColor: isDark
                               ? Colors.orange.withValues(alpha: 0.1)
                               : const Color(0xFFE8ECF2),
-                          child: const Icon(
-                            Icons.snooze,
-                            color: Colors.orange,
-                            size: 20,
-                          ),
+                          child: const AppIcon(
+icon: HugeIcons.strokeRoundedNotificationSnooze01,
+color: Colors.orange,
+size: 20,
+),
                         ),
                         title: Text(
                           'Aplazar dosis',
@@ -1111,11 +1112,11 @@ class _CalendarioContenidoState extends State<_CalendarioContenido> with SingleT
                           backgroundColor: isDark
                               ? AppTheme.primaryColor.withValues(alpha: 0.1)
                               : const Color(0xFFE8ECF2),
-                          child: Icon(
-                            Icons.edit_outlined,
-                            color: AppTheme.primaryColor,
-                            size: 20,
-                          ),
+                          child: AppIcon(
+icon: HugeIcons.strokeRoundedPencilEdit02,
+color: AppTheme.primaryColor,
+size: 20,
+),
                         ),
                         title: Text(
                           'Editar tratamiento',
@@ -1161,11 +1162,11 @@ class _CalendarioContenidoState extends State<_CalendarioContenido> with SingleT
                     color: AppTheme.errorColor.withValues(alpha: 0.15),
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(
-                    Icons.delete_forever,
-                    color: AppTheme.errorColor,
-                    size: 20,
-                  ),
+                  child: const AppIcon(
+icon: HugeIcons.strokeRoundedDelete02,
+color: AppTheme.errorColor,
+size: 20,
+),
                 ),
                 title: const Text(
                   'Eliminar tratamiento',
@@ -1217,6 +1218,7 @@ class _CalendarioContenidoState extends State<_CalendarioContenido> with SingleT
                               );
                               await NotificationService.cancelTreatmentAlarms(
                                 tratamiento.prescriptionAlarmId,
+                                docId: tratamiento.id,
                               );
                               await NotificationService.cancelAllActiveAndroidNotifications();
                               await NotificationService.cancelAllFlutterLocalNotifications();
@@ -1285,11 +1287,11 @@ class _CalendarioContenidoState extends State<_CalendarioContenido> with SingleT
                         color: AppTheme.primaryColor.withValues(alpha: 0.1),
                         shape: BoxShape.circle,
                       ),
-                      child: Icon(
-                        Icons.edit_note_rounded,
-                        color: AppTheme.primaryColor,
-                        size: 24,
-                      ),
+                      child: AppIcon(
+icon: HugeIcons.strokeRoundedNoteEdit,
+color: AppTheme.primaryColor,
+size: 24,
+),
                     ),
                     const SizedBox(width: 14),
                     Expanded(
@@ -1342,11 +1344,11 @@ class _CalendarioContenidoState extends State<_CalendarioContenido> with SingleT
                             backgroundColor: AppTheme.primaryColor.withValues(
                               alpha: 0.1,
                             ),
-                            child: Icon(
-                              Icons.edit_calendar_outlined,
-                              color: AppTheme.primaryColor,
-                              size: 20,
-                            ),
+                            child: AppIcon(
+icon: HugeIcons.strokeRoundedCalendar04,
+color: AppTheme.primaryColor,
+size: 20,
+),
                           ),
                           title: Text(
                             'Editar solo esta dosis',
@@ -1363,7 +1365,7 @@ class _CalendarioContenidoState extends State<_CalendarioContenido> with SingleT
                               color: AppTheme.secondaryTextColor,
                             ),
                           ),
-                          trailing: const Icon(Icons.chevron_right, size: 20),
+                          trailing: const AppIcon(icon: HugeIcons.strokeRoundedArrowRight01, size: 20),
                           onTap:
                               () => Navigator.of(sheetCtx).pop('single_dose'),
                         ),
@@ -1382,11 +1384,11 @@ class _CalendarioContenidoState extends State<_CalendarioContenido> with SingleT
                             backgroundColor: Colors.purple.withValues(
                               alpha: 0.1,
                             ),
-                            child: const Icon(
-                              Icons.medication_outlined,
-                              color: Colors.purple,
-                              size: 20,
-                            ),
+                            child: const AppIcon(
+icon: HugeIcons.strokeRoundedPill,
+color: Colors.purple,
+size: 20,
+),
                           ),
                           title: Text(
                             'Editar tratamiento completo',
@@ -1403,7 +1405,7 @@ class _CalendarioContenidoState extends State<_CalendarioContenido> with SingleT
                               color: AppTheme.secondaryTextColor,
                             ),
                           ),
-                          trailing: const Icon(Icons.chevron_right, size: 20),
+                          trailing: const AppIcon(icon: HugeIcons.strokeRoundedArrowRight01, size: 20),
                           onTap:
                               () =>
                                   Navigator.of(sheetCtx).pop('full_treatment'),
@@ -1845,7 +1847,7 @@ class _CalendarioContenidoState extends State<_CalendarioContenido> with SingleT
         width: 320,
         disableDefaultTargetGestures: true,
         container: TutorialTooltip(
-          icon: Icons.today_rounded,
+          icon: HugeIcons.strokeRoundedCalendar04,
           title: l10n?.tutorialStep7Title ?? 'Historial y Detalle del Día',
           description:
               l10n?.tutorialStep7Desc ??
@@ -2000,7 +2002,7 @@ class _CalendarioContenidoState extends State<_CalendarioContenido> with SingleT
         width: 22,
         height: 22,
         decoration: BoxDecoration(shape: BoxShape.circle, color: nodeColor),
-        child: const Icon(Icons.check, color: Colors.white, size: 14),
+        child: const AppIcon(icon: HugeIcons.strokeRoundedTick02, color: Colors.white, size: 14),
       );
     } else if (status == DoseStatus.omitida) {
       nodeColor = AppTheme.errorColor;
@@ -2008,7 +2010,7 @@ class _CalendarioContenidoState extends State<_CalendarioContenido> with SingleT
         width: 22,
         height: 22,
         decoration: BoxDecoration(shape: BoxShape.circle, color: nodeColor),
-        child: const Icon(Icons.close, color: Colors.white, size: 14),
+        child: const AppIcon(icon: HugeIcons.strokeRoundedCancel01, color: Colors.white, size: 14),
       );
     } else if (status == DoseStatus.aplazada) {
       nodeColor = Colors.orange;
@@ -2019,11 +2021,11 @@ class _CalendarioContenidoState extends State<_CalendarioContenido> with SingleT
           shape: BoxShape.circle,
           color: Colors.orange,
         ),
-        child: const Icon(
-          Icons.watch_later_outlined,
-          color: Colors.white,
-          size: 14,
-        ),
+        child: const AppIcon(
+icon: HugeIcons.strokeRoundedClock02,
+color: Colors.white,
+size: 14,
+),
       );
     } else if (status == DoseStatus.notificada ||
         (status == DoseStatus.pendiente && isPast)) {
@@ -2032,7 +2034,7 @@ class _CalendarioContenidoState extends State<_CalendarioContenido> with SingleT
         width: 22,
         height: 22,
         decoration: BoxDecoration(shape: BoxShape.circle, color: nodeColor),
-        child: const Icon(Icons.notifications, color: Colors.white, size: 14),
+        child: const AppIcon(icon: HugeIcons.strokeRoundedNotification01, color: Colors.white, size: 14),
       );
     } else {
       nodeColor = const Color(0xFFC3C6D7);
@@ -2157,13 +2159,13 @@ class _CalendarioContenidoState extends State<_CalendarioContenido> with SingleT
                                               Row(
                                                 mainAxisSize: MainAxisSize.min,
                                                 children: [
-                                                  Icon(
-                                                    Icons.access_time_rounded,
-                                                    size: 13,
-                                                    color:
+                                                  AppIcon(
+icon: HugeIcons.strokeRoundedClock01,
+size: 13,
+color:
                                                         AppTheme
                                                             .secondaryTextColor,
-                                                  ),
+),
                                                   const SizedBox(width: 4),
                                                   Text(
                                                     localizedFreq,
@@ -2284,10 +2286,10 @@ class _CalendarioContenidoState extends State<_CalendarioContenido> with SingleT
                                           child: Row(
                                             mainAxisSize: MainAxisSize.min,
                                             children: [
-                                              Icon(
-                                                Icons.person,
-                                                size: 12,
-                                                color: Color(
+                                              AppIcon(
+icon: HugeIcons.strokeRoundedUser,
+size: 12,
+color: Color(
                                                   int.parse(
                                                     profile.colorHex
                                                         .replaceFirst(
@@ -2297,7 +2299,7 @@ class _CalendarioContenidoState extends State<_CalendarioContenido> with SingleT
                                                     radix: 16,
                                                   ),
                                                 ),
-                                              ),
+),
                                               const SizedBox(width: 4),
                                               Text(
                                                 profile.name,
@@ -2345,10 +2347,10 @@ class _CalendarioContenidoState extends State<_CalendarioContenido> with SingleT
                                   right: 14.0,
                                 ),
                                 child: Center(
-                                  child: Icon(
-                                    Icons.more_vert,
-                                    color: AppTheme.secondaryTextColor,
-                                  ),
+                                  child: AppIcon(
+icon: HugeIcons.strokeRoundedMoreVertical,
+color: AppTheme.secondaryTextColor,
+),
                                 ),
                               ),
                             ),
@@ -2366,7 +2368,7 @@ class _CalendarioContenidoState extends State<_CalendarioContenido> with SingleT
                       child: Row(
                         children: [
                           FilledButton.icon(
-                            icon: const Icon(Icons.check, size: 14),
+                            icon: const AppIcon(icon: HugeIcons.strokeRoundedTick02, size: 14),
                             label: Text(
                               l10n?.doseStatusTaken ?? 'Tomada',
                               style: const TextStyle(fontSize: 11),
@@ -2420,7 +2422,7 @@ class _CalendarioContenidoState extends State<_CalendarioContenido> with SingleT
                           ),
                           const SizedBox(width: 8),
                           FilledButton.icon(
-                            icon: const Icon(Icons.close, size: 14),
+                            icon: const AppIcon(icon: HugeIcons.strokeRoundedCancel01, size: 14),
                             label: Text(
                               l10n?.doseStatusSkipped ?? 'Omitida',
                               style: const TextStyle(fontSize: 11),

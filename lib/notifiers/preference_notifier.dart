@@ -78,6 +78,21 @@ class PreferenceNotifier extends ChangeNotifier {
   String _animalModeType = 'individual';
   String get animalModeType => _animalModeType;
 
+  String? _midiVoiceName;
+  String? get midiVoiceName => _midiVoiceName;
+
+  String? _midiVoiceLocale;
+  String? get midiVoiceLocale => _midiVoiceLocale;
+
+  double _midiVoiceSpeed = 1.0;
+  double get midiVoiceSpeed => _midiVoiceSpeed;
+
+  String _midiVoiceAutoRead = 'voice_only';
+  String get midiVoiceAutoRead => _midiVoiceAutoRead;
+
+  String _midiResponseStyle = 'balanced';
+  String get midiResponseStyle => _midiResponseStyle;
+
   ThemeMode get themeModeEnum {
     switch (_themeMode) {
       case 'light':
@@ -125,6 +140,12 @@ class PreferenceNotifier extends ChangeNotifier {
     _alarmSoundTitle = await _preferenceService.getAlarmSoundTitle(reload: false);
     _alarmSoundUri = await _preferenceService.getAlarmSoundUri(reload: false);
     _alarmSoundResource = await _preferenceService.getAlarmSoundResource(reload: false);
+
+    _midiVoiceName = await _preferenceService.getMidiVoiceName(reload: false);
+    _midiVoiceLocale = await _preferenceService.getMidiVoiceLocale(reload: false);
+    _midiVoiceSpeed = await _preferenceService.getMidiVoiceSpeed(reload: false);
+    _midiVoiceAutoRead = await _preferenceService.getMidiVoiceAutoRead(reload: false);
+    _midiResponseStyle = await _preferenceService.getMidiResponseStyle(reload: false);
 
     _isLoading = false;
     notifyListeners();
@@ -270,8 +291,15 @@ class PreferenceNotifier extends ChangeNotifier {
     required bool largeText,
     required bool highContrast,
     bool? largeButtons,
+    String? themeMode,
+    String? calendarFormat,
+    int? snoozeDuration,
+    bool? hideMedicineNameOnLockScreen,
+    String? animalModeType,
   }) async {
     final effectiveLargeButtons = largeButtons ?? simplifiedInterface;
+    final previousHideName = _hideMedicineNameOnLockScreen;
+
     _reminderMode = reminderMode;
     _notificationModeActive = reminderMode == DoseReminderMode.active;
     _interfaceStyle = interfaceStyle;
@@ -279,6 +307,21 @@ class PreferenceNotifier extends ChangeNotifier {
     _largeText = largeText;
     _largeButtons = effectiveLargeButtons;
     _highContrast = highContrast;
+    if (themeMode != null) {
+      _themeMode = themeMode;
+    }
+    if (calendarFormat != null) {
+      _calendarFormat = calendarFormat;
+    }
+    if (snoozeDuration != null) {
+      _snoozeDuration = snoozeDuration;
+    }
+    if (hideMedicineNameOnLockScreen != null) {
+      _hideMedicineNameOnLockScreen = hideMedicineNameOnLockScreen;
+    }
+    if (animalModeType != null) {
+      _animalModeType = animalModeType;
+    }
     notifyListeners();
 
     await _preferenceService.saveReminderMode(reminderMode);
@@ -287,6 +330,25 @@ class PreferenceNotifier extends ChangeNotifier {
     await _preferenceService.saveLargeText(largeText);
     await _preferenceService.saveLargeButtons(effectiveLargeButtons);
     await _preferenceService.saveHighContrast(highContrast);
+    if (themeMode != null) {
+      await _preferenceService.saveThemeMode(themeMode);
+    }
+    if (calendarFormat != null) {
+      await _preferenceService.saveCalendarFormat(calendarFormat);
+    }
+    if (snoozeDuration != null) {
+      await _preferenceService.saveSnoozeDuration(snoozeDuration);
+    }
+    if (hideMedicineNameOnLockScreen != null) {
+      await _preferenceService
+          .saveHideMedicineNameOnLockScreen(hideMedicineNameOnLockScreen);
+      if (previousHideName != hideMedicineNameOnLockScreen) {
+        await WidgetService.updateWidgetData();
+      }
+    }
+    if (animalModeType != null) {
+      await _preferenceService.saveAnimalModeType(animalModeType);
+    }
   }
 
   Future<void> setAnimalMode(bool value, {bool manageAlarms = true}) async {
@@ -319,5 +381,47 @@ class PreferenceNotifier extends ChangeNotifier {
     _animalModeType = type;
     notifyListeners();
     await _preferenceService.saveAnimalModeType(type);
+  }
+
+  /// Restablece los modos ligados a la sesión/plan al cerrar sesión,
+  /// preservando preferencias del dispositivo (brillo, idioma, contraste, estilo).
+  void resetSessionModes() {
+    _isAnimalMode = false;
+    _animalModeType = 'individual';
+    notifyListeners();
+  }
+
+  Future<void> setMidiVoice(String? name, String? locale) async {
+    final normalizedName = (name == null || name.trim().isEmpty) ? null : name.trim();
+    final normalizedLocale = (locale == null || locale.trim().isEmpty) ? null : locale.trim();
+    if (_midiVoiceName == normalizedName && _midiVoiceLocale == normalizedLocale) return;
+    _midiVoiceName = normalizedName;
+    _midiVoiceLocale = normalizedLocale;
+    notifyListeners();
+    await _preferenceService.saveMidiVoice(normalizedName, normalizedLocale);
+  }
+
+  Future<void> setMidiVoiceSpeed(double speed) async {
+    final clamped = speed.clamp(0.7, 1.3);
+    if ((_midiVoiceSpeed - clamped).abs() < 0.001) return;
+    _midiVoiceSpeed = clamped;
+    notifyListeners();
+    await _preferenceService.saveMidiVoiceSpeed(clamped);
+  }
+
+  Future<void> setMidiVoiceAutoRead(String mode) async {
+    final valid = (mode == 'always' || mode == 'off') ? mode : 'voice_only';
+    if (_midiVoiceAutoRead == valid) return;
+    _midiVoiceAutoRead = valid;
+    notifyListeners();
+    await _preferenceService.saveMidiVoiceAutoRead(valid);
+  }
+
+  Future<void> setMidiResponseStyle(String style) async {
+    final valid = (style == 'concise' || style == 'detailed') ? style : 'balanced';
+    if (_midiResponseStyle == valid) return;
+    _midiResponseStyle = valid;
+    notifyListeners();
+    await _preferenceService.saveMidiResponseStyle(valid);
   }
 }

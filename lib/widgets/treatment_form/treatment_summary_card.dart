@@ -11,6 +11,7 @@ import 'package:meditime/models/tratamiento.dart';
 import 'package:meditime/l10n/generated/app_localizations.dart';
 import 'package:meditime/core/utils.dart';
 import 'package:meditime/widgets/pill_icon.dart';
+import 'package:meditime/core/app_icons.dart';
 
 /// Widget para mostrar el resumen del tratamiento
 class TreatmentSummaryCard extends StatelessWidget {
@@ -168,11 +169,11 @@ class TreatmentSummaryCard extends StatelessWidget {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(
-                            Icons.picture_as_pdf_rounded,
-                            size: 14,
-                            color: accentColor,
-                          ),
+                          AppIcon(
+icon: HugeIcons.strokeRoundedPdf01,
+size: 14,
+color: accentColor,
+),
                           const SizedBox(width: 4),
                           Text(
                             'PDF',
@@ -271,11 +272,11 @@ class TreatmentSummaryCard extends StatelessWidget {
                 Expanded(
                   child: Row(
                     children: [
-                      const Icon(
-                        Icons.calendar_today_rounded,
-                        size: 15,
-                        color: Color(0xFF8E9BAE),
-                      ),
+                      const AppIcon(
+icon: HugeIcons.strokeRoundedCalendar04,
+size: 15,
+color: Color(0xFF8E9BAE),
+),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
@@ -303,11 +304,11 @@ class TreatmentSummaryCard extends StatelessWidget {
                 Expanded(
                   child: Row(
                     children: [
-                      const Icon(
-                        Icons.vaccines_rounded,
-                        size: 17,
-                        color: Color(0xFF8E9BAE),
-                      ),
+                      const AppIcon(
+icon: HugeIcons.strokeRoundedSyringe,
+size: 17,
+color: Color(0xFF8E9BAE),
+),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
@@ -454,11 +455,11 @@ class TreatmentSummaryCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(10),
                 ),
                 alignment: Alignment.center,
-                child: Icon(
-                  Icons.description_rounded,
-                  size: 18,
-                  color: accentColor,
-                ),
+                child: AppIcon(
+icon: HugeIcons.strokeRoundedFile02,
+size: 18,
+color: accentColor,
+),
               ),
               const SizedBox(width: 10),
               Text(

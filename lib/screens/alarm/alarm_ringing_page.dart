@@ -9,6 +9,7 @@ import 'package:meditime/services/preference_service.dart';
 import 'package:meditime/services/system_settings_service.dart';
 import 'package:meditime/services/alarm_sound_service.dart';
 import 'package:meditime/theme/app_theme.dart';
+import 'package:meditime/core/app_icons.dart';
 
 class AlarmRingingPage extends StatefulWidget {
   final String userId;
@@ -236,6 +237,25 @@ class _AlarmRingingPageState extends State<AlarmRingingPage>
             profileId: widget.profileId,
           );
           final profile = resolved?.profile;
+          final docRef = resolved?.docRef ??
+              firestoreService.getMedicamentoDocRef(
+                widget.userId,
+                widget.docId,
+                profile,
+              );
+          DocumentSnapshot docSnap;
+          try {
+            docSnap = await docRef.get().timeout(const Duration(seconds: 2));
+          } catch (_) {
+            docSnap = await docRef.get(const GetOptions(source: Source.cache));
+          }
+          if (!docSnap.exists) {
+            await NotificationService.revokeTreatmentLocally(
+              widget.userId,
+              widget.docId,
+            );
+            return;
+          }
 
           await firestoreService.updateDoseStatus(
             widget.userId,
@@ -384,11 +404,11 @@ class _AlarmRingingPageState extends State<AlarmRingingPage>
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(
-                              Icons.alarm_on_rounded,
-                              color: Color(0xFF60A5FA),
-                              size: 16,
-                            ),
+                            const AppIcon(
+icon: HugeIcons.strokeRoundedAlarmClockCheck,
+color: Color(0xFF60A5FA),
+size: 16,
+),
                             const SizedBox(width: 6),
                             Text(
                               widget.isTest
@@ -507,11 +527,11 @@ class _AlarmRingingPageState extends State<AlarmRingingPage>
                               ],
                             ),
                             child: const Center(
-                              child: Icon(
-                                Icons.medication_rounded,
-                                size: 52,
-                                color: Colors.white,
-                              ),
+                              child: AppIcon(
+icon: HugeIcons.strokeRoundedMedicine02,
+size: 52,
+color: Colors.white,
+),
                             ),
                           ),
                         ],
@@ -587,11 +607,11 @@ class _AlarmRingingPageState extends State<AlarmRingingPage>
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                const Icon(
-                                  Icons.person_outline,
-                                  size: 14,
-                                  color: Color(0xFFCBD5E1),
-                                ),
+                                const AppIcon(
+icon: HugeIcons.strokeRoundedUser,
+size: 14,
+color: Color(0xFFCBD5E1),
+),
                                 const SizedBox(width: 4),
                                 Text(
                                   '${widget.pacienteNombre}${widget.habitacion != null && widget.habitacion!.isNotEmpty ? ' • Hab. ${widget.habitacion}' : ''}',
@@ -616,11 +636,11 @@ class _AlarmRingingPageState extends State<AlarmRingingPage>
                       padding: EdgeInsets.all(24.0),
                       child: Column(
                         children: [
-                          Icon(
-                            Icons.check_circle_rounded,
-                            color: Color(0xFF10B981),
-                            size: 48,
-                          ),
+                          AppIcon(
+icon: HugeIcons.strokeRoundedCheckmarkCircle02,
+color: Color(0xFF10B981),
+size: 48,
+),
                           SizedBox(height: 8),
                           Text(
                             '¡Dosis registrada!',
@@ -640,11 +660,11 @@ class _AlarmRingingPageState extends State<AlarmRingingPage>
                       height: 58,
                       child: ElevatedButton.icon(
                         onPressed: _isProcessing ? null : _handleTomar,
-                        icon: const Icon(
-                          Icons.check_circle_outline_rounded,
-                          size: 24,
-                          color: Colors.white,
-                        ),
+                        icon: const AppIcon(
+icon: HugeIcons.strokeRoundedCheckmarkCircle01,
+size: 24,
+color: Colors.white,
+),
                         label: const Text(
                           'Tomar Dosis',
                           style: TextStyle(
@@ -677,11 +697,11 @@ class _AlarmRingingPageState extends State<AlarmRingingPage>
                             height: 48,
                             child: OutlinedButton.icon(
                               onPressed: _isProcessing ? null : _handleAplazar,
-                              icon: const Icon(
-                                Icons.snooze_rounded,
-                                size: 18,
-                                color: Color(0xFFFBBF24),
-                              ),
+                              icon: const AppIcon(
+icon: HugeIcons.strokeRoundedNotificationSnooze01,
+size: 18,
+color: Color(0xFFFBBF24),
+),
                               label: Text(
                                 'Aplazar ($_snoozeMinutes min)',
                                 style: const TextStyle(
@@ -712,11 +732,11 @@ class _AlarmRingingPageState extends State<AlarmRingingPage>
                             height: 48,
                             child: OutlinedButton.icon(
                               onPressed: _isProcessing ? null : _handleOmitir,
-                              icon: const Icon(
-                                Icons.close_rounded,
-                                size: 18,
-                                color: Color(0xFFF87171),
-                              ),
+                              icon: const AppIcon(
+icon: HugeIcons.strokeRoundedCancel01,
+size: 18,
+color: Color(0xFFF87171),
+),
                               label: const Text(
                                 'Omitir',
                                 style: TextStyle(

@@ -19,6 +19,9 @@
     <!-- PERMISO PARA GRABACIÓN DE AUDIO (Chat con IA por voz) -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
+    <!-- PERMISO PARA ESCÁNER QR (Acceso compartido familiar / empresarial) -->
+    <uses-permission android:name="android.permission.CAMERA" />
+
     <application
         android:label="MedDue"
         android:name="${applicationName}"
@@ -106,16 +109,20 @@
             android:exported="false"
             android:enabled="true" />
 
-        <!-- RECEPTOR CRÍTICO: Para reboot con alarm manager -->
+        <!-- RECEPTOR CRÍTICO: Para reboot, cambio de hora/zona y permiso exact alarm con alarm manager -->
         <receiver
             android:name="dev.fluttercommunity.plus.androidalarmmanager.RebootBroadcastReceiver"
             android:enabled="true"
-            android:exported="false">
+            android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
                 <action android:name="android.intent.action.QUICKBOOT_POWERON" />
                 <action android:name="com.htc.intent.action.QUICKBOOT_POWERON" />
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
             </intent-filter>
         </receiver>
 
@@ -133,7 +140,8 @@
         <!-- RECEPTORES WIDGETS MEDITIME -->
         <receiver
             android:name=".MediTimeDoseWidgetProvider"
-            android:exported="true">
+            android:exported="true"
+            android:label="MedDue Dosis (4×2)">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -144,7 +152,8 @@
 
         <receiver
             android:name=".MediTimeQuickWidgetProvider"
-            android:exported="true">
+            android:exported="true"
+            android:label="MedDue Rápido (4×1)">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -154,12 +163,46 @@
         </receiver>
 
         <receiver
+            android:name=".MediTimeMiniWidgetProvider"
+            android:exported="true"
+            android:label="MedDue Mini (1×1)">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/meditime_mini_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".MediTimeMidiWidgetProvider"
+            android:exported="true"
+            android:label="Midi Asistente (2×2)">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/meditime_midi_widget_info" />
+        </receiver>
+
+        <receiver
             android:name="es.antonborri.home_widget.HomeWidgetBackgroundReceiver"
-            android:exported="false">
+            android:exported="true">
             <intent-filter>
                 <action android:name="es.antonborri.home_widget.action.BACKGROUND" />
             </intent-filter>
         </receiver>
+
+        <service
+            android:name=".MediTimeDoseListService"
+            android:permission="android.permission.BIND_REMOTEVIEWS"
+            android:exported="false" />
+
+        <service
+            android:name="es.antonborri.home_widget.HomeWidgetBackgroundService"
+            android:permission="android.permission.BIND_JOB_SERVICE"
+            android:exported="true" />
 
     </application>
     

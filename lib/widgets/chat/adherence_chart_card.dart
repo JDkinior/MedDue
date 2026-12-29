@@ -11,6 +11,7 @@ import 'package:meditime/services/tratamiento_service.dart';
 import 'package:meditime/theme/app_theme.dart';
 import 'package:meditime/screens/reports/reportes_page.dart';
 import 'package:meditime/widgets/chat/chat_helpers.dart';
+import 'package:meditime/core/app_icons.dart';
 
 class AdherenceChartCard extends StatelessWidget {
   final Map<String, dynamic>? arguments;
@@ -449,11 +450,11 @@ class AdherenceChartCard extends StatelessWidget {
                     padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
                     child: Row(
                       children: [
-                        Icon(
-                          Icons.insights_rounded,
-                          color: AppTheme.primaryColor,
-                          size: 20,
-                        ),
+                        AppIcon(
+icon: HugeIcons.strokeRoundedAnalyticsUp,
+color: AppTheme.primaryColor,
+size: 20,
+),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Column(
@@ -506,11 +507,11 @@ class AdherenceChartCard extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(width: 6),
-                        Icon(
-                          Icons.arrow_forward_ios_rounded,
-                          size: 12,
-                          color: AppTheme.secondaryTextColor,
-                        ),
+                        AppIcon(
+icon: HugeIcons.strokeRoundedArrowRight01,
+size: 12,
+color: AppTheme.secondaryTextColor,
+),
                       ],
                     ),
                   ),
@@ -601,7 +602,7 @@ class AdherenceChartCard extends StatelessWidget {
                     child: Row(
                       children: [
                         _buildStatChip(
-                          icon: Icons.check_circle_outline,
+                          icon: HugeIcons.strokeRoundedCheckmarkCircle01,
                           color: AppTheme.successColor,
                           value: totalTomadas.toString(),
                           label: 'Tomadas',
@@ -609,7 +610,7 @@ class AdherenceChartCard extends StatelessWidget {
                         ),
                         const SizedBox(width: 6),
                         _buildStatChip(
-                          icon: Icons.cancel_outlined,
+                          icon: HugeIcons.strokeRoundedCancelCircle,
                           color: AppTheme.errorColor,
                           value: totalOmitidas.toString(),
                           label: 'Omitidas',
@@ -617,7 +618,7 @@ class AdherenceChartCard extends StatelessWidget {
                         ),
                         const SizedBox(width: 6),
                         _buildStatChip(
-                          icon: Icons.notifications_outlined,
+                          icon: HugeIcons.strokeRoundedNotification01,
                           color: Colors.amber[700]!,
                           value: totalNotificadas.toString(),
                           label: 'Notificadas',
@@ -625,7 +626,7 @@ class AdherenceChartCard extends StatelessWidget {
                         ),
                         const SizedBox(width: 6),
                         _buildStatChip(
-                          icon: Icons.percent,
+                          icon: HugeIcons.strokeRoundedPercent,
                           color: AppTheme.primaryColor,
                           value: '${overallAdherence.toInt()}%',
                           label: 'Total',
@@ -792,28 +793,28 @@ class AdherenceChartCard extends StatelessWidget {
                       final t = item['treatment'] as Tratamiento;
 
                       Color statusColor;
-                      IconData statusIcon;
+                      AppIconData statusIcon;
                       String statusText;
 
                       switch (status) {
                         case DoseStatus.tomada:
                           statusColor = AppTheme.successColor;
-                          statusIcon = Icons.check_circle_rounded;
+                          statusIcon = HugeIcons.strokeRoundedCheckmarkCircle02;
                           statusText = 'Tomada';
                           break;
                         case DoseStatus.omitida:
                           statusColor = AppTheme.errorColor;
-                          statusIcon = Icons.cancel_rounded;
+                          statusIcon = HugeIcons.strokeRoundedCancelCircle;
                           statusText = 'Omitida';
                           break;
                         case DoseStatus.notificada:
                           statusColor = Colors.amber;
-                          statusIcon = Icons.notifications_rounded;
+                          statusIcon = HugeIcons.strokeRoundedNotification01;
                           statusText = 'Notificada';
                           break;
                         default:
                           statusColor = Colors.grey;
-                          statusIcon = Icons.hourglass_empty;
+                          statusIcon = HugeIcons.strokeRoundedHourglass;
                           statusText = 'Pendiente';
                       }
 
@@ -827,11 +828,11 @@ class AdherenceChartCard extends StatelessWidget {
                                 color: statusColor.withValues(alpha: 0.12),
                                 shape: BoxShape.circle,
                               ),
-                              child: Icon(
-                                statusIcon,
-                                color: statusColor,
-                                size: 14,
-                              ),
+                              child: AppIcon(
+icon: statusIcon,
+color: statusColor,
+size: 14,
+),
                             ),
                             const SizedBox(width: 10),
                             Expanded(
@@ -968,16 +969,16 @@ class AdherenceChartCard extends StatelessWidget {
                       ),
                       child: Row(
                         children: [
-                          Icon(
-                            isGoodAdherence
-                                ? Icons.emoji_events_rounded
-                                : Icons.lightbulb_outline,
-                            color:
+                          AppIcon(
+icon: isGoodAdherence
+                                ? HugeIcons.strokeRoundedTrophy
+                                : HugeIcons.strokeRoundedBulb,
+color:
                                 isGoodAdherence
                                     ? AppTheme.successColor
                                     : const Color(0xFFF59E0B),
-                            size: 20,
-                          ),
+size: 20,
+),
                           const SizedBox(width: 10),
                           Expanded(
                             child: Text(
@@ -1026,11 +1027,11 @@ class AdherenceChartCard extends StatelessWidget {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(
-                          Icons.bar_chart_rounded,
-                          size: 15,
-                          color: AppTheme.primaryColor,
-                        ),
+                        AppIcon(
+icon: HugeIcons.strokeRoundedChartNoAxesColumn,
+size: 15,
+color: AppTheme.primaryColor,
+),
                         const SizedBox(width: 6),
                         Text(
                           'Toca para ver el reporte completo y tendencias',
@@ -1041,11 +1042,11 @@ class AdherenceChartCard extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(width: 4),
-                        Icon(
-                          Icons.chevron_right_rounded,
-                          size: 16,
-                          color: AppTheme.primaryColor,
-                        ),
+                        AppIcon(
+icon: HugeIcons.strokeRoundedArrowRight01,
+size: 16,
+color: AppTheme.primaryColor,
+),
                       ],
                     ),
                   ),
@@ -1086,7 +1087,7 @@ class AdherenceChartCard extends StatelessWidget {
   }
 
   Widget _buildStatChip({
-    required IconData icon,
+    required AppIconData icon,
     required Color color,
     required String value,
     required String label,
@@ -1101,7 +1102,7 @@ class AdherenceChartCard extends StatelessWidget {
         ),
         child: Column(
           children: [
-            Icon(icon, color: color, size: 16),
+            AppIcon(icon: icon, color: color, size: 16),
             const SizedBox(height: 4),
             Text(
               value,

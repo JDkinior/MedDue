@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:meditime/notifiers/preference_notifier.dart';
 import 'package:meditime/theme/app_theme.dart';
+import 'package:meditime/core/app_icons.dart';
 
 /// Cabecera explicativa unificada para todas las páginas de Opciones.
 /// Proporciona contexto claro sobre la función de la pantalla, un icono temático,
@@ -9,7 +10,7 @@ import 'package:meditime/theme/app_theme.dart';
 class SettingsPageHeader extends StatelessWidget {
   final String title;
   final String description;
-  final IconData icon;
+  final AppIconData icon;
   final Color? color;
   final Color? accentColor;
   final String? statusBadge;
@@ -38,10 +39,11 @@ class SettingsPageHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final palette = AppTheme.of(context);
+    final isDark = palette.isDark;
     final prefNotifier = context.watch<PreferenceNotifier>();
     final hasBorder = prefNotifier.showCardBorder || prefNotifier.highContrast;
-    final effectiveColor = color ?? accentColor ?? AppTheme.primaryColor;
+    final effectiveColor = color ?? accentColor ?? palette.primaryColor;
     final effectiveBadge = statusBadge ?? badgeText;
     final effectiveBadgeColor =
         statusBadgeColor ?? badgeColor ?? effectiveColor;
@@ -80,11 +82,11 @@ class SettingsPageHeader extends StatelessWidget {
                   color: effectiveColor.withValues(alpha: isDark ? 0.25 : 0.15),
                   shape: BoxShape.circle,
                 ),
-                child: Icon(
-                  icon,
-                  color: effectiveColor,
-                  size: 24,
-                ),
+                child: AppIcon(
+icon: icon,
+color: effectiveColor,
+size: 24,
+),
               ),
               const SizedBox(width: 14),
               Expanded(
@@ -99,7 +101,7 @@ class SettingsPageHeader extends StatelessWidget {
                             style: TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.bold,
-                              color: AppTheme.primaryTextColor,
+                              color: palette.primaryTextColor,
                               height: 1.2,
                             ),
                           ),
@@ -141,7 +143,7 @@ class SettingsPageHeader extends StatelessWidget {
                       description,
                       style: TextStyle(
                         fontSize: 13,
-                        color: AppTheme.secondaryTextColor,
+                        color: palette.secondaryTextColor,
                         height: 1.4,
                       ),
                     ),
@@ -164,7 +166,7 @@ class SettingsPageHeader extends StatelessWidget {
 class SettingsSectionHeader extends StatelessWidget {
   final String title;
   final String? subtitle;
-  final IconData? icon;
+  final AppIconData? icon;
   final bool isDestructive;
   final Widget? trailing;
   final double topPadding;
@@ -181,8 +183,9 @@ class SettingsSectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = AppTheme.of(context);
     final titleColor =
-        isDestructive ? AppTheme.errorColor : AppTheme.primaryTextColor;
+        isDestructive ? AppTheme.errorColor : palette.primaryTextColor;
 
     return Padding(
       padding: EdgeInsets.only(left: 4, right: 4, top: topPadding, bottom: 12),
@@ -190,10 +193,10 @@ class SettingsSectionHeader extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           if (icon != null) ...[
-            Icon(
-              icon,
+            AppIcon(
+              icon: icon!,
               size: 18,
-              color: isDestructive ? AppTheme.errorColor : AppTheme.primaryColor,
+              color: isDestructive ? AppTheme.errorColor : palette.primaryColor,
             ),
             const SizedBox(width: 8),
           ],
@@ -215,7 +218,7 @@ class SettingsSectionHeader extends StatelessWidget {
                     subtitle!,
                     style: TextStyle(
                       fontSize: 12.5,
-                      color: AppTheme.secondaryTextColor,
+                      color: palette.secondaryTextColor,
                       height: 1.3,
                     ),
                   ),
@@ -237,7 +240,7 @@ class SettingsSectionHeader extends StatelessWidget {
 class SettingsCardWrapper extends StatelessWidget {
   final String? title;
   final String? subtitle;
-  final IconData? leadingIcon;
+  final AppIconData? leadingIcon;
   final Color? iconColor;
   final Widget? trailingHeader;
   final Widget child;
@@ -258,18 +261,19 @@ class SettingsCardWrapper extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = AppTheme.of(context);
     final prefNotifier = context.watch<PreferenceNotifier>();
     final showBorder = prefNotifier.showCardBorder || prefNotifier.highContrast;
-    final effectiveIconColor = iconColor ?? AppTheme.primaryColor;
+    final effectiveIconColor = iconColor ?? palette.primaryColor;
 
     return Container(
       margin: margin,
       padding: padding,
       decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
+        color: palette.cardColor,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
-          color: showBorder ? AppTheme.borderColor : Colors.transparent,
+          color: showBorder ? palette.borderColor : Colors.transparent,
           width: showBorder ? 1.2 : 1.0,
         ),
         boxShadow: [
@@ -296,8 +300,8 @@ class SettingsCardWrapper extends StatelessWidget {
                       color: effectiveIconColor.withValues(alpha: 0.12),
                       shape: BoxShape.circle,
                     ),
-                    child: Icon(
-                      leadingIcon,
+                    child: AppIcon(
+                      icon: leadingIcon!,
                       color: effectiveIconColor,
                       size: 20,
                     ),
@@ -313,7 +317,7 @@ class SettingsCardWrapper extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.bold,
-                          color: AppTheme.primaryTextColor,
+                          color: palette.primaryTextColor,
                         ),
                       ),
                       if (subtitle != null && subtitle!.isNotEmpty) ...[
@@ -322,7 +326,7 @@ class SettingsCardWrapper extends StatelessWidget {
                           subtitle!,
                           style: TextStyle(
                             fontSize: 12.5,
-                            color: AppTheme.secondaryTextColor,
+                            color: palette.secondaryTextColor,
                             height: 1.3,
                           ),
                         ),
@@ -349,7 +353,7 @@ class SettingsCardWrapper extends StatelessWidget {
 class SettingsSwitchTileCard extends StatelessWidget {
   final String title;
   final String description;
-  final IconData icon;
+  final AppIconData icon;
   final Color? iconColor;
   final Color? activeColor;
   final bool value;
@@ -372,9 +376,10 @@ class SettingsSwitchTileCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = AppTheme.of(context);
     final prefNotifier = context.watch<PreferenceNotifier>();
     final showBorder = prefNotifier.showCardBorder || prefNotifier.highContrast;
-    final effectiveColor = activeColor ?? iconColor ?? AppTheme.primaryColor;
+    final effectiveColor = activeColor ?? iconColor ?? palette.primaryColor;
     final isEnabled = enabled && onChanged != null;
 
     return Opacity(
@@ -383,10 +388,10 @@ class SettingsSwitchTileCard extends StatelessWidget {
         duration: const Duration(milliseconds: 200),
         margin: margin,
         decoration: BoxDecoration(
-          color: Theme.of(context).cardColor,
+          color: palette.cardColor,
           borderRadius: BorderRadius.circular(18),
           border: Border.all(
-            color: showBorder ? AppTheme.borderColor : Colors.transparent,
+            color: showBorder ? palette.borderColor : Colors.transparent,
             width: 1.0,
           ),
           boxShadow: [
@@ -419,18 +424,18 @@ class SettingsSwitchTileCard extends StatelessWidget {
                         .withValues(alpha: 0.45),
                 shape: BoxShape.circle,
               ),
-              child: Icon(
-                icon,
-                color: value ? effectiveColor : AppTheme.secondaryTextColor,
-                size: 22,
-              ),
+              child: AppIcon(
+icon: icon,
+color: value ? effectiveColor : palette.secondaryTextColor,
+size: 22,
+),
             ),
             title: Text(
               title,
               style: TextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.bold,
-                color: AppTheme.primaryTextColor,
+                color: palette.primaryTextColor,
               ),
             ),
             subtitle: Padding(
@@ -439,7 +444,7 @@ class SettingsSwitchTileCard extends StatelessWidget {
                 description,
                 style: TextStyle(
                   fontSize: 12.5,
-                  color: AppTheme.secondaryTextColor,
+                  color: palette.secondaryTextColor,
                   height: 1.35,
                 ),
               ),
@@ -458,7 +463,7 @@ class SettingsSwitchTileCard extends StatelessWidget {
 class SettingsActionTileCard extends StatelessWidget {
   final String title;
   final String subtitle;
-  final IconData icon;
+  final AppIconData icon;
   final Color? iconColor;
   final VoidCallback? onTap;
   final Widget? trailing;
@@ -485,22 +490,23 @@ class SettingsActionTileCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = AppTheme.of(context);
     final prefNotifier = context.watch<PreferenceNotifier>();
     final showBorder = prefNotifier.showCardBorder || prefNotifier.highContrast;
     final effectiveIconColor = isDestructive
         ? AppTheme.errorColor
-        : (iconColor ?? AppTheme.primaryColor);
+        : (iconColor ?? palette.primaryColor);
     final effectiveBadgeColor = statusBadgeColor ?? effectiveIconColor;
 
     return Container(
       margin: margin,
       decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
+        color: palette.cardColor,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
           color: isDestructive && showBorder
               ? AppTheme.errorColor.withValues(alpha: 0.35)
-              : (showBorder ? AppTheme.borderColor : Colors.transparent),
+              : (showBorder ? palette.borderColor : Colors.transparent),
           width: 1.0,
         ),
         boxShadow: [
@@ -529,11 +535,11 @@ class SettingsActionTileCard extends StatelessWidget {
                     color: effectiveIconColor.withValues(alpha: 0.12),
                     shape: BoxShape.circle,
                   ),
-                  child: Icon(
-                    icon,
-                    color: effectiveIconColor,
-                    size: 22,
-                  ),
+                  child: AppIcon(
+icon: icon,
+color: effectiveIconColor,
+size: 22,
+),
                 ),
                 const SizedBox(width: 14),
                 Expanded(
@@ -550,7 +556,7 @@ class SettingsActionTileCard extends StatelessWidget {
                                 fontWeight: FontWeight.bold,
                                 color: isDestructive
                                     ? AppTheme.errorColor
-                                    : AppTheme.primaryTextColor,
+                                    : palette.primaryTextColor,
                               ),
                             ),
                           ),
@@ -612,7 +618,7 @@ class SettingsActionTileCard extends StatelessWidget {
                         subtitle,
                         style: TextStyle(
                           fontSize: 12.5,
-                          color: AppTheme.secondaryTextColor,
+                          color: palette.secondaryTextColor,
                           height: 1.35,
                         ),
                       ),
@@ -621,12 +627,12 @@ class SettingsActionTileCard extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
                 trailing ??
-                    Icon(
-                      Icons.chevron_right_rounded,
-                      color: isDestructive
+                    AppIcon(
+icon: HugeIcons.strokeRoundedArrowRight01,
+color: isDestructive
                           ? AppTheme.errorColor.withValues(alpha: 0.7)
-                          : AppTheme.secondaryTextColor,
-                    ),
+                          : palette.secondaryTextColor,
+),
               ],
             ),
           ),
@@ -641,13 +647,15 @@ class SettingsRadioOptionCard extends StatelessWidget {
   final String title;
   final String? subtitle;
   final String? description;
-  final IconData? icon;
+  final AppIconData? icon;
   final Widget? leadingWidget;
   final bool isSelected;
   final VoidCallback onTap;
   final Color? color;
   final Color? activeColor;
   final EdgeInsetsGeometry margin;
+  final String? badgeText;
+  final bool isLocked;
 
   const SettingsRadioOptionCard({
     super.key,
@@ -661,13 +669,16 @@ class SettingsRadioOptionCard extends StatelessWidget {
     this.color,
     this.activeColor,
     this.margin = const EdgeInsets.only(bottom: 12),
+    this.badgeText,
+    this.isLocked = false,
   });
 
   @override
   Widget build(BuildContext context) {
+    final palette = AppTheme.of(context);
     final prefNotifier = context.watch<PreferenceNotifier>();
     final showBorder = prefNotifier.showCardBorder || prefNotifier.highContrast;
-    final effectiveColor = color ?? activeColor ?? AppTheme.primaryColor;
+    final effectiveColor = color ?? activeColor ?? palette.primaryColor;
     final effectiveSubtitle = subtitle ?? description ?? '';
 
     return Container(
@@ -687,13 +698,13 @@ class SettingsRadioOptionCard extends StatelessWidget {
               decoration: BoxDecoration(
                 color: isSelected
                     ? effectiveColor.withValues(alpha: 0.04)
-                    : Theme.of(context).cardColor,
+                    : palette.cardColor,
                 borderRadius: BorderRadius.circular(18),
                 border: Border.all(
                   color: isSelected
                       ? effectiveColor
                       : (showBorder
-                          ? AppTheme.borderColor
+                          ? palette.borderColor
                           : Colors.transparent),
                   width: isSelected ? 2.0 : 1.0,
                 ),
@@ -721,66 +732,111 @@ class SettingsRadioOptionCard extends StatelessWidget {
                       shape: BoxShape.circle,
                     ),
                     child: leadingWidget ??
-                        Icon(
-                          icon ?? Icons.check_circle_outline_rounded,
-                          color: isSelected
+                        AppIcon(
+icon: icon ?? HugeIcons.strokeRoundedCheckmarkCircle01,
+color: isSelected
                               ? effectiveColor
-                              : AppTheme.secondaryTextColor,
-                          size: 22,
-                        ),
+                              : palette.secondaryTextColor,
+size: 22,
+),
                   ),
                   const SizedBox(width: 14),
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          title,
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.bold,
-                            color: isSelected
-                                ? effectiveColor
-                                : AppTheme.primaryTextColor,
+                    child: Opacity(
+                      opacity: isLocked ? 0.72 : 1.0,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 4,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              Text(
+                                title,
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.bold,
+                                  color: isSelected
+                                      ? effectiveColor
+                                      : palette.primaryTextColor,
+                                ),
+                              ),
+                              if (badgeText != null && badgeText!.isNotEmpty)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 7,
+                                    vertical: 2,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: effectiveColor.withValues(alpha: 0.14),
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: Text(
+                                    badgeText!,
+                                    style: TextStyle(
+                                      fontSize: 10.2,
+                                      fontWeight: FontWeight.w800,
+                                      color: effectiveColor,
+                                    ),
+                                  ),
+                                ),
+                            ],
                           ),
-                        ),
-                        if (effectiveSubtitle.isNotEmpty) ...[
-                          const SizedBox(height: 3),
-                          Text(
-                            effectiveSubtitle,
-                            style: TextStyle(
-                              fontSize: 12.5,
-                              color: AppTheme.secondaryTextColor,
-                              height: 1.35,
+                          if (effectiveSubtitle.isNotEmpty) ...[
+                            const SizedBox(height: 3),
+                            Text(
+                              effectiveSubtitle,
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                color: palette.secondaryTextColor,
+                                height: 1.35,
+                              ),
                             ),
-                          ),
+                          ],
                         ],
-                      ],
+                      ),
                     ),
                   ),
                   const SizedBox(width: 10),
-                  AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    width: 24,
-                    height: 24,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: isSelected ? effectiveColor : Colors.transparent,
-                      border: Border.all(
-                        color: isSelected
-                            ? effectiveColor
-                            : Colors.grey.shade400,
-                        width: 2,
+                  if (isLocked)
+                    Container(
+                      width: 28,
+                      height: 28,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: effectiveColor.withValues(alpha: 0.12),
+                        shape: BoxShape.circle,
                       ),
+                      child: AppIcon(
+                        icon: HugeIcons.strokeRoundedCrown,
+                        color: effectiveColor,
+                        size: 15,
+                      ),
+                    )
+                  else
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      width: 24,
+                      height: 24,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: isSelected ? effectiveColor : Colors.transparent,
+                        border: Border.all(
+                          color: isSelected
+                              ? effectiveColor
+                              : Colors.grey.shade400,
+                          width: 2,
+                        ),
+                      ),
+                      child: isSelected
+                          ? const AppIcon(
+                              icon: HugeIcons.strokeRoundedTick02,
+                              color: Colors.white,
+                              size: 15,
+                            )
+                          : null,
                     ),
-                    child: isSelected
-                        ? const Icon(
-                            Icons.check,
-                            color: Colors.white,
-                            size: 15,
-                          )
-                        : null,
-                  ),
                 ],
               ),
             ),
@@ -812,9 +868,10 @@ class SettingsVisualOptionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final effectiveColor = selectedColor ?? AppTheme.primaryColor;
+    final palette = AppTheme.of(context);
+    final effectiveColor = selectedColor ?? palette.primaryColor;
     final cardBorderColor =
-        isSelected ? effectiveColor : AppTheme.borderColor;
+        isSelected ? effectiveColor : palette.borderColor;
 
     return Expanded(
       child: GestureDetector(
@@ -825,7 +882,7 @@ class SettingsVisualOptionCard extends StatelessWidget {
           decoration: BoxDecoration(
             color: isSelected
                 ? effectiveColor.withValues(alpha: 0.05)
-                : Theme.of(context).cardColor,
+                : palette.cardColor,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
               color: cardBorderColor,
@@ -854,7 +911,7 @@ class SettingsVisualOptionCard extends StatelessWidget {
                   fontWeight: FontWeight.bold,
                   fontSize: 13.5,
                   color:
-                      isSelected ? effectiveColor : AppTheme.primaryTextColor,
+                      isSelected ? effectiveColor : palette.primaryTextColor,
                 ),
                 textAlign: TextAlign.center,
               ),
@@ -863,7 +920,7 @@ class SettingsVisualOptionCard extends StatelessWidget {
                 subtitle,
                 style: TextStyle(
                   fontSize: 10.5,
-                  color: AppTheme.secondaryTextColor,
+                  color: palette.secondaryTextColor,
                   height: 1.15,
                 ),
                 textAlign: TextAlign.center,
@@ -883,11 +940,11 @@ class SettingsVisualOptionCard extends StatelessWidget {
                   ),
                 ),
                 child: isSelected
-                    ? const Icon(
-                        Icons.check,
-                        color: Colors.white,
-                        size: 12,
-                      )
+                    ? const AppIcon(
+icon: HugeIcons.strokeRoundedTick02,
+color: Colors.white,
+size: 12,
+)
                     : null,
               ),
             ],

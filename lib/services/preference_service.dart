@@ -43,6 +43,7 @@ class PreferenceService {
   static const String _currentUserIdKey = 'current_user_id';
   static const String _revokedTreatmentsKey = 'revoked_treatments'; // String list of "userId|docId"
   static const String _tutorialShownPrefix = 'tutorial_shown_';
+  static const String _tutorialModulePrefix = 'tutorial_module_completed_';
   static const String _calendarFormatKey = 'calendar_format_string';
   static const String _interfaceStyleKey = 'interface_style_string';
   static const String _themeModeKey = 'theme_mode_string';
@@ -68,6 +69,9 @@ class PreferenceService {
   static const String _caregiverActiveProfileKey = 'caregiver_active_profile';
   static const String _caregiverNotifyPatientDosesKey = 'caregiver_notify_patient_doses';
   static const String _caregiverIncludeLocationKey = 'caregiver_include_location';
+  static const String _caregiverAlertOnMissedDoseKey = 'caregiver_alert_on_missed_dose';
+  static const String _caregiverMissedDoseDelayKey = 'caregiver_missed_dose_delay_minutes';
+  static const String _hidePersonalProfileKey = 'caregiver_hide_personal_profile';
 
   // Privacy keys
   static const String _hideMedicineNameOnLockScreenKey = 'hide_medicine_name_on_lock_screen';
@@ -75,10 +79,22 @@ class PreferenceService {
 
   // Animal / Veterinary Mode keys
   static const String _animalModeActiveKey = 'animal_mode_active';
+
+  // Midi Voice Assistant keys
+  static const String _midiVoiceNameKey = 'midi_voice_name';
+  static const String _midiVoiceLocaleKey = 'midi_voice_locale';
+  static const String _midiVoiceSpeedKey = 'midi_voice_speed';
+  static const String _midiVoiceAutoReadKey = 'midi_voice_auto_read';
+  static const String _midiResponseStyleKey = 'midi_response_style';
   static const String _animalModeTypeKey = 'animal_mode_type';
   static const String _animalActiveProfileKey = 'animal_active_profile';
   static const String _animalNotifyDosesKey = 'animal_notify_doses';
   static const String _animalIncludeLocationKey = 'animal_include_location';
+
+  // Shared Workspace keys
+  static const String _workspaceOwnerUidKey = 'subscription_workspace_owner_uid';
+  static const String _isMultiUserWorkspaceKey = 'subscription_is_multi_user_workspace';
+  static const String _lastAppliedPlanIdKey = 'subscription_last_applied_plan_id';
 
   // Onboarding & Terms keys
   static const String _onboardingCompletedPrefix = 'onboarding_completed_';
@@ -96,6 +112,17 @@ class PreferenceService {
   static const String _caregiverProfileIdsKey = 'caregiver_profile_ids';
   static const String _caregiverAlarmIdsKey = 'caregiver_alarm_ids';
   static const String _animalAlarmIdsKey = 'animal_alarm_ids';
+
+  // Serializa operaciones read-modify-write sobre SharedPreferences para evitar
+  // pérdida de entradas o corrupción JSON cuando varias alarmas coinciden al mismo minuto.
+  static Future<void> _writeLock = Future<void>.value();
+
+  static Future<T> _synchronized<T>(Future<T> Function() action) {
+    final previous = _writeLock;
+    final resultFuture = previous.then((_) => action());
+    _writeLock = resultFuture.then<void>((_) {}, onError: (_) {});
+    return resultFuture;
+  }
 
   /// Recarga una sola vez el estado en disco de SharedPreferences (útil para lecturas por lotes o en isolates de fondo).
   Future<void> reload() async {
@@ -352,23 +379,26 @@ class PreferenceService {
   }
 
   // --- Tratamientos revocados localmente (para cortar callbacks offline) ---
-  Future<void> addRevokedTreatment(String userId, String docId) async {
+  Future<void> addRevokedTreatment(String userId, String docId) => _synchronized(() async {
     final prefs = await SharedPreferences.getInstance();
+    await prefs.reload();
     final key = '$userId|$docId';
     final list = (prefs.getStringList(_revokedTreatmentsKey) ?? <String>[]).toSet();
     list.add(key);
     await prefs.setStringList(_revokedTreatmentsKey, list.toList());
-    await removeTreatmentScheduleCache(userId, docId);
-    await clearLocalDoseStatusesForTreatment(userId, docId);
-  }
+    await _removeTreatmentScheduleCacheUnlocked(prefs, userId, docId);
+    await prefs.remove(_doseLedgerKey(userId, docId));
+    await _removePendingOfflineDoseActionsForTreatmentUnlocked(prefs, userId, docId);
+  });
 
-  Future<void> removeRevokedTreatment(String userId, String docId) async {
+  Future<void> removeRevokedTreatment(String userId, String docId) => _synchronized(() async {
     final prefs = await SharedPreferences.getInstance();
+    await prefs.reload();
     final key = '$userId|$docId';
     final list = (prefs.getStringList(_revokedTreatmentsKey) ?? <String>[]).toSet();
     list.remove(key);
     await prefs.setStringList(_revokedTreatmentsKey, list.toList());
-  }
+  });
 
   Future<bool> isTreatmentRevoked(String userId, String docId, {bool reload = true}) async {
     final prefs = await SharedPreferences.getInstance();
@@ -392,6 +422,37 @@ class PreferenceService {
   Future<void> markTutorialShown(String userId) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('$_tutorialShownPrefix$userId', true);
+  }
+
+  // --- Tutoriales modulares (por usuario y módulo) ---
+  Future<bool> hasTutorialModuleBeenCompleted(
+    String userId,
+    String moduleId,
+  ) async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool('$_tutorialModulePrefix${userId}_$moduleId') ?? false;
+  }
+
+  Future<void> markTutorialModuleCompleted(
+    String userId,
+    String moduleId,
+  ) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('$_tutorialModulePrefix${userId}_$moduleId', true);
+  }
+
+  Future<Set<String>> getCompletedTutorialModules(
+    String userId,
+    List<String> moduleIds,
+  ) async {
+    final prefs = await SharedPreferences.getInstance();
+    final completed = <String>{};
+    for (final id in moduleIds) {
+      if (prefs.getBool('$_tutorialModulePrefix${userId}_$id') == true) {
+        completed.add(id);
+      }
+    }
+    return completed;
   }
 
   // --- Caregiver Mode ---
@@ -454,6 +515,41 @@ class PreferenceService {
     return prefs.getBool(_caregiverIncludeLocationKey) ?? true;
   }
 
+  Future<void> saveCaregiverAlertOnMissedDose(bool val) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_caregiverAlertOnMissedDoseKey, val);
+  }
+
+  Future<bool> getCaregiverAlertOnMissedDose({bool reload = true}) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (reload) await prefs.reload();
+    return prefs.getBool(_caregiverAlertOnMissedDoseKey) ?? true;
+  }
+
+  Future<void> saveCaregiverMissedDoseDelay(int minutes) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt(_caregiverMissedDoseDelayKey, minutes);
+  }
+
+  Future<int> getCaregiverMissedDoseDelay({bool reload = true}) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (reload) await prefs.reload();
+    return prefs.getInt(_caregiverMissedDoseDelayKey) ?? 15;
+  }
+
+  Future<void> saveHidePersonalProfile(bool val) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_hidePersonalProfileKey, val);
+  }
+
+  /// Por defecto `false` para que "Mi Perfil (Mis Recetas)" siempre esté disponible
+  /// al inicio en todos los modos, incluyendo Cuidador y Veterinaria.
+  Future<bool> getHidePersonalProfile({bool reload = true}) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (reload) await prefs.reload();
+    return prefs.getBool(_hidePersonalProfileKey) ?? false;
+  }
+
   Future<void> saveHideMedicineNameOnLockScreen(bool val) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_hideMedicineNameOnLockScreenKey, val);
@@ -490,7 +586,7 @@ class PreferenceService {
   Future<void> saveTermsAccepted(
     String userId, {
     required bool accepted,
-    String version = '2.38.0',
+    String version = '2.39.0',
     DateTime? timestamp,
   }) async {
     final prefs = await SharedPreferences.getInstance();
@@ -578,6 +674,50 @@ class PreferenceService {
     final prefs = await SharedPreferences.getInstance();
     if (reload) await prefs.reload();
     return prefs.getBool(_animalIncludeLocationKey) ?? true;
+  }
+
+  // --- Shared Workspace / Plan sync persistence ---
+  Future<void> saveWorkspaceOwnerUid(String? ownerUid) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (ownerUid == null || ownerUid.trim().isEmpty) {
+      await prefs.remove(_workspaceOwnerUidKey);
+    } else {
+      await prefs.setString(_workspaceOwnerUidKey, ownerUid.trim());
+    }
+  }
+
+  Future<String?> getWorkspaceOwnerUid({bool reload = true}) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (reload) await prefs.reload();
+    final val = prefs.getString(_workspaceOwnerUidKey);
+    return (val != null && val.trim().isNotEmpty) ? val.trim() : null;
+  }
+
+  Future<void> saveIsMultiUserWorkspace(bool value) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_isMultiUserWorkspaceKey, value);
+  }
+
+  Future<bool> getIsMultiUserWorkspace({bool reload = true}) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (reload) await prefs.reload();
+    return prefs.getBool(_isMultiUserWorkspaceKey) ?? false;
+  }
+
+  Future<void> saveLastAppliedPlanId(String? planId) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (planId == null || planId.trim().isEmpty) {
+      await prefs.remove(_lastAppliedPlanIdKey);
+    } else {
+      await prefs.setString(_lastAppliedPlanIdKey, planId.trim());
+    }
+  }
+
+  Future<String?> getLastAppliedPlanId({bool reload = true}) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (reload) await prefs.reload();
+    final val = prefs.getString(_lastAppliedPlanIdKey);
+    return (val != null && val.trim().isNotEmpty) ? val.trim() : null;
   }
 
   // --- AI Treatment Tips Cache ---
@@ -691,6 +831,39 @@ class PreferenceService {
     } catch (_) {}
   }
 
+  /// Limpia claves de sesión que no deben filtrarse entre cuentas al cerrar sesión,
+  /// preservando preferencias del dispositivo, flags por usuario (onboarding/términos)
+  /// y la lista `_revokedTreatmentsKey`.
+  Future<void> clearSessionState() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final keysToRemove = <String>{
+        _workspaceOwnerUidKey,
+        _isMultiUserWorkspaceKey,
+        _lastAppliedPlanIdKey,
+        _caregiverModeActiveKey,
+        _caregiverModeTypeKey,
+        _animalModeActiveKey,
+        _animalModeTypeKey,
+        _caregiverActiveProfileKey,
+        _animalActiveProfileKey,
+        _caregiverProfileIdsKey,
+        _animalProfileIdsKey,
+        _cachedAiTipsKey,
+        _cachedAiTipsFingerprintKey,
+        _cachedAiTipsTimestampKey,
+      };
+      for (final key in prefs.getKeys().toList()) {
+        if (keysToRemove.contains(key) ||
+            key.startsWith(_cachedAiTipsKey) ||
+            key.startsWith(_cachedAiTipsFingerprintKey) ||
+            key.startsWith(_cachedAiTipsTimestampKey)) {
+          await prefs.remove(key);
+        }
+      }
+    } catch (_) {}
+  }
+
   /// Limpia absolutamente todos los datos locales asociados a un usuario eliminado (Derecho al Olvido / RGPD).
   Future<void> clearAllUserData(String userId) async {
     try {
@@ -710,6 +883,9 @@ class PreferenceService {
         _animalProfileIdsKey,
         _caregiverAlarmIdsKey,
         _animalAlarmIdsKey,
+        _workspaceOwnerUidKey,
+        _isMultiUserWorkspaceKey,
+        _lastAppliedPlanIdKey,
         '$_onboardingCompletedPrefix$userId',
         '$_termsAcceptedPrefix$userId',
         '$_termsAcceptedAtPrefix$userId',
@@ -775,20 +951,26 @@ class PreferenceService {
     return list.map((e) => int.tryParse(e)).whereType<int>().toList();
   }
 
-  Future<void> addCaregiverAlarmId(int id) async {
-    final ids = await getCaregiverAlarmIds();
+  Future<void> addCaregiverAlarmId(int id) => _synchronized(() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.reload();
+    final list = prefs.getStringList(_caregiverAlarmIdsKey) ?? [];
+    final ids = list.map((e) => int.tryParse(e)).whereType<int>().toList();
     if (!ids.contains(id)) {
       ids.add(id);
-      await saveCaregiverAlarmIds(ids);
+      await prefs.setStringList(_caregiverAlarmIdsKey, ids.map((e) => e.toString()).toList());
     }
-  }
+  });
 
-  Future<void> removeCaregiverAlarmId(int id) async {
-    final ids = await getCaregiverAlarmIds();
+  Future<void> removeCaregiverAlarmId(int id) => _synchronized(() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.reload();
+    final list = prefs.getStringList(_caregiverAlarmIdsKey) ?? [];
+    final ids = list.map((e) => int.tryParse(e)).whereType<int>().toList();
     if (ids.remove(id)) {
-      await saveCaregiverAlarmIds(ids);
+      await prefs.setStringList(_caregiverAlarmIdsKey, ids.map((e) => e.toString()).toList());
     }
-  }
+  });
 
   Future<void> clearCaregiverAlarmIds() async {
     final prefs = await SharedPreferences.getInstance();
@@ -808,20 +990,26 @@ class PreferenceService {
     return list.map((e) => int.tryParse(e)).whereType<int>().toList();
   }
 
-  Future<void> addAnimalAlarmId(int id) async {
-    final ids = await getAnimalAlarmIds();
+  Future<void> addAnimalAlarmId(int id) => _synchronized(() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.reload();
+    final list = prefs.getStringList(_animalAlarmIdsKey) ?? [];
+    final ids = list.map((e) => int.tryParse(e)).whereType<int>().toList();
     if (!ids.contains(id)) {
       ids.add(id);
-      await saveAnimalAlarmIds(ids);
+      await prefs.setStringList(_animalAlarmIdsKey, ids.map((e) => e.toString()).toList());
     }
-  }
+  });
 
-  Future<void> removeAnimalAlarmId(int id) async {
-    final ids = await getAnimalAlarmIds();
+  Future<void> removeAnimalAlarmId(int id) => _synchronized(() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.reload();
+    final list = prefs.getStringList(_animalAlarmIdsKey) ?? [];
+    final ids = list.map((e) => int.tryParse(e)).whereType<int>().toList();
     if (ids.remove(id)) {
-      await saveAnimalAlarmIds(ids);
+      await prefs.setStringList(_animalAlarmIdsKey, ids.map((e) => e.toString()).toList());
     }
-  }
+  });
 
   Future<void> clearAnimalAlarmIds() async {
     final prefs = await SharedPreferences.getInstance();
@@ -845,7 +1033,7 @@ class PreferenceService {
     bool queueForSync = false,
     bool preventOverwriteCompleted = false,
     int toleranceMinutes = 60,
-  }) async {
+  }) => _synchronized(() async {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.reload();
@@ -890,7 +1078,8 @@ class PreferenceService {
       await prefs.setString(key, jsonEncode(ledger));
 
       if (queueForSync) {
-        await enqueueOfflineDoseAction(
+        await _enqueueOfflineDoseActionUnlocked(
+          prefs,
           userId: userId,
           docId: docId,
           doseTimeIso: targetIso,
@@ -902,7 +1091,7 @@ class PreferenceService {
     } catch (_) {
       return false;
     }
-  }
+  });
 
   /// Obtiene el mapa de estados de dosis guardados localmente para un tratamiento.
   Future<Map<String, String>> getLocalDoseStatuses(String userId, String docId) async {
@@ -926,23 +1115,78 @@ class PreferenceService {
     required DateTime oldDoseTime,
     required DateTime newDoseTime,
     required String status,
-  }) async {
+  }) => _synchronized(() async {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.reload();
       final key = _doseLedgerKey(userId, docId);
-      final map = await getLocalDoseStatuses(userId, docId);
+      final rawJson = prefs.getString(key);
+      final Map<String, String> map = {};
+      if (rawJson != null && rawJson.isNotEmpty) {
+        final decoded = jsonDecode(rawJson);
+        if (decoded is Map) {
+          decoded.forEach((k, v) {
+            map[k.toString()] = v.toString();
+          });
+        }
+      }
       map.remove(oldDoseTime.toIso8601String());
       map[newDoseTime.toIso8601String()] = status;
       await prefs.setString(key, jsonEncode(map));
     } catch (_) {}
-  }
+  });
 
-  Future<void> clearLocalDoseStatusesForTreatment(String userId, String docId) async {
+  Future<void> clearLocalDoseStatusesForTreatment(String userId, String docId) => _synchronized(() async {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove(_doseLedgerKey(userId, docId));
     } catch (_) {}
+  });
+
+  Future<void> _enqueueOfflineDoseActionUnlocked(
+    SharedPreferences prefs, {
+    required String userId,
+    required String docId,
+    required String doseTimeIso,
+    required String status,
+    String? profileId,
+  }) async {
+    final rawList = prefs.getString(_pendingOfflineActionsKey);
+    final List<Map<String, dynamic>> queue = [];
+    if (rawList != null && rawList.isNotEmpty) {
+      final decoded = jsonDecode(rawList);
+      if (decoded is List) {
+        for (final item in decoded) {
+          if (item is Map) {
+            queue.add(Map<String, dynamic>.from(item));
+          }
+        }
+      }
+    }
+
+    final existingIdx = queue.indexWhere(
+      (item) =>
+          item['userId'] == userId &&
+          item['docId'] == docId &&
+          item['doseTimeIso'] == doseTimeIso,
+    );
+
+    final entry = <String, dynamic>{
+      'userId': userId,
+      'docId': docId,
+      'doseTimeIso': doseTimeIso,
+      'status': status,
+      'profileId': profileId,
+      'timestamp': DateTime.now().toIso8601String(),
+    };
+
+    if (existingIdx >= 0) {
+      queue[existingIdx] = entry;
+    } else {
+      queue.add(entry);
+    }
+
+    await prefs.setString(_pendingOfflineActionsKey, jsonEncode(queue));
   }
 
   /// Encola una acción de dosis realizada offline para sincronizarla con Firestore.
@@ -952,49 +1196,20 @@ class PreferenceService {
     required String doseTimeIso,
     required String status,
     String? profileId,
-  }) async {
+  }) => _synchronized(() async {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.reload();
-      final rawList = prefs.getString(_pendingOfflineActionsKey);
-      final List<Map<String, dynamic>> queue = [];
-      if (rawList != null && rawList.isNotEmpty) {
-        final decoded = jsonDecode(rawList);
-        if (decoded is List) {
-          for (final item in decoded) {
-            if (item is Map) {
-              queue.add(Map<String, dynamic>.from(item));
-            }
-          }
-        }
-      }
-
-      // Si ya existe una acción pendiente para la misma dosis, actualizarla
-      final existingIdx = queue.indexWhere(
-        (item) =>
-            item['userId'] == userId &&
-            item['docId'] == docId &&
-            item['doseTimeIso'] == doseTimeIso,
+      await _enqueueOfflineDoseActionUnlocked(
+        prefs,
+        userId: userId,
+        docId: docId,
+        doseTimeIso: doseTimeIso,
+        status: status,
+        profileId: profileId,
       );
-
-      final entry = <String, dynamic>{
-        'userId': userId,
-        'docId': docId,
-        'doseTimeIso': doseTimeIso,
-        'status': status,
-        'profileId': profileId,
-        'timestamp': DateTime.now().toIso8601String(),
-      };
-
-      if (existingIdx >= 0) {
-        queue[existingIdx] = entry;
-      } else {
-        queue.add(entry);
-      }
-
-      await prefs.setString(_pendingOfflineActionsKey, jsonEncode(queue));
     } catch (_) {}
-  }
+  });
 
   Future<List<Map<String, dynamic>>> getPendingOfflineDoseActions() async {
     try {
@@ -1017,11 +1232,18 @@ class PreferenceService {
     required String userId,
     required String docId,
     required String doseTimeIso,
-  }) async {
+  }) => _synchronized(() async {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.reload();
-      final queue = await getPendingOfflineDoseActions();
+      final rawList = prefs.getString(_pendingOfflineActionsKey);
+      if (rawList == null || rawList.isEmpty) return;
+      final decoded = jsonDecode(rawList);
+      if (decoded is! List) return;
+      final queue = decoded
+          .whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList();
       queue.removeWhere(
         (item) =>
             item['userId'] == userId &&
@@ -1030,11 +1252,45 @@ class PreferenceService {
       );
       await prefs.setString(_pendingOfflineActionsKey, jsonEncode(queue));
     } catch (_) {}
+  });
+
+  Future<void> _removePendingOfflineDoseActionsForTreatmentUnlocked(
+    SharedPreferences prefs,
+    String userId,
+    String docId,
+  ) async {
+    final rawList = prefs.getString(_pendingOfflineActionsKey);
+    if (rawList == null || rawList.isEmpty) return;
+    final decoded = jsonDecode(rawList);
+    if (decoded is! List) return;
+    final queue = decoded
+        .whereType<Map>()
+        .map((e) => Map<String, dynamic>.from(e))
+        .toList();
+    final initialLength = queue.length;
+    queue.removeWhere(
+      (item) => item['userId'] == userId && item['docId'] == docId,
+    );
+    if (queue.length != initialLength) {
+      await prefs.setString(_pendingOfflineActionsKey, jsonEncode(queue));
+    }
   }
+
+  /// Elimina todas las acciones offline pendientes asociadas a un tratamiento específico.
+  Future<void> removePendingOfflineDoseActionsForTreatment(
+    String userId,
+    String docId,
+  ) => _synchronized(() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.reload();
+      await _removePendingOfflineDoseActionsForTreatmentUnlocked(prefs, userId, docId);
+    } catch (_) {}
+  });
 
   // --- Caché Local de Horarios de Tratamientos (Respaldo Offline y Post-Reinicio) ---
 
-  Future<void> saveTreatmentScheduleCache(Map<String, dynamic> params) async {
+  Future<void> saveTreatmentScheduleCache(Map<String, dynamic> params) => _synchronized(() async {
     try {
       final userId = params['userId'] as String?;
       final docId = params['docId'] as String?;
@@ -1054,7 +1310,7 @@ class PreferenceService {
       allSchedules['$userId|$docId'] = params;
       await prefs.setString(_treatmentScheduleCacheKey, jsonEncode(allSchedules));
     } catch (_) {}
-  }
+  });
 
   Future<Map<String, dynamic>?> getTreatmentScheduleCache(
     String userId,
@@ -1074,6 +1330,28 @@ class PreferenceService {
       }
     } catch (_) {}
     return null;
+  }
+
+  /// Retorna todas las entradas de horarios cacheados en el dispositivo (de todas las cuentas),
+  /// útil para cancelar alarmas huérfanas al cerrar sesión o cambiar de cuenta.
+  Future<List<Map<String, dynamic>>> getAllTreatmentScheduleCaches() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.reload();
+      final rawMap = prefs.getString(_treatmentScheduleCacheKey);
+      if (rawMap == null || rawMap.isEmpty) return [];
+      final decoded = jsonDecode(rawMap);
+      if (decoded is Map) {
+        final List<Map<String, dynamic>> result = [];
+        decoded.forEach((_, value) {
+          if (value is Map) {
+            result.add(Map<String, dynamic>.from(value));
+          }
+        });
+        return result;
+      }
+    } catch (_) {}
+    return [];
   }
 
   Future<List<Map<String, dynamic>>> getAllTreatmentScheduleCachesForUser(
@@ -1098,19 +1376,99 @@ class PreferenceService {
     return [];
   }
 
-  Future<void> removeTreatmentScheduleCache(String userId, String docId) async {
+  Future<void> _removeTreatmentScheduleCacheUnlocked(
+    SharedPreferences prefs,
+    String userId,
+    String docId,
+  ) async {
+    final rawMap = prefs.getString(_treatmentScheduleCacheKey);
+    if (rawMap == null || rawMap.isEmpty) return;
+    final decoded = jsonDecode(rawMap);
+    if (decoded is Map) {
+      final map = Map<String, dynamic>.from(decoded);
+      if (map.remove('$userId|$docId') != null) {
+        await prefs.setString(_treatmentScheduleCacheKey, jsonEncode(map));
+      }
+    }
+  }
+
+  Future<void> removeTreatmentScheduleCache(String userId, String docId) => _synchronized(() async {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.reload();
-      final rawMap = prefs.getString(_treatmentScheduleCacheKey);
-      if (rawMap == null || rawMap.isEmpty) return;
-      final decoded = jsonDecode(rawMap);
-      if (decoded is Map) {
-        final map = Map<String, dynamic>.from(decoded);
-        if (map.remove('$userId|$docId') != null) {
-          await prefs.setString(_treatmentScheduleCacheKey, jsonEncode(map));
-        }
-      }
+      await _removeTreatmentScheduleCacheUnlocked(prefs, userId, docId);
     } catch (_) {}
+  });
+
+  // --- Midi Voice Preferences ---
+  Future<void> saveMidiVoice(String? name, String? locale) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (name == null || name.trim().isEmpty) {
+      await prefs.remove(_midiVoiceNameKey);
+    } else {
+      await prefs.setString(_midiVoiceNameKey, name.trim());
+    }
+    if (locale == null || locale.trim().isEmpty) {
+      await prefs.remove(_midiVoiceLocaleKey);
+    } else {
+      await prefs.setString(_midiVoiceLocaleKey, locale.trim());
+    }
+  }
+
+  Future<String?> getMidiVoiceName({bool reload = true}) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (reload) await prefs.reload();
+    return prefs.getString(_midiVoiceNameKey);
+  }
+
+  Future<String?> getMidiVoiceLocale({bool reload = true}) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (reload) await prefs.reload();
+    return prefs.getString(_midiVoiceLocaleKey);
+  }
+
+  Future<void> saveMidiVoiceSpeed(double speed) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setDouble(_midiVoiceSpeedKey, speed.clamp(0.7, 1.3));
+  }
+
+  Future<double> getMidiVoiceSpeed({bool reload = true}) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (reload) await prefs.reload();
+    final value = prefs.getDouble(_midiVoiceSpeedKey);
+    if (value == null) return 1.0;
+    return value.clamp(0.7, 1.3);
+  }
+
+  Future<void> saveMidiVoiceAutoRead(String mode) async {
+    final prefs = await SharedPreferences.getInstance();
+    final valid = (mode == 'always' || mode == 'off') ? mode : 'voice_only';
+    await prefs.setString(_midiVoiceAutoReadKey, valid);
+  }
+
+  Future<String> getMidiVoiceAutoRead({bool reload = true}) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (reload) await prefs.reload();
+    final value = prefs.getString(_midiVoiceAutoReadKey);
+    if (value == 'always' || value == 'off' || value == 'voice_only') {
+      return value!;
+    }
+    return 'voice_only';
+  }
+
+  Future<void> saveMidiResponseStyle(String style) async {
+    final prefs = await SharedPreferences.getInstance();
+    final valid = (style == 'concise' || style == 'detailed') ? style : 'balanced';
+    await prefs.setString(_midiResponseStyleKey, valid);
+  }
+
+  Future<String> getMidiResponseStyle({bool reload = true}) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (reload) await prefs.reload();
+    final value = prefs.getString(_midiResponseStyleKey);
+    if (value == 'concise' || value == 'detailed' || value == 'balanced') {
+      return value!;
+    }
+    return 'balanced';
   }
 }

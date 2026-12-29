@@ -6,6 +6,7 @@ import 'package:meditime/core/stream_cache.dart';
 import 'package:meditime/core/constants.dart';
 import 'package:meditime/models/tratamiento.dart';
 import 'package:meditime/repositories/treatment_repository.dart';
+import 'package:meditime/services/notification_service.dart';
 
 /// Firestore implementation of the TreatmentRepository.
 /// 
@@ -122,9 +123,9 @@ class FirestoreTreatmentRepository implements TreatmentRepository {
   @override
   Future<Result<void>> deleteTreatment(String userId, String docId) async {
     try {
-      // Best-effort: revoke locally and cancel alarms if possible (we don't know alarmId here without fetching)
+      // Best-effort: revoke locally and cancel alarms before deleting
       try {
-        // Attempt to get the doc to obtain alarm id for cancellation
+        await NotificationService.revokeTreatmentLocally(userId, docId);
         final docRef = _db
             .collection(AppConstants.medicamentosCollection)
             .doc(userId)
@@ -134,7 +135,10 @@ class FirestoreTreatmentRepository implements TreatmentRepository {
         if (snapshot.exists) {
           final t = Tratamiento.fromFirestore(snapshot);
           if (t.prescriptionAlarmId != 0) {
-            // Lazy import to avoid circular references is not needed; file already imports services/tratamiento_service.dart
+            await NotificationService.cancelTreatmentAlarms(
+              t.prescriptionAlarmId,
+              docId: docId,
+            );
           }
         }
       } catch (_) {

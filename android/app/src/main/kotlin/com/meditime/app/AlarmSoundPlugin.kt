@@ -40,12 +40,82 @@ class AlarmSoundPlugin : FlutterPlugin, ActivityAware, PluginRegistry.ActivityRe
         private var vibrator: Vibrator? = null
         private var wakeLock: PowerManager.WakeLock? = null
         private val mainHandler = Handler(Looper.getMainLooper())
+        private var alarmStopRunnable: Runnable? = null
         private var previewStopRunnable: Runnable? = null
+        private const val MAX_ALARM_DURATION_MS = 5 * 60 * 1000L
 
         private fun getRawResourceUri(ctx: Context, resourceName: String): Uri? {
             val resId = ctx.resources.getIdentifier(resourceName, "raw", ctx.packageName)
             if (resId != 0) {
                 return Uri.parse("android.resource://${ctx.packageName}/$resId")
+            }
+            return null
+        }
+
+        private fun buildFallbackUris(
+            ctx: Context,
+            uriStr: String?,
+            resourceName: String?,
+            soundType: String?
+        ): List<Uri> {
+            val candidates = mutableListOf<Uri>()
+            val primary = resolveSoundUri(ctx, uriStr, resourceName, soundType)
+            candidates.add(primary)
+
+            val sysAlarm = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+            if (sysAlarm != null && !candidates.contains(sysAlarm)) {
+                candidates.add(sysAlarm)
+            }
+            val sysRingtone = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
+            if (sysRingtone != null && !candidates.contains(sysRingtone)) {
+                candidates.add(sysRingtone)
+            }
+            val bundledFallback = getRawResourceUri(ctx, "meditime_campana")
+            if (bundledFallback != null && !candidates.contains(bundledFallback)) {
+                candidates.add(bundledFallback)
+            }
+            return candidates
+        }
+
+        private fun createAndStartPlayer(
+            ctx: Context,
+            candidates: List<Uri>,
+            looping: Boolean,
+            onErrorCleanup: () -> Unit
+        ): MediaPlayer? {
+            for (uri in candidates) {
+                var player: MediaPlayer? = null
+                try {
+                    player = MediaPlayer().apply {
+                        setDataSource(ctx, uri)
+                        setAudioAttributes(
+                            AudioAttributes.Builder()
+                                .setUsage(AudioAttributes.USAGE_ALARM)
+                                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                                .build()
+                        )
+                        isLooping = looping
+                        setOnErrorListener { mp, what, extra ->
+                            Log.e(TAG, "MediaPlayer error (what=$what, extra=$extra) para URI $uri")
+                            try {
+                                mp.reset()
+                                mp.release()
+                            } catch (_: Exception) {}
+                            onErrorCleanup()
+                            true
+                        }
+                        prepare()
+                        start()
+                    }
+                    Log.d(TAG, "Audio iniciado correctamente con URI: $uri (looping=$looping)")
+                    return player
+                } catch (e: Exception) {
+                    Log.w(TAG, "Falló audio con URI $uri, probando fallback: ${e.message}")
+                    try {
+                        player?.reset()
+                        player?.release()
+                    } catch (_: Exception) {}
+                }
             }
             return null
         }
@@ -94,41 +164,27 @@ class AlarmSoundPlugin : FlutterPlugin, ActivityAware, PluginRegistry.ActivityRe
             stopAlarm(ctx)
             stopPreview()
 
+            val appCtx = ctx.applicationContext ?: ctx
+
+            // WakeLock para asegurar que no se duerma el CPU
             try {
-                val soundUri = resolveSoundUri(ctx, uriStr, resourceName, soundType)
-                Log.d(TAG, "Iniciando alarma con URI: $soundUri")
-
-                // WakeLock para asegurar que no se duerma el CPU
-                try {
-                    val powerManager = ctx.getSystemService(Context.POWER_SERVICE) as PowerManager
-                    wakeLock = powerManager.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "MediTime:AlarmSoundWakeLock").apply {
-                        setReferenceCounted(false)
-                        acquire(10 * 60 * 1000L) // Máximo 10 minutos
-                    }
-                } catch (e: Exception) {
-                    Log.w(TAG, "No se pudo adquirir WakeLock: $e")
+                val powerManager = appCtx.getSystemService(Context.POWER_SERVICE) as PowerManager
+                wakeLock = powerManager.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "MediTime:AlarmSoundWakeLock").apply {
+                    setReferenceCounted(false)
+                    acquire(MAX_ALARM_DURATION_MS + 60_000L) // Máximo 6 minutos
                 }
+            } catch (e: Exception) {
+                Log.w(TAG, "No se pudo adquirir WakeLock: $e")
+            }
 
-                mediaPlayer = MediaPlayer().apply {
-                    setDataSource(ctx, soundUri)
-                    setAudioAttributes(
-                        AudioAttributes.Builder()
-                            .setUsage(AudioAttributes.USAGE_ALARM)
-                            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                            .build()
-                    )
-                    isLooping = true
-                    prepare()
-                    start()
-                }
-
-                // Iniciar vibración en bucle
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    val vibratorManager = ctx.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as VibratorManager
-                    vibrator = vibratorManager.defaultVibrator
+            // 1. Iniciar vibración independientemente del reproductor de audio
+            try {
+                vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    val vibratorManager = appCtx.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as VibratorManager
+                    vibratorManager.defaultVibrator
                 } else {
                     @Suppress("DEPRECATION")
-                    vibrator = ctx.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
+                    appCtx.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
                 }
 
                 val pattern = longArrayOf(0, 1000, 500, 1000, 500)
@@ -139,12 +195,40 @@ class AlarmSoundPlugin : FlutterPlugin, ActivityAware, PluginRegistry.ActivityRe
                     vibrator?.vibrate(pattern, 0)
                 }
             } catch (e: Exception) {
+                Log.e(TAG, "Error iniciando vibración de alarma", e)
+            }
+
+            // 2. Iniciar audio con fallback de 3 niveles (URI configurado -> alarma sistema -> raw empaquetado)
+            try {
+                val candidates = buildFallbackUris(appCtx, uriStr, resourceName, soundType)
+                mediaPlayer = createAndStartPlayer(
+                    appCtx,
+                    candidates,
+                    looping = true,
+                    onErrorCleanup = {
+                        mediaPlayer = null
+                    }
+                )
+                if (mediaPlayer == null) {
+                    Log.e(TAG, "Todos los fallbacks de audio fallaron; se mantiene la vibración activa.")
+                }
+            } catch (e: Exception) {
                 Log.e(TAG, "Error iniciando alarma con sonido", e)
             }
+
+            // 3. Auto-stop nativo de seguridad (5 min) para proteger batería si el isolate Dart muere
+            alarmStopRunnable = Runnable {
+                Log.w(TAG, "Auto-stop nativo de alarma activado tras ${MAX_ALARM_DURATION_MS}ms")
+                stopAlarm(appCtx)
+            }
+            mainHandler.postDelayed(alarmStopRunnable!!, MAX_ALARM_DURATION_MS)
         }
 
         @Synchronized
         fun stopAlarm(ctx: Context? = null) {
+            alarmStopRunnable?.let { mainHandler.removeCallbacks(it) }
+            alarmStopRunnable = null
+
             try {
                 mediaPlayer?.let {
                     try {
@@ -202,21 +286,15 @@ class AlarmSoundPlugin : FlutterPlugin, ActivityAware, PluginRegistry.ActivityRe
         ) {
             stopPreview()
             try {
-                val soundUri = resolveSoundUri(ctx, uriStr, resourceName, soundType)
-                Log.d(TAG, "Reproduciendo vista previa de tono: $soundUri")
-
-                previewPlayer = MediaPlayer().apply {
-                    setDataSource(ctx, soundUri)
-                    setAudioAttributes(
-                        AudioAttributes.Builder()
-                            .setUsage(AudioAttributes.USAGE_ALARM)
-                            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                            .build()
-                    )
-                    isLooping = false
-                    prepare()
-                    start()
-                }
+                val candidates = buildFallbackUris(ctx, uriStr, resourceName, soundType)
+                previewPlayer = createAndStartPlayer(
+                    ctx,
+                    candidates,
+                    looping = false,
+                    onErrorCleanup = {
+                        previewPlayer = null
+                    }
+                )
 
                 // Auto-detener después de 5 segundos
                 previewStopRunnable = Runnable {

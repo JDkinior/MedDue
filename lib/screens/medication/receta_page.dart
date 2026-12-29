@@ -32,6 +32,7 @@ import 'package:meditime/services/gemini_service.dart';
 import 'package:meditime/notifiers/subscription_notifier.dart';
 import 'package:meditime/widgets/modern_content_fade.dart';
 import 'package:meditime/widgets/pill_icon.dart';
+import 'package:meditime/core/app_icons.dart';
 
 class RecetaPage extends StatefulWidget {
   final GlobalKey? fabKey;
@@ -354,11 +355,11 @@ class _RecetaPageState extends State<RecetaPage>
                       color: AppTheme.primaryColor.withValues(alpha: 0.1),
                       shape: BoxShape.circle,
                     ),
-                    child: Icon(
-                      Icons.medical_services_outlined,
-                      color: AppTheme.primaryColor,
-                      size: 24,
-                    ),
+                    child: AppIcon(
+icon: HugeIcons.strokeRoundedFirstAidKit,
+color: AppTheme.primaryColor,
+size: 24,
+),
                   ),
                   const SizedBox(width: 16),
                   Expanded(
@@ -451,11 +452,11 @@ class _RecetaPageState extends State<RecetaPage>
                             color: AppTheme.successColor.withValues(alpha: 0.2),
                             shape: BoxShape.circle,
                           ),
-                          child: const Icon(
-                            Icons.check,
-                            color: AppTheme.successColor,
-                            size: 24,
-                          ),
+                          child: const AppIcon(
+icon: HugeIcons.strokeRoundedTick02,
+color: AppTheme.successColor,
+size: 24,
+),
                         ),
                         const SizedBox(width: 16),
                         Expanded(
@@ -511,11 +512,11 @@ class _RecetaPageState extends State<RecetaPage>
                           backgroundColor: isDark
                               ? AppTheme.errorColor.withValues(alpha: 0.1)
                               : const Color(0xFFE8ECF2),
-                          child: const Icon(
-                            Icons.close,
-                            color: AppTheme.errorColor,
-                            size: 20,
-                          ),
+                          child: const AppIcon(
+icon: HugeIcons.strokeRoundedCancel01,
+color: AppTheme.errorColor,
+size: 20,
+),
                         ),
                         title: Text(
                           l10n?.markAsSkipped ?? 'Marcar como omitida',
@@ -573,11 +574,11 @@ class _RecetaPageState extends State<RecetaPage>
                           backgroundColor: isDark
                               ? Colors.orange.withValues(alpha: 0.1)
                               : const Color(0xFFE8ECF2),
-                          child: const Icon(
-                            Icons.snooze,
-                            color: Colors.orange,
-                            size: 20,
-                          ),
+                          child: const AppIcon(
+icon: HugeIcons.strokeRoundedNotificationSnooze01,
+color: Colors.orange,
+size: 20,
+),
                         ),
                         title: Text(
                           l10n?.deferDose ?? 'Aplazar dosis',
@@ -729,11 +730,11 @@ class _RecetaPageState extends State<RecetaPage>
                           backgroundColor: isDark
                               ? AppTheme.primaryColor.withValues(alpha: 0.1)
                               : const Color(0xFFE8ECF2),
-                          child: Icon(
-                            Icons.edit_outlined,
-                            color: AppTheme.primaryColor,
-                            size: 20,
-                          ),
+                          child: AppIcon(
+icon: HugeIcons.strokeRoundedPencilEdit02,
+color: AppTheme.primaryColor,
+size: 20,
+),
                         ),
                         title: Text(
                           l10n?.editTreatment ?? 'Editar tratamiento',
@@ -781,11 +782,11 @@ class _RecetaPageState extends State<RecetaPage>
                     color: AppTheme.errorColor.withValues(alpha: 0.15),
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(
-                    Icons.delete_forever,
-                    color: AppTheme.errorColor,
-                    size: 20,
-                  ),
+                  child: const AppIcon(
+icon: HugeIcons.strokeRoundedDelete02,
+color: AppTheme.errorColor,
+size: 20,
+),
                 ),
                 title: Text(
                   l10n?.deleteTreatment ?? 'Eliminar tratamiento',
@@ -842,6 +843,7 @@ class _RecetaPageState extends State<RecetaPage>
                               );
                               await NotificationService.cancelTreatmentAlarms(
                                 tratamiento.prescriptionAlarmId,
+                                docId: tratamiento.id,
                               );
                               await firestoreService.deleteTratamiento(
                                 user.uid,
@@ -914,11 +916,11 @@ class _RecetaPageState extends State<RecetaPage>
                         color: AppTheme.primaryColor.withValues(alpha: 0.1),
                         shape: BoxShape.circle,
                       ),
-                      child: Icon(
-                        Icons.edit_note_rounded,
-                        color: AppTheme.primaryColor,
-                        size: 24,
-                      ),
+                      child: AppIcon(
+icon: HugeIcons.strokeRoundedNoteEdit,
+color: AppTheme.primaryColor,
+size: 24,
+),
                     ),
                     const SizedBox(width: 14),
                     Expanded(
@@ -971,11 +973,11 @@ class _RecetaPageState extends State<RecetaPage>
                             backgroundColor: AppTheme.primaryColor.withValues(
                               alpha: 0.1,
                             ),
-                            child: Icon(
-                              Icons.edit_calendar_outlined,
-                              color: AppTheme.primaryColor,
-                              size: 20,
-                            ),
+                            child: AppIcon(
+icon: HugeIcons.strokeRoundedCalendar04,
+color: AppTheme.primaryColor,
+size: 20,
+),
                           ),
                           title: Text(
                             l10n?.editSingleDose ?? 'Editar solo esta dosis',
@@ -993,7 +995,7 @@ class _RecetaPageState extends State<RecetaPage>
                               color: AppTheme.secondaryTextColor,
                             ),
                           ),
-                          trailing: const Icon(Icons.chevron_right, size: 20),
+                          trailing: const AppIcon(icon: HugeIcons.strokeRoundedArrowRight01, size: 20),
                           onTap:
                               () => Navigator.of(sheetCtx).pop('single_dose'),
                         ),
@@ -1012,11 +1014,11 @@ class _RecetaPageState extends State<RecetaPage>
                             backgroundColor: AppTheme.primaryColor.withValues(
                               alpha: 0.1,
                             ),
-                            child: Icon(
-                              Icons.medication_outlined,
-                              color: AppTheme.primaryColor,
-                              size: 20,
-                            ),
+                            child: AppIcon(
+icon: HugeIcons.strokeRoundedPill,
+color: AppTheme.primaryColor,
+size: 20,
+),
                           ),
                           title: Text(
                             l10n?.editFullTreatment ??
@@ -1035,7 +1037,7 @@ class _RecetaPageState extends State<RecetaPage>
                               color: AppTheme.secondaryTextColor,
                             ),
                           ),
-                          trailing: const Icon(Icons.chevron_right, size: 20),
+                          trailing: const AppIcon(icon: HugeIcons.strokeRoundedArrowRight01, size: 20),
                           onTap:
                               () =>
                                   Navigator.of(sheetCtx).pop('full_treatment'),
@@ -1302,11 +1304,11 @@ class _RecetaPageState extends State<RecetaPage>
                     ),
                   ),
                   const SizedBox(width: 6),
-                  Icon(
-                    Icons.calendar_today_outlined,
-                    size: 14,
-                    color: AppTheme.primaryColor,
-                  ),
+                  AppIcon(
+icon: HugeIcons.strokeRoundedCalendar04,
+size: 14,
+color: AppTheme.primaryColor,
+),
                 ],
               ),
             ),
@@ -1414,7 +1416,7 @@ class _RecetaPageState extends State<RecetaPage>
                           width: 320,
                           disableDefaultTargetGestures: true,
                           container: TutorialTooltip(
-                            icon: Icons.date_range_rounded,
+                            icon: HugeIcons.strokeRoundedCalendar04,
                             title:
                                 l10n?.tutorialStep4Title ??
                                 'Selector de Fechas',
@@ -1443,7 +1445,7 @@ class _RecetaPageState extends State<RecetaPage>
                       width: 320,
                       disableDefaultTargetGestures: true,
                       container: TutorialTooltip(
-                        icon: Icons.assessment_rounded,
+                        icon: HugeIcons.strokeRoundedChartNoAxesColumn,
                         title: l10n?.tutorialStep3Title ?? 'Resumen Diario',
                         description:
                             l10n?.tutorialStep3Desc ??
@@ -1544,7 +1546,7 @@ class _RecetaPageState extends State<RecetaPage>
         width: 22,
         height: 22,
         decoration: BoxDecoration(shape: BoxShape.circle, color: nodeColor),
-        child: const Icon(Icons.check, color: Colors.white, size: 14),
+        child: const AppIcon(icon: HugeIcons.strokeRoundedTick02, color: Colors.white, size: 14),
       );
     } else if (status == DoseStatus.omitida) {
       nodeColor = AppTheme.errorColor;
@@ -1552,7 +1554,7 @@ class _RecetaPageState extends State<RecetaPage>
         width: 22,
         height: 22,
         decoration: BoxDecoration(shape: BoxShape.circle, color: nodeColor),
-        child: const Icon(Icons.close, color: Colors.white, size: 14),
+        child: const AppIcon(icon: HugeIcons.strokeRoundedCancel01, color: Colors.white, size: 14),
       );
     } else if (status == DoseStatus.aplazada) {
       nodeColor = Colors.orange;
@@ -1563,11 +1565,11 @@ class _RecetaPageState extends State<RecetaPage>
           shape: BoxShape.circle,
           color: Colors.orange,
         ),
-        child: const Icon(
-          Icons.watch_later_outlined,
-          color: Colors.white,
-          size: 14,
-        ),
+        child: const AppIcon(
+icon: HugeIcons.strokeRoundedClock02,
+color: Colors.white,
+size: 14,
+),
       );
     } else if (status == DoseStatus.notificada ||
         (status == DoseStatus.pendiente && isPast)) {
@@ -1576,7 +1578,7 @@ class _RecetaPageState extends State<RecetaPage>
         width: 22,
         height: 22,
         decoration: BoxDecoration(shape: BoxShape.circle, color: nodeColor),
-        child: const Icon(Icons.notifications, color: Colors.white, size: 14),
+        child: const AppIcon(icon: HugeIcons.strokeRoundedNotification01, color: Colors.white, size: 14),
       );
     } else {
       nodeColor = const Color(0xFFC3C6D7);
@@ -1691,11 +1693,11 @@ class _RecetaPageState extends State<RecetaPage>
                                       Row(
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
-                                          Icon(
-                                            Icons.access_time_rounded,
-                                            size: 13,
-                                            color: AppTheme.secondaryTextColor,
-                                          ),
+                                          AppIcon(
+icon: HugeIcons.strokeRoundedClock01,
+size: 13,
+color: AppTheme.secondaryTextColor,
+),
                                           const SizedBox(width: 4),
                                           Text(
                                             localizedFreq,
@@ -1792,10 +1794,10 @@ class _RecetaPageState extends State<RecetaPage>
                               right: 14.0,
                             ),
                             child: Center(
-                              child: Icon(
-                                Icons.more_vert,
-                                color: AppTheme.secondaryTextColor,
-                              ),
+                              child: AppIcon(
+icon: HugeIcons.strokeRoundedMoreVertical,
+color: AppTheme.secondaryTextColor,
+),
                             ),
                           ),
                         ),
@@ -1826,7 +1828,7 @@ class _RecetaPageState extends State<RecetaPage>
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       backgroundColor: AppTheme.primaryColor,
       heroTag: 'uniqueTag1',
-      child: const Icon(Icons.add, color: Colors.white, size: 28),
+      child: const AppIcon(icon: HugeIcons.strokeRoundedAdd01, color: Colors.white, size: 28),
     );
 
     if (widget.fabKey != null) {
@@ -1836,7 +1838,7 @@ class _RecetaPageState extends State<RecetaPage>
         width: 320,
         disableDefaultTargetGestures: true,
         container: TutorialTooltip(
-          icon: Icons.add_circle_outline_rounded,
+          icon: HugeIcons.strokeRoundedAddCircle,
           title: l10n?.tutorialStep5Title ?? 'Agregar Receta o Tratamiento',
           description:
               l10n?.tutorialStep5Desc ??

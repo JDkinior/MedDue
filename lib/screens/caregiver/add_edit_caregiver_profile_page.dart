@@ -9,6 +9,7 @@ import 'package:meditime/services/firestore_service.dart';
 import 'package:meditime/theme/app_theme.dart';
 import 'package:meditime/widgets/styled_text_field.dart';
 import 'package:meditime/widgets/modern_app_bar.dart';
+import 'package:meditime/core/app_icons.dart';
 
 class AddEditCaregiverProfilePage extends StatefulWidget {
   final CaregiverProfile? initialProfile;
@@ -260,8 +261,7 @@ class _AddEditCaregiverProfilePageState extends State<AddEditCaregiverProfilePag
     final caregiverNotifier = context.read<CaregiverNotifier>();
     final isAnimal = widget.isAnimalMode ||
         (widget.initialProfile?.isAnimal ?? false) ||
-        prefNotifier.isAnimalMode ||
-        caregiverNotifier.modeType == CaregiverModeType.veterinario;
+        prefNotifier.isAnimalMode;
 
     if (name.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -357,8 +357,7 @@ class _AddEditCaregiverProfilePageState extends State<AddEditCaregiverProfilePag
     final caregiverNotifier = context.watch<CaregiverNotifier>();
     final isAnimal = widget.isAnimalMode ||
         (widget.initialProfile?.isAnimal ?? false) ||
-        prefNotifier.isAnimalMode ||
-        caregiverNotifier.modeType == CaregiverModeType.veterinario;
+        prefNotifier.isAnimalMode;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final isClinico = isAnimal ? prefNotifier.animalModeType == 'veterinaria' : caregiverNotifier.modeType == CaregiverModeType.clinico;
     final relationshipOptions = isAnimal
@@ -376,7 +375,7 @@ class _AddEditCaregiverProfilePageState extends State<AddEditCaregiverProfilePag
           elevation: 0,
           backgroundColor: cardBg,
           leading: IconButton(
-            icon: Icon(Icons.arrow_back_rounded, color: AppTheme.primaryTextColor),
+            icon: AppIcon(icon: HugeIcons.strokeRoundedArrowLeft02, color: AppTheme.primaryTextColor),
             onPressed: () => Navigator.pop(context),
           ),
           title: Text(
@@ -452,7 +451,7 @@ class _AddEditCaregiverProfilePageState extends State<AddEditCaregiverProfilePag
                       color: AppTheme.primaryColor.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(14),
                     ),
-                    child: Icon(Icons.link_rounded, color: AppTheme.primaryColor, size: 22),
+                    child: AppIcon(icon: HugeIcons.strokeRoundedLink01, color: AppTheme.primaryColor, size: 22),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -531,13 +530,13 @@ class _AddEditCaregiverProfilePageState extends State<AddEditCaregiverProfilePag
                       color: AppTheme.primaryColor.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(14),
                     ),
-                    child: Icon(
-                      isAnimal
-                          ? Icons.pets_rounded
-                          : (isClinico ? Icons.hotel_rounded : Icons.person_rounded),
-                      color: AppTheme.primaryColor,
-                      size: 22,
-                    ),
+                    child: AppIcon(
+icon: isAnimal
+                          ? HugeIcons.strokeRoundedPawPrint
+                          : (isClinico ? HugeIcons.strokeRoundedBed : HugeIcons.strokeRoundedUser),
+color: AppTheme.primaryColor,
+size: 22,
+),
                   ),
                   const SizedBox(width: 12),
                   Text(
@@ -710,11 +709,11 @@ class _AddEditCaregiverProfilePageState extends State<AddEditCaregiverProfilePag
                       color: AppTheme.primaryColor.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(14),
                     ),
-                    child: Icon(
-                      isAnimal ? Icons.healing_rounded : Icons.medical_services_rounded,
-                      color: AppTheme.primaryColor,
-                      size: 22,
-                    ),
+                    child: AppIcon(
+icon: isAnimal ? HugeIcons.strokeRoundedBandage : HugeIcons.strokeRoundedFirstAidKit,
+color: AppTheme.primaryColor,
+size: 22,
+),
                   ),
                   const SizedBox(width: 12),
                   Text(
@@ -799,7 +798,7 @@ class _AddEditCaregiverProfilePageState extends State<AddEditCaregiverProfilePag
                       color: AppTheme.primaryColor.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(14),
                     ),
-                    child: Icon(Icons.palette_rounded, color: AppTheme.primaryColor, size: 22),
+                    child: AppIcon(icon: HugeIcons.strokeRoundedPalette, color: AppTheme.primaryColor, size: 22),
                   ),
                   const SizedBox(width: 12),
                   Text(
@@ -842,7 +841,7 @@ class _AddEditCaregiverProfilePageState extends State<AddEditCaregiverProfilePag
                             : null,
                       ),
                       child: isSelected
-                          ? const Icon(Icons.check_rounded, color: Colors.white, size: 22)
+                          ? const AppIcon(icon: HugeIcons.strokeRoundedTick02, color: Colors.white, size: 22)
                           : null,
                     ),
                   );

@@ -8,6 +8,7 @@ import 'package:meditime/screens/medication/detalle_receta_page.dart';
 import 'package:meditime/theme/app_theme.dart';
 import 'package:meditime/widgets/container_transform_card.dart';
 import 'package:provider/provider.dart';
+import 'package:meditime/core/app_icons.dart';
 
 /// Tarjeta desplegable (acordeón) refinada con la filosofía de diseño Emil Kowalski
 /// para visualizar el rendimiento y detalles de un tratamiento médico.
@@ -214,11 +215,11 @@ class _TreatmentAccordionCardState extends State<TreatmentAccordionCard>
                         turns: widget.isExpanded ? 0.5 : 0.0,
                         duration: const Duration(milliseconds: 220),
                         curve: Curves.easeOutCubic,
-                        child: Icon(
-                          Icons.keyboard_arrow_down_rounded,
-                          color: AppTheme.secondaryTextColor.withValues(alpha: 0.7),
-                          size: 22,
-                        ),
+                        child: AppIcon(
+icon: HugeIcons.strokeRoundedArrowDown01,
+color: AppTheme.secondaryTextColor.withValues(alpha: 0.7),
+size: 22,
+),
                       ),
                     ],
                   ),
@@ -247,19 +248,19 @@ class _TreatmentAccordionCardState extends State<TreatmentAccordionCard>
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
                                 _buildDetailItem(
-                                  Icons.calendar_today_outlined,
+                                  HugeIcons.strokeRoundedCalendar04,
                                   "Inicio",
                                   DateFormat('dd MMM yyyy', 'es')
                                       .format(widget.tratamiento.fechaInicioTratamiento),
                                 ),
                                 _buildDetailItem(
-                                  Icons.event_available_outlined,
+                                  HugeIcons.strokeRoundedCalendar04,
                                   "Fin",
                                   DateFormat('dd MMM yyyy', 'es')
                                       .format(widget.tratamiento.fechaFinTratamiento),
                                 ),
                                 _buildDetailItem(
-                                  Icons.schedule_rounded,
+                                  HugeIcons.strokeRoundedClock01,
                                   "Dosis",
                                   "Cada ${widget.tratamiento.intervaloDosis.inHours} h",
                                 ),
@@ -340,11 +341,11 @@ class _TreatmentAccordionCardState extends State<TreatmentAccordionCard>
                                     child: Row(
                                       mainAxisAlignment: MainAxisAlignment.center,
                                       children: [
-                                        Icon(
-                                          Icons.visibility_outlined,
-                                          size: 15,
-                                          color: AppTheme.primaryColor,
-                                        ),
+                                        AppIcon(
+icon: HugeIcons.strokeRoundedEye,
+size: 15,
+color: AppTheme.primaryColor,
+),
                                         const SizedBox(width: 8),
                                         Text(
                                           "Ver detalle completo del medicamento",
@@ -355,11 +356,11 @@ class _TreatmentAccordionCardState extends State<TreatmentAccordionCard>
                                           ),
                                         ),
                                         const SizedBox(width: 4),
-                                        Icon(
-                                          Icons.arrow_forward_ios_rounded,
-                                          size: 11,
-                                          color: AppTheme.primaryColor.withValues(alpha: 0.7),
-                                        ),
+                                        AppIcon(
+icon: HugeIcons.strokeRoundedArrowRight01,
+size: 11,
+color: AppTheme.primaryColor.withValues(alpha: 0.7),
+),
                                       ],
                                     ),
                                   ),
@@ -482,13 +483,13 @@ class _TreatmentAccordionCardState extends State<TreatmentAccordionCard>
     );
   }
 
-  Widget _buildDetailItem(IconData icon, String label, String value) {
+  Widget _buildDetailItem(AppIconData icon, String label, String value) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
-            Icon(icon, size: 13, color: AppTheme.secondaryTextColor),
+            AppIcon(icon: icon, size: 13, color: AppTheme.secondaryTextColor),
             const SizedBox(width: 4),
             Text(
               label,

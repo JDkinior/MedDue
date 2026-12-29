@@ -1,4 +1,4 @@
-# Guía de Desarrollo y Diseño UI/UX - MediTime
+# Guía de Desarrollo y Diseño UI/UX - MedDue
 
 ## 1. Principios de Diseño UI/UX (Filosofía Emil Kowalski aplicada a Flutter)
 - **Material 3 & Coherencia Visual**: Utiliza componentes de Material Design 3 con paleta de colores coherente, bordes suaves (rounded corners) y espaciados estándar (múltiplos de 4 u 8 pt).

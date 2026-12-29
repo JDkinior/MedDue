@@ -6,6 +6,7 @@ import 'package:meditime/widgets/primary_button.dart';
 import 'package:meditime/widgets/modern_app_bar.dart';
 import 'package:meditime/widgets/modern_content_fade.dart';
 import 'package:meditime/widgets/settings/settings_widgets.dart';
+import 'package:meditime/core/app_icons.dart';
 
 class GuiaOptimizacionPage extends StatefulWidget {
   const GuiaOptimizacionPage({super.key});
@@ -94,7 +95,7 @@ class _GuiaOptimizacionPageState extends State<GuiaOptimizacionPage>
           foregroundColor: primaryTextColor,
           actions: [
             IconButton(
-              icon: Icon(Icons.refresh_rounded, color: AppTheme.primaryColor),
+              icon: AppIcon(icon: HugeIcons.strokeRoundedRefresh, color: AppTheme.primaryColor),
               tooltip: 'Actualizar estado',
               onPressed: () {
                 setState(() => _isLoading = true);
@@ -187,11 +188,11 @@ class _GuiaOptimizacionPageState extends State<GuiaOptimizacionPage>
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            _allOk ? Icons.check_circle_rounded : Icons.warning_amber_rounded,
-            size: 14,
-            color: _allOk ? AppTheme.successColor : Colors.amber.shade800,
-          ),
+          AppIcon(
+icon: _allOk ? HugeIcons.strokeRoundedCheckmarkCircle02 : HugeIcons.strokeRoundedAlert02,
+size: 14,
+color: _allOk ? AppTheme.successColor : Colors.amber.shade800,
+),
           const SizedBox(width: 4),
           Text(
             _allOk ? 'Óptimo' : 'Requiere Ajustes',
@@ -283,11 +284,11 @@ class _GuiaOptimizacionPageState extends State<GuiaOptimizacionPage>
                 : Colors.amber.withValues(alpha: 0.15),
             shape: BoxShape.circle,
           ),
-          child: Icon(
-            isOk ? Icons.check_circle_rounded : Icons.warning_amber_rounded,
-            color: isOk ? AppTheme.successColor : Colors.amber.shade800,
-            size: 20,
-          ),
+          child: AppIcon(
+icon: isOk ? HugeIcons.strokeRoundedCheckmarkCircle02 : HugeIcons.strokeRoundedAlert02,
+color: isOk ? AppTheme.successColor : Colors.amber.shade800,
+size: 20,
+),
         ),
         const SizedBox(width: 12),
         Expanded(
@@ -352,7 +353,7 @@ class _GuiaOptimizacionPageState extends State<GuiaOptimizacionPage>
       {
         'title': 'Ahorro de Batería',
         'subtitle': 'Selecciona "Sin restricciones" o "No optimizar"',
-        'icon': Icons.battery_charging_full_rounded,
+        'icon': HugeIcons.strokeRoundedBatteryCharging01,
         'color': AppTheme.successColor,
         'action': () =>
             SystemSettingsService.openBatteryOptimizationSettings(),
@@ -360,35 +361,35 @@ class _GuiaOptimizacionPageState extends State<GuiaOptimizacionPage>
       {
         'title': 'Alarmas y Recordatorios Exactos',
         'subtitle': 'Permitir programación de alarmas al minuto exacto',
-        'icon': Icons.alarm_on_rounded,
+        'icon': HugeIcons.strokeRoundedAlarmClockCheck,
         'color': Colors.indigo,
         'action': () => SystemSettingsService.openExactAlarmSettings(),
       },
       {
         'title': 'Inicio Automático (Autostart)',
         'subtitle': 'Permitir ejecución tras reiniciar o limpiar memoria',
-        'icon': Icons.power_settings_new_rounded,
+        'icon': HugeIcons.strokeRoundedPower,
         'color': Colors.orange,
         'action': () => SystemSettingsService.openAutoStartSettings(),
       },
       {
         'title': 'Ajustes de Notificaciones',
         'subtitle': 'Gestionar canales, sonido y prioridad en pantalla',
-        'icon': Icons.notifications_active_rounded,
+        'icon': HugeIcons.strokeRoundedNotification01,
         'color': Colors.blue,
         'action': () => SystemSettingsService.openNotificationSettings(),
       },
       {
         'title': 'Avisos en Pantalla Completa',
         'subtitle': 'Permitir encendido directo de la alarma (Android 14+)',
-        'icon': Icons.fullscreen_rounded,
+        'icon': HugeIcons.strokeRoundedFullscreen,
         'color': Colors.deepPurple,
         'action': () => SystemSettingsService.openFullScreenIntentSettings(),
       },
       {
         'title': 'Información de la App',
         'subtitle': 'Permisos del sistema, almacenamiento y pantalla completa',
-        'icon': Icons.settings_rounded,
+        'icon': HugeIcons.strokeRoundedSettings01,
         'color': Colors.teal,
         'action': () => SystemSettingsService.openAppDetailsSettings(),
       },
@@ -418,8 +419,11 @@ class _GuiaOptimizacionPageState extends State<GuiaOptimizacionPage>
                         color: iconColor.withValues(alpha: 0.12),
                         shape: BoxShape.circle,
                       ),
-                      child: Icon(item['icon'] as IconData,
-                          color: iconColor, size: 20),
+                      child: AppIcon(
+icon: item['icon'] as AppIconData,
+color: iconColor,
+size: 20,
+),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -445,11 +449,11 @@ class _GuiaOptimizacionPageState extends State<GuiaOptimizacionPage>
                         ],
                       ),
                     ),
-                    const Icon(
-                      Icons.chevron_right_rounded,
-                      size: 20,
-                      color: Colors.grey,
-                    ),
+                    const AppIcon(
+icon: HugeIcons.strokeRoundedArrowRight01,
+size: 20,
+color: Colors.grey,
+),
                   ],
                 ),
               ),
@@ -468,25 +472,25 @@ class _GuiaOptimizacionPageState extends State<GuiaOptimizacionPage>
         'title': '1. Suspensión y "Doze Mode" de Android',
         'desc':
             'Cuando la pantalla se apaga, Android suspende procesos en segundo plano. Si MedDue no tiene el permiso "Sin restricciones", las alarmas se silencian hasta que vuelvas a encender la pantalla.',
-        'icon': Icons.bedtime_outlined,
+        'icon': HugeIcons.strokeRoundedMoon02,
       },
       {
         'title': '2. Gestión estricta de memoria (Xiaomi, Samsung, Huawei)',
         'desc':
             'Las capas de personalización cierran apps de la memoria RAM automáticamente. Para evitarlo, es necesario activar "Inicio Automático" y fijar MedDue con candado en las aplicaciones recientes.',
-        'icon': Icons.memory_rounded,
+        'icon': HugeIcons.strokeRoundedCpu,
       },
       {
         'title': '3. Restricción de Alarmas Exactas (Android 12+)',
         'desc':
             'En versiones modernas de Android, las apps requieren autorización explícita para programar alarmas al minuto exacto. Sin este permiso, Android puede demorarlas entre 10 y 30 minutos.',
-        'icon': Icons.timer_outlined,
+        'icon': HugeIcons.strokeRoundedTimer01,
       },
       {
         'title': '4. Pantalla de Bloqueo y Alarma Completa',
         'desc':
             'Para que la alarma despierte y encienda la pantalla completa con botones de toma y aplazamiento, la app requiere permisos de visualización sobre pantalla de bloqueo.',
-        'icon': Icons.screen_lock_portrait_rounded,
+        'icon': HugeIcons.strokeRoundedPhoneLock,
       },
     ];
 
@@ -509,11 +513,11 @@ class _GuiaOptimizacionPageState extends State<GuiaOptimizacionPage>
                       color: AppTheme.primaryColor.withValues(alpha: 0.1),
                       shape: BoxShape.circle,
                     ),
-                    child: Icon(
-                      item['icon'] as IconData,
-                      color: AppTheme.primaryColor,
-                      size: 16,
-                    ),
+                    child: AppIcon(
+icon: item['icon'] as AppIconData,
+color: AppTheme.primaryColor,
+size: 16,
+),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
@@ -630,11 +634,11 @@ class _GuiaOptimizacionPageState extends State<GuiaOptimizacionPage>
             color: AppTheme.primaryColor.withValues(alpha: 0.1),
             shape: BoxShape.circle,
           ),
-          child: Icon(
-            Icons.phone_android_rounded,
-            color: AppTheme.primaryColor,
-            size: 18,
-          ),
+          child: AppIcon(
+icon: HugeIcons.strokeRoundedSmartPhone01,
+color: AppTheme.primaryColor,
+size: 18,
+),
         ),
         title: Text(
           brandName,
@@ -683,11 +687,11 @@ class _GuiaOptimizacionPageState extends State<GuiaOptimizacionPage>
               color: AppTheme.primaryColor.withValues(alpha: 0.12),
               shape: BoxShape.circle,
             ),
-            child: Icon(
-              Icons.open_in_browser_rounded,
-              color: AppTheme.primaryColor,
-              size: 22,
-            ),
+            child: AppIcon(
+icon: HugeIcons.strokeRoundedExternalLink,
+color: AppTheme.primaryColor,
+size: 22,
+),
           ),
           const SizedBox(width: 12),
           Expanded(

@@ -1,10 +1,11 @@
-import 'dart:ui';
 import 'package:provider/provider.dart';
 import 'package:meditime/notifiers/preference_notifier.dart';
 // lib/widgets/reports/omission_analysis_sheet.dart
 import 'package:flutter/material.dart';
 import 'package:meditime/models/tratamiento.dart';
 import 'package:meditime/theme/app_theme.dart';
+import 'package:meditime/widgets/glass_surface.dart';
+import 'package:meditime/core/app_icons.dart';
 
 /// Hoja modal con el análisis de patrones temporales de omisión de dosis.
 class OmissionAnalysisSheet extends StatelessWidget {
@@ -235,7 +236,7 @@ class OmissionAnalysisSheet extends StatelessWidget {
                       ],
                     ),
                     IconButton(
-                      icon: const Icon(Icons.close),
+                      icon: const AppIcon(icon: HugeIcons.strokeRoundedCancel01),
                       onPressed: () => Navigator.pop(ctx),
                     ),
                   ],
@@ -357,11 +358,11 @@ class OmissionAnalysisSheet extends StatelessWidget {
                     children: [
                       Row(
                         children: [
-                          Icon(
-                            Icons.lightbulb_rounded,
-                            color: AppTheme.primaryColor,
-                            size: 20,
-                          ),
+                          AppIcon(
+icon: HugeIcons.strokeRoundedLightbulb,
+color: AppTheme.primaryColor,
+size: 20,
+),
                           const SizedBox(width: 8),
                           Text(
                             'Recomendación personalizada',
@@ -387,19 +388,14 @@ class OmissionAnalysisSheet extends StatelessWidget {
             ),
           );
 
-            return ClipRRect(
+            return GlassSurface(
+              useGlass: useGlass,
+              mode: GlassMode.deferredBlur,
               borderRadius: const BorderRadius.only(
                 topLeft: Radius.circular(28),
                 topRight: Radius.circular(28),
               ),
-              child: useGlass
-                  ? RepaintBoundary(
-                      child: BackdropFilter(
-                        filter: ImageFilter.blur(sigmaX: 14.0, sigmaY: 14.0),
-                        child: sheetContent,
-                      ),
-                    )
-                  : sheetContent,
+              child: sheetContent,
             );
           },
     );

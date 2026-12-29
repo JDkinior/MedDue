@@ -6,24 +6,26 @@ import 'package:meditime/widgets/modern_app_bar.dart';
 import 'package:meditime/widgets/modern_content_fade.dart';
 import 'package:meditime/widgets/settings/settings_widgets.dart';
 import 'package:meditime/l10n/generated/app_localizations.dart';
+import 'package:meditime/core/app_icons.dart';
 
 class IdiomaOpcionesPage extends StatelessWidget {
   const IdiomaOpcionesPage({super.key});
 
-  Widget _buildLanguageBadge(String code, bool isSelected) {
+  Widget _buildLanguageBadge(AppThemePalette palette, String code, bool isSelected) {
     return Text(
       code.toUpperCase(),
       style: TextStyle(
         fontSize: 13.5,
         fontWeight: FontWeight.w800,
         letterSpacing: 0.6,
-        color: isSelected ? AppTheme.primaryColor : AppTheme.secondaryTextColor,
+        color: isSelected ? palette.primaryColor : palette.secondaryTextColor,
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final palette = AppTheme.of(context);
     final l10n = AppLocalizations.of(context);
     final preferenceNotifier = context.watch<PreferenceNotifier>();
     final currentCode = preferenceNotifier.languageCode;
@@ -31,14 +33,14 @@ class IdiomaOpcionesPage extends StatelessWidget {
     final title = l10n?.languageTitle ?? 'Idioma';
 
     return Scaffold(
-      backgroundColor: AppTheme.backgroundColor,
+      backgroundColor: palette.backgroundColor,
       appBar: ModernAppBar(
         child: AppBar(
           title: Text(title),
           centerTitle: true,
           elevation: 0,
           backgroundColor: Colors.transparent,
-          foregroundColor: AppTheme.primaryTextColor,
+          foregroundColor: palette.primaryTextColor,
         ),
       ),
       body: preferenceNotifier.isLoading
@@ -55,7 +57,7 @@ class IdiomaOpcionesPage extends StatelessWidget {
                     title: l10n?.languageSystem ?? 'Automático (Sistema)',
                     subtitle: l10n?.languageSystemDesc ??
                         'Seguir automáticamente el idioma configurado en tu teléfono.',
-                    icon: Icons.brightness_auto_rounded,
+                    icon: HugeIcons.strokeRoundedSunCloud01,
                     color: Colors.indigo,
                     isSelected: currentCode == 'system',
                     onTap: () => _changeLanguage(context, 'system'),
@@ -63,24 +65,24 @@ class IdiomaOpcionesPage extends StatelessWidget {
                   SettingsRadioOptionCard(
                     title: l10n?.languageSpanish ?? 'Español',
                     subtitle: l10n?.languageSpanishDesc ?? 'Español (predeterminado)',
-                    leadingWidget: _buildLanguageBadge('es', currentCode == 'es'),
-                    color: AppTheme.primaryColor,
+                    leadingWidget: _buildLanguageBadge(palette, 'es', currentCode == 'es'),
+                    color: palette.primaryColor,
                     isSelected: currentCode == 'es',
                     onTap: () => _changeLanguage(context, 'es'),
                   ),
                   SettingsRadioOptionCard(
                     title: l10n?.languageEnglish ?? 'English',
                     subtitle: l10n?.languageEnglishDesc ?? 'Inglés (Estados Unidos / Internacional)',
-                    leadingWidget: _buildLanguageBadge('en', currentCode == 'en'),
-                    color: AppTheme.primaryColor,
+                    leadingWidget: _buildLanguageBadge(palette, 'en', currentCode == 'en'),
+                    color: palette.primaryColor,
                     isSelected: currentCode == 'en',
                     onTap: () => _changeLanguage(context, 'en'),
                   ),
                   SettingsRadioOptionCard(
                     title: l10n?.languagePortuguese ?? 'Português',
                     subtitle: l10n?.languagePortugueseDesc ?? 'Portugués (Brasil / Portugal)',
-                    leadingWidget: _buildLanguageBadge('pt', currentCode == 'pt'),
-                    color: AppTheme.primaryColor,
+                    leadingWidget: _buildLanguageBadge(palette, 'pt', currentCode == 'pt'),
+                    color: palette.primaryColor,
                     isSelected: currentCode == 'pt',
                     onTap: () => _changeLanguage(context, 'pt'),
                   ),

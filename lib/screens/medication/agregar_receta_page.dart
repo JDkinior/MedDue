@@ -1,6 +1,7 @@
 // lib/screens/medication/agregar_receta_page.dart
 import 'dart:async';
 import 'dart:convert';
+import 'dart:isolate';
 import 'package:flutter/foundation.dart' show kReleaseMode;
 import 'package:flutter/material.dart';
 import 'package:flutter_time_picker_spinner/flutter_time_picker_spinner.dart';
@@ -24,6 +25,7 @@ import 'package:meditime/l10n/generated/app_localizations.dart';
 import 'package:meditime/core/utils.dart';
 import 'package:meditime/core/subscription_guard.dart';
 import 'package:meditime/widgets/modern_app_bar.dart';
+import 'package:meditime/core/app_icons.dart';
 
 class AgregarRecetaPage extends StatefulWidget {
   final Tratamiento? tratamientoToEdit;
@@ -359,12 +361,12 @@ class AgregarRecetaPageState extends State<AgregarRecetaPage> {
         child: Wrap(
           children: [
             ListTile(
-              leading: const Icon(Icons.camera_alt),
+              leading: const AppIcon(icon: HugeIcons.strokeRoundedCamera01),
               title: Text(l10n?.addPrescriptionScanCamera ?? 'Cámara'),
               onTap: () => Navigator.pop(context, ImageSource.camera),
             ),
             ListTile(
-              leading: const Icon(Icons.photo_library),
+              leading: const AppIcon(icon: HugeIcons.strokeRoundedImage01),
               title: Text(l10n?.addPrescriptionScanGallery ?? 'Galería'),
               onTap: () => Navigator.pop(context, ImageSource.gallery),
             ),
@@ -406,7 +408,7 @@ class AgregarRecetaPageState extends State<AgregarRecetaPage> {
 
     try {
       final bytes = await image.readAsBytes();
-      final base64Image = base64Encode(bytes);
+      final base64Image = await Isolate.run(() => base64Encode(bytes));
       final extension = image.path.split('.').last.toLowerCase();
       final mimeType = extension == 'png' ? 'image/png' : 'image/jpeg';
 
@@ -489,6 +491,7 @@ class AgregarRecetaPageState extends State<AgregarRecetaPage> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = AppTheme.of(context);
     return Consumer<TreatmentFormNotifier>(
       builder: (context, notifier, child) {
         return PopScope(
@@ -498,16 +501,16 @@ class AgregarRecetaPageState extends State<AgregarRecetaPage> {
             _handleBack(context, notifier);
           },
           child: Scaffold(
-            backgroundColor: AppTheme.backgroundColor,
+            backgroundColor: palette.backgroundColor,
             resizeToAvoidBottomInset: true,
             appBar: ModernAppBar(
               child: AppBar(
               centerTitle: true,
               elevation: 0,
               backgroundColor: Colors.transparent,
-              foregroundColor: AppTheme.primaryTextColor,
+              foregroundColor: palette.primaryTextColor,
               leading: IconButton(
-                icon: const Icon(Icons.arrow_back),
+                icon: const AppIcon(icon: HugeIcons.strokeRoundedArrowLeft02),
                 onPressed: () => _handleBack(context, notifier),
               ),
               title: Text(
@@ -515,7 +518,7 @@ class AgregarRecetaPageState extends State<AgregarRecetaPage> {
                     ? (AppLocalizations.of(context)?.editTreatmentTitle ?? 'Editar Tratamiento')
                     : (AppLocalizations.of(context)?.addPrescriptionTitle ?? 'Agregar Receta'),
                 style: TextStyle(
-                  color: AppTheme.primaryTextColor,
+                  color: palette.primaryTextColor,
                   fontWeight: FontWeight.bold,
                 ),
               ),
@@ -526,14 +529,14 @@ class AgregarRecetaPageState extends State<AgregarRecetaPage> {
                     icon: Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
-                        color: AppTheme.primaryColor.withValues(alpha: 0.1),
+                        color: palette.primaryColor.withValues(alpha: 0.1),
                         shape: BoxShape.circle,
                       ),
-                      child: Icon(
-                        Icons.document_scanner,
-                        color: AppTheme.primaryColor,
-                        size: 22,
-                      ),
+                      child: AppIcon(
+icon: HugeIcons.strokeRoundedScan,
+color: palette.primaryColor,
+size: 22,
+),
                     ),
                     tooltip: AppLocalizations.of(context)?.addPrescriptionAiScanTooltip ?? 'Escanear receta con IA',
                     onPressed: () => _scanPrescriptionWithAI(notifier),
@@ -587,6 +590,7 @@ class AgregarRecetaPageState extends State<AgregarRecetaPage> {
 
   /// Construye los botones de navegación
   Widget _buildNavigationButtons(TreatmentFormNotifier notifier) {
+    final palette = AppTheme.of(context);
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
       children: [
@@ -612,12 +616,12 @@ class AgregarRecetaPageState extends State<AgregarRecetaPage> {
                           });
                         }
                       },
-              backgroundColor: AppTheme.primaryColor,
+              backgroundColor: palette.primaryColor,
               foregroundColor: Colors.white,
               elevation: 2,
               shape: const CircleBorder(),
               heroTag: 'botonAnterior',
-              child: const Icon(Icons.arrow_back),
+              child: const AppIcon(icon: HugeIcons.strokeRoundedArrowLeft02),
             ),
           ),
         if (_currentStep < 7)
@@ -644,16 +648,16 @@ class AgregarRecetaPageState extends State<AgregarRecetaPage> {
                       : null,
               backgroundColor:
                   notifier.isStepValid(_currentStep)
-                      ? AppTheme.primaryColor
-                      : AppTheme.borderColor,
+                      ? palette.primaryColor
+                      : palette.borderColor,
               foregroundColor:
                   notifier.isStepValid(_currentStep)
                       ? Colors.white
-                      : AppTheme.secondaryTextColor,
+                      : palette.secondaryTextColor,
               elevation: notifier.isStepValid(_currentStep) ? 2 : 0,
               shape: const CircleBorder(),
               heroTag: 'botonSiguiente',
-              child: const Icon(Icons.arrow_forward),
+              child: const AppIcon(icon: HugeIcons.strokeRoundedArrowRight02),
             ),
           ),
         if (_currentStep == 7)
@@ -661,7 +665,7 @@ class AgregarRecetaPageState extends State<AgregarRecetaPage> {
             width: 64,
             height: 64,
             child: FloatingActionButton(
-              backgroundColor: AppTheme.secondaryColor,
+              backgroundColor: palette.secondaryColor,
               foregroundColor: Colors.white,
               elevation: 2,
               shape: const CircleBorder(),
@@ -692,7 +696,7 @@ class AgregarRecetaPageState extends State<AgregarRecetaPage> {
                           strokeWidth: 2,
                         ),
                       )
-                      : const Icon(Icons.check, size: 28),
+                      : const AppIcon(icon: HugeIcons.strokeRoundedTick02, size: 28),
             ),
           ),
       ],
@@ -700,11 +704,12 @@ class AgregarRecetaPageState extends State<AgregarRecetaPage> {
   }
 
   Widget _buildQuestionText(String text) {
+    final palette = AppTheme.of(context);
     return Text(
       text,
       style: TextStyle(
         fontSize: 26,
-        color: AppTheme.primaryColor,
+        color: palette.primaryColor,
         fontWeight: FontWeight.bold,
       ),
       textAlign: TextAlign.center,
@@ -712,13 +717,14 @@ class AgregarRecetaPageState extends State<AgregarRecetaPage> {
   }
 
   Widget _buildStepContent(int step, TreatmentFormNotifier notifier) {
+    final palette = AppTheme.of(context);
     final l10n = AppLocalizations.of(context);
     final caregiverNotifier = context.watch<CaregiverNotifier>();
     final prefNotifier = context.watch<PreferenceNotifier>();
     final isAnimal = prefNotifier.isAnimalMode;
     final isManagedMode = caregiverNotifier.isCaregiverModeActive || isAnimal;
     final activeProfile = isManagedMode ? caregiverNotifier.getEffectiveActiveProfile(isAnimalMode: isAnimal) : null;
-    final isEffectiveAnimal = isAnimal || caregiverNotifier.modeType == CaregiverModeType.veterinario || (activeProfile?.isAnimal ?? false);
+    final isEffectiveAnimal = isAnimal || (activeProfile?.isAnimal ?? false);
     switch (step) {
       case 0: // Nombre del medicamento
         return Column(
@@ -730,18 +736,18 @@ class AgregarRecetaPageState extends State<AgregarRecetaPage> {
                 margin: const EdgeInsets.only(bottom: 20),
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                 decoration: BoxDecoration(
-                  color: AppTheme.primaryColor.withValues(alpha: 0.12),
+                  color: palette.primaryColor.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: AppTheme.primaryColor.withValues(alpha: 0.3)),
+                  border: Border.all(color: palette.primaryColor.withValues(alpha: 0.3)),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(
-                      isAnimal ? Icons.pets_rounded : Icons.person_rounded,
-                      size: 18,
-                      color: AppTheme.primaryColor,
-                    ),
+                    AppIcon(
+icon: isAnimal ? HugeIcons.strokeRoundedPawPrint : HugeIcons.strokeRoundedUser,
+size: 18,
+color: palette.primaryColor,
+),
                     const SizedBox(width: 8),
                     Text(
                       isAnimal
@@ -750,7 +756,7 @@ class AgregarRecetaPageState extends State<AgregarRecetaPage> {
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 13,
-                        color: AppTheme.primaryColor,
+                        color: palette.primaryColor,
                       ),
                     ),
                   ],
@@ -831,11 +837,11 @@ class AgregarRecetaPageState extends State<AgregarRecetaPage> {
                 is24HourMode: false,
                 normalTextStyle: TextStyle(
                   fontSize: 24,
-                  color: AppTheme.secondaryTextColor.withValues(alpha: 0.4),
+                  color: palette.secondaryTextColor.withValues(alpha: 0.4),
                 ),
                 highlightedTextStyle: TextStyle(
                   fontSize: 24,
-                  color: AppTheme.primaryTextColor,
+                  color: palette.primaryTextColor,
                   fontWeight: FontWeight.bold,
                 ),
                 onTimeChange: (time) {
@@ -906,7 +912,7 @@ class AgregarRecetaPageState extends State<AgregarRecetaPage> {
                   l10n?.commonOptional ?? 'Opcional',
                   style: TextStyle(
                     fontSize: 14,
-                    color: AppTheme.secondaryTextColor,
+                    color: palette.secondaryTextColor,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -1002,7 +1008,7 @@ class AgregarRecetaPageState extends State<AgregarRecetaPage> {
                   style: TextStyle(
                     fontSize: 26,
                     fontWeight: FontWeight.bold,
-                    color: AppTheme.primaryColor,
+                    color: palette.primaryColor,
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -1010,7 +1016,7 @@ class AgregarRecetaPageState extends State<AgregarRecetaPage> {
                   l10n?.addPrescriptionStep7Review ?? 'Revisa los datos antes de confirmar',
                   style: TextStyle(
                     fontSize: 14,
-                    color: AppTheme.secondaryTextColor,
+                    color: palette.secondaryTextColor,
                   ),
                 ),
                 const SizedBox(height: 20),
@@ -1027,26 +1033,26 @@ class AgregarRecetaPageState extends State<AgregarRecetaPage> {
                   width: double.infinity,
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: AppTheme.primaryColor.withValues(alpha: 0.08),
+                    color: palette.primaryColor.withValues(alpha: 0.08),
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(
-                      color: AppTheme.primaryColor.withValues(alpha: 0.2),
+                      color: palette.primaryColor.withValues(alpha: 0.2),
                     ),
                   ),
                   child: Row(
                     children: [
-                      Icon(
-                        Icons.info_outline,
-                        color: AppTheme.primaryColor,
-                        size: 20,
-                      ),
+                      AppIcon(
+icon: HugeIcons.strokeRoundedInformationCircle,
+color: palette.primaryColor,
+size: 20,
+),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Text(
                           l10n?.addPrescriptionStep7AlarmNotice ??
                               'Al confirmar, se programarán las alarmas automáticamente para recordarte cada dosis',
                           style: TextStyle(
-                            color: AppTheme.primaryTextColor,
+                            color: palette.primaryTextColor,
                             fontSize: 14,
                             height: 1.3,
                           ),

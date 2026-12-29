@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:meditime/models/tratamiento.dart';
 import 'package:meditime/models/caregiver_profile.dart';
 import 'package:meditime/services/firestore_service.dart';
@@ -43,6 +44,16 @@ void alarmCallbackLogic(int id, Map<String, dynamic> params) async {
     final preferenceService = PreferenceService();
     await preferenceService.reload();
 
+    final savedWorkspaceOwner = (params['workspaceOwnerUid'] as String?) ??
+        await preferenceService.getWorkspaceOwnerUid(reload: false);
+    FirestoreService.activeWorkspaceOwnerUid =
+        (savedWorkspaceOwner != null && savedWorkspaceOwner.isNotEmpty)
+            ? savedWorkspaceOwner
+            : null;
+    final bool isTeamWorkspace =
+        (FirestoreService.activeWorkspaceOwnerUid != null) ||
+            await preferenceService.getIsMultiUserWorkspace(reload: false);
+
     // 2. Extraer datos directamente del payload (100% offline)
     final userId = params['userId'] as String?;
     final docId = params['docId'] as String?;
@@ -54,12 +65,20 @@ void alarmCallbackLogic(int id, Map<String, dynamic> params) async {
       return;
     }
 
-    final DateTime rawDoseTime = DateTime.parse(doseTimeString);
+    final DateTime? parsedDoseTime = DateTime.tryParse(doseTimeString);
+    if (parsedDoseTime == null) {
+      debugPrint("ERROR: doseTime inválido en alarmCallbackLogic: $doseTimeString");
+      return;
+    }
+    final DateTime rawDoseTime = parsedDoseTime;
     final String? canonicalDoseTimeStr = params['canonicalDoseTime'] as String?;
     final DateTime rawCanonicalTime = canonicalDoseTimeStr != null
         ? (DateTime.tryParse(canonicalDoseTimeStr) ?? rawDoseTime)
         : rawDoseTime;
     final bool isSnooze = params['isSnooze'] as bool? ?? false;
+    final bool isMissedCheck = params['isMissedCheck'] as bool? ?? false;
+    final int missedDelayMinutes =
+        (params['missedDelayMinutes'] as num?)?.toInt() ?? 15;
 
     // Datos del tratamiento incluidos en el payload
     final nombreMedicamento = params['nombreMedicamento'] ?? 'Medicamento';
@@ -225,16 +244,100 @@ void alarmCallbackLogic(int id, Map<String, dynamic> params) async {
     CaregiverProfile? dummyProfile;
     final profileId = params['profileId'] as String?;
     final bool isAnimalParam = params['isAnimal'] as bool? ?? false;
+    final bool isExternalUserParam = params['isExternalUser'] as bool? ?? false;
+    final bool isExternalHumanPatient = profileId != null &&
+        profileId.isNotEmpty &&
+        !isAnimalParam &&
+        isExternalUserParam;
     if (profileId != null && profileId.isNotEmpty) {
       dummyProfile = CaregiverProfile(
         id: profileId,
         name: params['pacienteNombre'] as String? ?? '',
         relationship: 'dummy',
         colorHex: '#000000',
-        isExternalUser: params['isExternalUser'] as bool? ?? false,
+        isExternalUser: isExternalUserParam,
         linkedUid: params['linkedUid'] as String?,
         isAnimal: isAnimalParam,
       );
+    }
+
+    // 4.4 Si es una verificación de seguimiento ("dosis no marcada por familiar"),
+    // comprobamos tanto local como en Firestore (si está online) antes de alertar al cuidador.
+    if (isMissedCheck) {
+      bool resolvedRemotely = false;
+      if (dummyProfile != null) {
+        try {
+          if (Firebase.apps.isEmpty) {
+            await Firebase.initializeApp(
+              options: DefaultFirebaseOptions.currentPlatform,
+            ).timeout(const Duration(seconds: 2));
+          }
+          final fs = FirestoreService();
+          final docRef = fs.getMedicamentoDocRef(userId, docId, dummyProfile);
+          DocumentSnapshot snap;
+          try {
+            snap = await docRef
+                .get(const GetOptions(source: Source.server))
+                .timeout(const Duration(milliseconds: 1500));
+          } catch (_) {
+            snap = await docRef.get().timeout(const Duration(milliseconds: 1500));
+          }
+          if (snap.exists && snap.data() != null) {
+            final tratamiento = Tratamiento.fromFirestore(
+              snap as DocumentSnapshot<Map<String, dynamic>>,
+            );
+            for (final entry in tratamiento.doseStatus.entries) {
+              final dt = DateTime.tryParse(entry.key);
+              if (dt != null &&
+                  (dt.difference(effectiveDoseTime).inMinutes.abs() <=
+                          toleranceMinutes ||
+                      dt.difference(effectiveCanonicalTime).inMinutes.abs() <=
+                          toleranceMinutes) &&
+                  (entry.value == DoseStatus.tomada ||
+                      entry.value == DoseStatus.omitida)) {
+                resolvedRemotely = true;
+                break;
+              }
+            }
+          }
+        } catch (e) {
+          debugPrint("Aviso verificando estado remoto en seguimiento: $e");
+        }
+      }
+
+      if (resolvedRemotely) {
+        debugPrint(
+          "Guard: Dosis de $pacienteNombre ya fue marcada remotamente. No se envía alerta de seguimiento.",
+        );
+        return;
+      }
+
+      final horaFormateada = DateFormat('HH:mm').format(effectiveDoseTime);
+      final nombreDisplay =
+          (pacienteNombre != null && pacienteNombre.isNotEmpty)
+              ? pacienteNombre
+              : (isAnimalParam ? 'tu mascota' : 'Tu familiar');
+      final followUpId = (notificationId ^ 0x4D495353) & 0x7FFFFFFF;
+      final followUpTitle = isAnimalParam
+          ? '⚠️ Dosis pendiente para $nombreDisplay'
+          : '⚠️ $nombreDisplay aún no ha marcado su dosis';
+      final followUpBody = isAnimalParam
+          ? 'Pasaron $missedDelayMinutes min desde las $horaFormateada '
+              '($nombreMedicamento • $dosisPorToma $presentacion). '
+              'Confirma si ya se le administró.'
+          : 'Pasaron $missedDelayMinutes min desde las $horaFormateada '
+              '($nombreMedicamento • $dosisPorToma $presentacion). '
+              'Puedes marcarla o avisarle.';
+
+      await NotificationService.showActiveNotification(
+        id: followUpId,
+        title: followUpTitle,
+        body: followUpBody,
+        payload:
+            'active_notification|$userId|$docId|${effectiveDoseTime.toIso8601String()}|${profileId ?? ""}',
+      );
+      debugPrint("🔔 Notificación de seguimiento enviada al cuidador (ID: $followUpId)");
+      return;
     }
 
     // Construcción de textos de notificación
@@ -271,21 +374,43 @@ void alarmCallbackLogic(int id, Map<String, dynamic> params) async {
       final alarmPayload =
           'alarm_mode|$userId|$docId|${effectiveDoseTime.toIso8601String()}|$cleanMedName|$dosisPorToma|$cleanPres|$cleanPacName|$cleanHab|$notificationId|${profileId ?? ""}';
 
-      await NotificationService.showAlarmModeNotification(
-        id: notificationId,
-        title: notificationTitle,
-        body: notificationBody,
-        payload: alarmPayload,
-      );
+      try {
+        await NotificationService.showAlarmModeNotification(
+          id: notificationId,
+          title: notificationTitle,
+          body: notificationBody,
+          payload: alarmPayload,
+        );
+      } catch (notifErr) {
+        debugPrint("Fallo canal Modo Alarma ($notifErr); usando fallback simple.");
+        await NotificationService.showSimpleNotification(
+          id: notificationId,
+          title: notificationTitle,
+          body: notificationBody,
+          payload: alarmPayload,
+        );
+      }
     } else if (reminderMode == DoseReminderMode.active) {
       debugPrint("🔔 Modo Activo disparándose de inmediato para: $nombreMedicamento");
 
-      await NotificationService.showActiveNotification(
-        id: notificationId,
-        title: notificationTitle,
-        body: notificationBody,
-        payload: 'active_notification|$userId|$docId|${effectiveDoseTime.toIso8601String()}|${profileId ?? ""}',
-      );
+      final activePayload =
+          'active_notification|$userId|$docId|${effectiveDoseTime.toIso8601String()}|${profileId ?? ""}';
+      try {
+        await NotificationService.showActiveNotification(
+          id: notificationId,
+          title: notificationTitle,
+          body: notificationBody,
+          payload: activePayload,
+        );
+      } catch (notifErr) {
+        debugPrint("Fallo canal Modo Activo ($notifErr); usando fallback simple.");
+        await NotificationService.showSimpleNotification(
+          id: notificationId,
+          title: notificationTitle,
+          body: notificationBody,
+          payload: activePayload,
+        );
+      }
     } else {
       debugPrint("✅ Modo Automático detectado para: $nombreMedicamento");
 
@@ -298,7 +423,13 @@ void alarmCallbackLogic(int id, Map<String, dynamic> params) async {
       );
     }
 
-    final statusToUpdate = reminderMode == DoseReminderMode.automatic
+    // Nunca auto-marcar como tomada la dosis de un paciente externo vinculado
+    // o de un perfil compartido en un espacio de trabajo multiusuario (familia/clínica/vet).
+    final bool isManagedProfile = profileId != null && profileId.isNotEmpty;
+    final bool deferRemoteAutoComplete =
+        isExternalHumanPatient || (isManagedProfile && isTeamWorkspace);
+    final statusToUpdate = (reminderMode == DoseReminderMode.automatic &&
+            !deferRemoteAutoComplete)
         ? DoseStatus.tomada
         : DoseStatus.notificada;
 
@@ -309,13 +440,64 @@ void alarmCallbackLogic(int id, Map<String, dynamic> params) async {
       doseTime: effectiveDoseTime,
       status: statusToUpdate.value,
       profileId: profileId,
-      queueForSync: true,
+      queueForSync: !deferRemoteAutoComplete,
       preventOverwriteCompleted: statusToUpdate == DoseStatus.notificada,
       toleranceMinutes: toleranceMinutes,
     );
 
+    // 5.15 CRÍTICO (Deep Doze): Reprogramar de inmediato la siguiente dosis en modo offline
+    // ANTES de cualquier llamada de red a Firebase/Firestore. Si Android suspende el isolate
+    // tras ~10s de ventana Doze durante un timeout de red, la cadena de dosis NO se rompe.
+    if (!isSnooze && !isMissedCheck) {
+      await _reprogramarSiguienteDosisOffline(effectiveParams, preferenceService);
+    }
+
+    // 5.2 Programar verificación de seguimiento para el cuidador/equipo si la dosis
+    // de un familiar, paciente o mascota no es marcada después del tiempo configurado.
+    if (isManagedProfile &&
+        !isMissedCheck &&
+        !isSnooze &&
+        (deferRemoteAutoComplete || reminderMode != DoseReminderMode.automatic)) {
+      try {
+        final shouldAlertMissed =
+            await preferenceService.getCaregiverAlertOnMissedDose(reload: false);
+        if (shouldAlertMissed) {
+          final delayMins =
+              await preferenceService.getCaregiverMissedDoseDelay(reload: false);
+          final candidateTime =
+              effectiveDoseTime.add(Duration(minutes: delayMins));
+          final followUpTime = candidateTime.isAfter(DateTime.now())
+              ? candidateTime
+              : DateTime.now().add(Duration(minutes: delayMins));
+          final int missedCheckAlarmId =
+              (notificationId ^ 0x4D495353) & 0x7FFFFFFF;
+          final missedParams = <String, dynamic>{
+            ...effectiveParams,
+            'isMissedCheck': true,
+            'missedDelayMinutes': delayMins,
+            'isSnooze': false,
+          };
+          await NotificationService.scheduleAlarmResilient(
+            scheduleTime: followUpTime,
+            alarmId: missedCheckAlarmId,
+            params: missedParams,
+            rescheduleOnReboot: true,
+            fallbackTitle: '⚠️ Dosis pendiente: $nombreMedicamento',
+            fallbackBody: 'Confirma si ya se administró la dosis.',
+            fallbackPayload:
+                'active_notification|$userId|$docId|${effectiveDoseTime.toIso8601String()}|$profileId',
+          );
+          debugPrint(
+            "⏰ Seguimiento de dosis no marcada programado para $followUpTime (ID: $missedCheckAlarmId)",
+          );
+        }
+      } catch (e) {
+        debugPrint("Aviso programando seguimiento de dosis no marcada: $e");
+      }
+    }
+
     // 6. SINCRONIZACIÓN ASÍNCRONA CON FIREBASE (NO BLOQUEANTE, CON TIMEOUT CORTO)
-    bool syncSuccess = false;
+    // Si tiene éxito, actualiza Firestore y refina la alarma ya programada en el paso 5.15.
     try {
       if (Firebase.apps.isEmpty) {
         await Firebase.initializeApp(
@@ -325,17 +507,23 @@ void alarmCallbackLogic(int id, Map<String, dynamic> params) async {
 
       final firestoreService = FirestoreService();
 
-      await firestoreService
-          .updateDoseStatus(
-            userId,
-            docId,
-            effectiveDoseTime,
-            statusToUpdate,
-            dummyProfile,
-          )
-          .timeout(const Duration(seconds: 2));
+      if (!deferRemoteAutoComplete) {
+        await firestoreService
+            .updateDoseStatus(
+              userId,
+              docId,
+              effectiveDoseTime,
+              statusToUpdate,
+              dummyProfile,
+            )
+            .timeout(const Duration(seconds: 2));
 
-      debugPrint("Estado sincronizado en Firestore: $statusToUpdate");
+        debugPrint("Estado sincronizado en Firestore: $statusToUpdate");
+      } else {
+        debugPrint(
+          "Omitiendo escritura automática en Firestore para perfil vinculado/compartido.",
+        );
+      }
 
       if (!isSnooze) {
         await _reprogramarSiguienteDosis(
@@ -347,16 +535,8 @@ void alarmCallbackLogic(int id, Map<String, dynamic> params) async {
           preferenceService,
         );
       }
-      syncSuccess = true;
     } catch (syncError) {
-      debugPrint("Sincronización en segundo plano omitida o en cola offline (sin conexión): $syncError");
-    }
-
-    // 7. SI NO HUBO SINCRONIZACIÓN EXITOSA CON FIREBASE, REPROGRAMAR OFFLINE INMEDIATAMENTE
-    // Aplica a TODOS los modos para garantizar que el tratamiento nunca pierda continuidad ni exactitud.
-    if (!syncSuccess && !isSnooze) {
-      debugPrint("Reprogramando siguiente dosis en modo offline sobre la rejilla canónica...");
-      await _reprogramarSiguienteDosisOffline(effectiveParams, preferenceService);
+      debugPrint("Sincronización en segundo plano omitida o en cola offline (la alarma offline ya está programada): $syncError");
     }
 
     debugPrint("FIN alarmCallbackLogic - ID: $id - SUCCESS");
@@ -439,7 +619,12 @@ Future<void> _reprogramarSiguienteDosisOffline(
       return;
     }
 
-    final doseTime = DateTime.parse(doseTimeString);
+    final parsedDoseTime = DateTime.tryParse(doseTimeString);
+    if (parsedDoseTime == null) {
+      debugPrint("ERROR: doseTime inválido en _reprogramarSiguienteDosisOffline: $doseTimeString");
+      return;
+    }
+    final doseTime = parsedDoseTime;
     final canonicalDoseTimeStr = params['canonicalDoseTime'] as String?;
     final canonicalDoseTime =
         canonicalDoseTimeStr != null ? DateTime.tryParse(canonicalDoseTimeStr) : null;
@@ -460,7 +645,11 @@ Future<void> _reprogramarSiguienteDosisOffline(
       return;
     }
 
-    final fechaFinTratamiento = DateTime.parse(fechaFinTratamientoString);
+    final fechaFinTratamiento = DateTime.tryParse(fechaFinTratamientoString);
+    if (fechaFinTratamiento == null) {
+      debugPrint("ERROR: fechaFinTratamiento inválida en _reprogramarSiguienteDosisOffline: $fechaFinTratamientoString");
+      return;
+    }
 
     Map<String, DoseStatus>? localStatuses;
     if (userId != null && docId != null) {

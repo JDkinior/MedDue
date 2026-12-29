@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:meditime/theme/app_theme.dart';
+import 'package:meditime/core/app_icons.dart';
 
 /// Un widget de avatar optimizado que garantiza:
 /// 1. Carga instantánea desde disco si existe archivo en caché (0ms).
@@ -35,11 +36,11 @@ class ProfileAvatar extends StatelessWidget {
     final defaultBgColor = backgroundColor ?? (isDark ? const Color(0xFF1E293B) : Colors.white);
     final defaultIconColor = iconColor ?? (isDark ? Colors.white70 : AppTheme.primaryColor);
 
-    final placeholderIcon = Icon(
-      isAnimalMode ? Icons.pets_rounded : Icons.person,
-      size: radius * 1.05,
-      color: defaultIconColor,
-    );
+    final placeholderIcon = AppIcon(
+icon: isAnimalMode ? HugeIcons.strokeRoundedPawPrint : HugeIcons.strokeRoundedUser,
+size: radius * 1.05,
+color: defaultIconColor,
+);
 
     // 1. Prioridad máxima: Archivo local en disco (0ms de latencia, instantáneo)
     if (!kIsWeb && localImagePath != null && localImagePath!.isNotEmpty) {

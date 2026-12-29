@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:meditime/theme/app_theme.dart';
+import 'package:meditime/core/app_icons.dart';
 
 /// A rich, resilient message renderer for Midi's chat responses.
 ///
@@ -208,7 +209,7 @@ class MarkdownMessageBody extends StatelessWidget {
     if (textContent.isEmpty) return const SizedBox.shrink();
 
     Color accentColor = AppTheme.primaryColor;
-    IconData icon = Icons.info_outline;
+    AppIconData icon = HugeIcons.strokeRoundedInformationCircle;
 
     final lower = textContent.toLowerCase();
     if (lower.contains('alerta') ||
@@ -221,19 +222,19 @@ class MarkdownMessageBody extends StatelessWidget {
         lower.contains('cuidado') ||
         lower.contains('urgencia')) {
       accentColor = const Color(0xFFE65100); // Amber/Orange
-      icon = Icons.warning_amber_rounded;
+      icon = HugeIcons.strokeRoundedAlert02;
     } else if (lower.contains('éxito') ||
         lower.contains('completado') ||
         lower.contains('listo') ||
         lower.contains('finalizado')) {
       accentColor = const Color(0xFF2E7D32); // Green
-      icon = Icons.check_circle_outline;
+      icon = HugeIcons.strokeRoundedCheckmarkCircle01;
     } else if (lower.contains('mascota') || lower.contains('veterinari')) {
       accentColor = const Color(0xFF2E7D32); // Greenish
-      icon = Icons.pets;
+      icon = HugeIcons.strokeRoundedPawPrint;
     } else {
       accentColor = const Color(0xFF0284C7); // Sky Blue
-      icon = Icons.lightbulb_outline;
+      icon = HugeIcons.strokeRoundedBulb;
     }
 
     // Strip duplicate leading emoji icons and any markdown blockquote markers
@@ -265,7 +266,7 @@ class MarkdownMessageBody extends StatelessWidget {
           children: [
             Padding(
               padding: const EdgeInsets.only(top: 1),
-              child: Icon(icon, size: 18, color: accentColor),
+              child: AppIcon(icon: icon, size: 18, color: accentColor),
             ),
             const SizedBox(width: 8),
             Expanded(
@@ -537,27 +538,27 @@ class MarkdownMessageBody extends StatelessWidget {
 
     Color bgColor;
     Color fgColor;
-    IconData? icon;
+    AppIconData? icon;
 
     if (lower.contains('hoy')) {
       bgColor = isDark ? const Color(0xFF7F1D1D) : const Color(0xFFFEE2E2);
       fgColor = isDark ? const Color(0xFFFCA5A5) : const Color(0xFFDC2626);
-      icon = Icons.alarm;
+      icon = HugeIcons.strokeRoundedAlarmClock;
     } else if (lower.contains('mañana') ||
         lower.contains('1 día') ||
         lower.contains('2 días') ||
         lower.contains('3 días')) {
       bgColor = isDark ? const Color(0xFF78350F) : const Color(0xFFFEF3C7);
       fgColor = isDark ? const Color(0xFFFCD34D) : const Color(0xFFD97706);
-      icon = Icons.hourglass_top;
+      icon = HugeIcons.strokeRoundedHourglass;
     } else if (lower.contains('continuo') || lower.contains('sin fecha')) {
       bgColor = isDark ? const Color(0xFF312E81) : const Color(0xFFEEF2FF);
       fgColor = isDark ? const Color(0xFFA5B4FC) : const Color(0xFF4F46E5);
-      icon = Icons.all_inclusive;
+      icon = HugeIcons.strokeRoundedInfinity01;
     } else {
       bgColor = isDark ? const Color(0xFF064E3B) : const Color(0xFFECFDF5);
       fgColor = isDark ? const Color(0xFF6EE7B7) : const Color(0xFF059669);
-      icon = Icons.event_available;
+      icon = HugeIcons.strokeRoundedCalendar04;
     }
 
     return Container(
@@ -571,7 +572,7 @@ class MarkdownMessageBody extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 11, color: fgColor),
+          AppIcon(icon: icon, size: 11, color: fgColor),
           const SizedBox(width: 3.5),
           Text(
             rawText.trim(),

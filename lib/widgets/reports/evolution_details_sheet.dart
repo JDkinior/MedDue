@@ -1,10 +1,11 @@
-import 'dart:ui';
 import 'package:provider/provider.dart';
 import 'package:meditime/notifiers/preference_notifier.dart';
 // lib/widgets/reports/evolution_details_sheet.dart
 import 'package:flutter/material.dart';
 import 'package:meditime/models/tratamiento.dart';
 import 'package:meditime/theme/app_theme.dart';
+import 'package:meditime/widgets/glass_surface.dart';
+import 'package:meditime/core/app_icons.dart';
 
 /// Hoja modal deslizable con el análisis detallado de la evolución de adherencia.
 class EvolutionDetailsSheet extends StatelessWidget {
@@ -43,7 +44,7 @@ class EvolutionDetailsSheet extends StatelessWidget {
     required String title,
     required String value,
     String? subtitle,
-    required IconData icon,
+    required AppIconData icon,
     required Color color,
   }) {
     return Expanded(
@@ -68,7 +69,7 @@ class EvolutionDetailsSheet extends StatelessWidget {
                     color: AppTheme.secondaryTextColor,
                   ),
                 ),
-                Icon(icon, size: 16, color: color),
+                AppIcon(icon: icon, size: 16, color: color),
               ],
             ),
             const SizedBox(height: 6),
@@ -239,7 +240,7 @@ class EvolutionDetailsSheet extends StatelessWidget {
                           validPoints.isNotEmpty
                               ? "${avgCompliance.round()}%"
                               : "0%",
-                      icon: Icons.trending_up_rounded,
+                      icon: HugeIcons.strokeRoundedTrendingUp,
                       color: AppTheme.primaryColor,
                     ),
                     const SizedBox(width: 10),
@@ -253,7 +254,7 @@ class EvolutionDetailsSheet extends StatelessWidget {
                           bestPoint != null
                               ? (bestPoint['label'] as String)
                               : null,
-                      icon: Icons.star_rounded,
+                      icon: HugeIcons.strokeRoundedStar,
                       color: AppTheme.successColor,
                     ),
                     const SizedBox(width: 10),
@@ -267,7 +268,7 @@ class EvolutionDetailsSheet extends StatelessWidget {
                           worstPoint != null
                               ? (worstPoint['label'] as String)
                               : null,
-                      icon: Icons.warning_amber_rounded,
+                      icon: HugeIcons.strokeRoundedAlert02,
                       color: Colors.orange,
                     ),
                   ],
@@ -412,19 +413,14 @@ class EvolutionDetailsSheet extends StatelessWidget {
             ),
           );
 
-            return ClipRRect(
+            return GlassSurface(
+              useGlass: useGlass,
+              mode: GlassMode.deferredBlur,
               borderRadius: const BorderRadius.only(
                 topLeft: Radius.circular(28),
                 topRight: Radius.circular(28),
               ),
-              child: useGlass
-                  ? RepaintBoundary(
-                      child: BackdropFilter(
-                        filter: ImageFilter.blur(sigmaX: 14.0, sigmaY: 14.0),
-                        child: sheetContent,
-                      ),
-                    )
-                  : sheetContent,
+              child: sheetContent,
             );
           },
     );

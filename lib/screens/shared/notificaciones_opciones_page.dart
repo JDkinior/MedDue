@@ -12,6 +12,7 @@ import 'package:meditime/screens/shared/guia_optimizacion_page.dart';
 import 'package:meditime/widgets/modern_app_bar.dart';
 import 'package:meditime/widgets/modern_content_fade.dart';
 import 'package:meditime/widgets/settings/settings_widgets.dart';
+import 'package:meditime/core/app_icons.dart';
 
 class NotificacionesOpcionesPage extends StatefulWidget {
   const NotificacionesOpcionesPage({super.key});
@@ -102,6 +103,7 @@ class _NotificacionesOpcionesPageState extends State<NotificacionesOpcionesPage>
   }
 
   Future<void> _onReminderModeChanged(DoseReminderMode mode) async {
+    if (_isRescheduling) return;
     final preferenceNotifier = context.read<PreferenceNotifier>();
     if (preferenceNotifier.reminderMode == mode) return;
 
@@ -112,27 +114,45 @@ class _NotificacionesOpcionesPageState extends State<NotificacionesOpcionesPage>
     final authService = context.read<AuthService>();
     final user = authService.currentUser;
 
-    await preferenceNotifier.setReminderMode(mode);
+    try {
+      await preferenceNotifier.setReminderMode(mode);
 
-    if (user != null) {
-      debugPrint("Preferencia de recordatorio cambiada a ${mode.name}. Reactivando alarmas...");
-      await NotificationService.reactivateAlarmsForUser(user.uid);
-      debugPrint("Alarmas reactivadas.");
-    }
+      if (user != null) {
+        debugPrint("Preferencia de recordatorio cambiada a ${mode.name}. Reactivando alarmas...");
+        await NotificationService.reactivateAlarmsForUser(user.uid);
+        debugPrint("Alarmas reactivadas.");
+      }
 
-    if (mounted) {
-      setState(() {
-        _isRescheduling = false;
-      });
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: const Text('Modo de recordatorio actualizado.'),
-            backgroundColor: AppTheme.successColor,
-            duration: const Duration(seconds: 2),
-          ),
-        );
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: const Text('Modo de recordatorio actualizado.'),
+              backgroundColor: AppTheme.successColor,
+              duration: const Duration(seconds: 2),
+            ),
+          );
+      }
+    } catch (e) {
+      debugPrint("Error cambiando modo de recordatorio: $e");
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            const SnackBar(
+              content: Text('No se pudieron reactivar las alarmas. Intenta de nuevo.'),
+              backgroundColor: AppTheme.errorColor,
+              duration: Duration(seconds: 2),
+            ),
+          );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isRescheduling = false;
+        });
+      }
     }
   }
 
@@ -265,18 +285,19 @@ class _NotificacionesOpcionesPageState extends State<NotificacionesOpcionesPage>
 
   @override
   Widget build(BuildContext context) {
+    final palette = AppTheme.of(context);
     final preferenceNotifier = context.watch<PreferenceNotifier>();
     final currentMode = preferenceNotifier.reminderMode;
 
     return Scaffold(
-      backgroundColor: AppTheme.backgroundColor,
+      backgroundColor: palette.backgroundColor,
       appBar: ModernAppBar(
         child: AppBar(
           title: const Text('Notificaciones y Alarmas'),
           centerTitle: true,
           elevation: 0,
           backgroundColor: Colors.transparent,
-          foregroundColor: AppTheme.primaryTextColor,
+          foregroundColor: palette.primaryTextColor,
         ),
       ),
       body: _isRescheduling
@@ -318,7 +339,7 @@ class _NotificacionesOpcionesPageState extends State<NotificacionesOpcionesPage>
                                 isSelected: currentMode == DoseReminderMode.active,
                               ),
                               isSelected: currentMode == DoseReminderMode.active,
-                              selectedColor: AppTheme.primaryColor,
+                              selectedColor: palette.primaryColor,
                               onTap: _isRescheduling
                                   ? () {}
                                   : () => _onReminderModeChanged(DoseReminderMode.active),
@@ -343,33 +364,33 @@ class _NotificacionesOpcionesPageState extends State<NotificacionesOpcionesPage>
                           width: double.infinity,
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
-                            color: AppTheme.surfaceColor,
+                            color: palette.surfaceColor,
                             borderRadius: BorderRadius.circular(12),
                             border: Border.all(
-                              color: AppTheme.borderColor.withValues(alpha: 0.7),
+                              color: palette.borderColor.withValues(alpha: 0.7),
                             ),
                           ),
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Icon(
-                                currentMode == DoseReminderMode.alarm
-                                    ? Icons.alarm_on_rounded
+                              AppIcon(
+icon: currentMode == DoseReminderMode.alarm
+                                    ? HugeIcons.strokeRoundedAlarmClockCheck
                                     : (currentMode == DoseReminderMode.active
-                                        ? Icons.notifications_active_outlined
-                                        : Icons.info_outline_rounded),
-                                size: 18,
-                                color: currentMode == DoseReminderMode.alarm
+                                        ? HugeIcons.strokeRoundedNotification01
+                                        : HugeIcons.strokeRoundedInformationCircle),
+size: 18,
+color: currentMode == DoseReminderMode.alarm
                                     ? AppTheme.errorColor
-                                    : AppTheme.primaryColor,
-                              ),
+                                    : palette.primaryColor,
+),
                               const SizedBox(width: 10),
                               Expanded(
                                 child: Text(
                                   _getModeDetailedDescription(currentMode),
                                   style: TextStyle(
                                     fontSize: 12,
-                                    color: AppTheme.secondaryTextColor,
+                                    color: palette.secondaryTextColor,
                                     height: 1.35,
                                   ),
                                 ),
@@ -398,13 +419,13 @@ class _NotificacionesOpcionesPageState extends State<NotificacionesOpcionesPage>
                       width: double.infinity,
                       child: ElevatedButton.icon(
                         onPressed: () => _openAlarmTest(context),
-                        icon: const Icon(Icons.alarm_on_rounded, size: 20),
+                        icon: const AppIcon(icon: HugeIcons.strokeRoundedAlarmClockCheck, size: 20),
                         label: const Text(
                           'Probar Modo Alarma Ahora',
                           style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
                         ),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: AppTheme.primaryColor,
+                          backgroundColor: palette.primaryColor,
                           foregroundColor: Colors.white,
                           padding: const EdgeInsets.symmetric(vertical: 14),
                           shape: RoundedRectangleBorder(
@@ -461,15 +482,15 @@ class _NotificacionesOpcionesPageState extends State<NotificacionesOpcionesPage>
                           ),
                           child: Row(
                             children: [
-                              Icon(
-                                _allSystemPermissionsOk
-                                    ? Icons.check_circle_rounded
-                                    : Icons.warning_amber_rounded,
-                                color: _allSystemPermissionsOk
+                              AppIcon(
+icon: _allSystemPermissionsOk
+                                    ? HugeIcons.strokeRoundedCheckmarkCircle02
+                                    : HugeIcons.strokeRoundedAlert02,
+color: _allSystemPermissionsOk
                                     ? const Color(0xFF10B981)
                                     : const Color(0xFFF59E0B),
-                                size: 24,
-                              ),
+size: 24,
+),
                               const SizedBox(width: 10),
                               Expanded(
                                 child: Text(
@@ -501,7 +522,7 @@ class _NotificacionesOpcionesPageState extends State<NotificacionesOpcionesPage>
                               );
                               _checkSystemSettings();
                             },
-                            icon: const Icon(Icons.settings_suggest_rounded, size: 18),
+                            icon: const AppIcon(icon: HugeIcons.strokeRoundedSettings02, size: 18),
                             label: const Text(
                               'Abrir Guía de Optimización del Dispositivo',
                               style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
@@ -525,7 +546,7 @@ class _NotificacionesOpcionesPageState extends State<NotificacionesOpcionesPage>
                     description:
                         'Oculta el nombre específico del medicamento en las notificaciones mientras el teléfono está bloqueado.',
                     value: preferenceNotifier.hideMedicineNameOnLockScreen,
-                    icon: Icons.visibility_off_outlined,
+                    icon: HugeIcons.strokeRoundedEyeOff,
                     activeColor: Colors.deepPurple,
                     onChanged: (bool value) async {
                       await preferenceNotifier.setHideMedicineNameOnLockScreen(value);
@@ -575,7 +596,7 @@ class _NotificacionesOpcionesPageState extends State<NotificacionesOpcionesPage>
     return SettingsActionTileCard(
       title: 'Tiempo de aplazamiento',
       subtitle: 'Minutos que esperará la alarma al pulsar "Posponer".',
-      icon: Icons.snooze_rounded,
+      icon: HugeIcons.strokeRoundedNotificationSnooze01,
       iconColor: AppTheme.primaryColor,
       trailing: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
@@ -594,7 +615,7 @@ class _NotificacionesOpcionesPageState extends State<NotificacionesOpcionesPage>
               fontWeight: FontWeight.bold,
               fontSize: 13.5,
             ),
-            icon: Icon(Icons.keyboard_arrow_down_rounded, color: AppTheme.primaryColor),
+            icon: AppIcon(icon: HugeIcons.strokeRoundedArrowDown01, color: AppTheme.primaryColor),
             items: dropdownItems,
             onChanged: (int? newValue) {
               if (newValue == -1) {
@@ -616,11 +637,11 @@ class _NotificacionesOpcionesPageState extends State<NotificacionesOpcionesPage>
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              Icons.notifications_active,
-              size: 15,
-              color: isSelected ? AppTheme.primaryColor : Colors.grey.shade500,
-            ),
+            AppIcon(
+icon: HugeIcons.strokeRoundedNotification01,
+size: 15,
+color: isSelected ? AppTheme.primaryColor : Colors.grey.shade500,
+),
             const SizedBox(width: 3),
             Container(
               width: 26,
@@ -686,11 +707,11 @@ class _NotificacionesOpcionesPageState extends State<NotificacionesOpcionesPage>
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              Icons.check_circle,
-              size: 15,
-              color: isSelected ? AppTheme.successColor : Colors.grey.shade500,
-            ),
+            AppIcon(
+icon: HugeIcons.strokeRoundedCheckmarkCircle02,
+size: 15,
+color: isSelected ? AppTheme.successColor : Colors.grey.shade500,
+),
             const SizedBox(width: 4),
             Container(
               width: 26,
@@ -726,17 +747,17 @@ class _NotificacionesOpcionesPageState extends State<NotificacionesOpcionesPage>
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              Icons.alarm_on_rounded,
-              size: 16,
-              color: isSelected ? AppTheme.errorColor : Colors.grey.shade500,
-            ),
+            AppIcon(
+icon: HugeIcons.strokeRoundedAlarmClockCheck,
+size: 16,
+color: isSelected ? AppTheme.errorColor : Colors.grey.shade500,
+),
             const SizedBox(width: 3),
-            Icon(
-              Icons.graphic_eq_rounded,
-              size: 14,
-              color: isSelected ? AppTheme.primaryColor : Colors.grey.shade500,
-            ),
+            AppIcon(
+icon: HugeIcons.strokeRoundedAudioWave01,
+size: 14,
+color: isSelected ? AppTheme.primaryColor : Colors.grey.shade500,
+),
           ],
         ),
         const SizedBox(height: 6),
@@ -795,11 +816,11 @@ class _NotificacionesOpcionesPageState extends State<NotificacionesOpcionesPage>
                         color: AppTheme.primaryColor.withValues(alpha: 0.12),
                         shape: BoxShape.circle,
                       ),
-                      child: Icon(
-                        isCustom ? Icons.music_note_rounded : Icons.ring_volume_rounded,
-                        color: AppTheme.primaryColor,
-                        size: 22,
-                      ),
+                      child: AppIcon(
+icon: isCustom ? HugeIcons.strokeRoundedMusicNote01 : HugeIcons.strokeRoundedNotification01,
+color: AppTheme.primaryColor,
+size: 22,
+),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -846,13 +867,13 @@ class _NotificacionesOpcionesPageState extends State<NotificacionesOpcionesPage>
                     ),
                     IconButton(
                       tooltip: isPreviewPlaying ? 'Detener vista previa' : 'Escuchar tono',
-                      icon: Icon(
-                        isPreviewPlaying
-                            ? Icons.stop_circle_rounded
-                            : Icons.play_circle_fill_rounded,
-                        color: AppTheme.primaryColor,
-                        size: 34,
-                      ),
+                      icon: AppIcon(
+icon: isPreviewPlaying
+                            ? HugeIcons.strokeRoundedStopCircle
+                            : HugeIcons.strokeRoundedPlayCircle,
+color: AppTheme.primaryColor,
+size: 34,
+),
                       onPressed: () {
                         _togglePreview(
                           'current_selected_tone',
@@ -872,7 +893,7 @@ class _NotificacionesOpcionesPageState extends State<NotificacionesOpcionesPage>
             width: double.infinity,
             child: OutlinedButton.icon(
               onPressed: () => _openAlarmSoundModal(context),
-              icon: const Icon(Icons.tune_rounded, size: 18),
+              icon: const AppIcon(icon: HugeIcons.strokeRoundedSlidersHorizontal, size: 18),
               label: const Text(
                 'Cambiar Tono de Alarma',
                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
@@ -1078,7 +1099,7 @@ class _AlarmToneSelectorSheetState extends State<_AlarmToneSelectorSheet> {
                       ),
                     ),
                     IconButton(
-                      icon: const Icon(Icons.close_rounded),
+                      icon: const AppIcon(icon: HugeIcons.strokeRoundedCancel01),
                       onPressed: () {
                         AlarmSoundService.stopPreview();
                         Navigator.pop(context);
@@ -1123,13 +1144,13 @@ class _AlarmToneSelectorSheetState extends State<_AlarmToneSelectorSheet> {
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                Icon(
-                                  Icons.auto_awesome_rounded,
-                                  size: 16,
-                                  color: _tabIndex == 0
+                                AppIcon(
+icon: HugeIcons.strokeRoundedSparkles,
+size: 16,
+color: _tabIndex == 0
                                       ? Colors.white
                                       : AppTheme.secondaryTextColor,
-                                ),
+),
                                 const SizedBox(width: 6),
                                 Text(
                                   'Personalizados (4)',
@@ -1168,13 +1189,13 @@ class _AlarmToneSelectorSheetState extends State<_AlarmToneSelectorSheet> {
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                Icon(
-                                  Icons.phone_android_rounded,
-                                  size: 16,
-                                  color: _tabIndex == 1
+                                AppIcon(
+icon: HugeIcons.strokeRoundedSmartPhone01,
+size: 16,
+color: _tabIndex == 1
                                       ? Colors.white
                                       : AppTheme.secondaryTextColor,
-                                ),
+),
                                 const SizedBox(width: 6),
                                 Text(
                                   'Del Teléfono',
@@ -1257,7 +1278,7 @@ class _AlarmToneSelectorSheetState extends State<_AlarmToneSelectorSheet> {
         subtitle: tone.subtitle,
         badgeText: 'MedDue',
         badgeColor: Colors.indigo,
-        icon: Icons.music_note_rounded,
+        icon: HugeIcons.strokeRoundedMusicNote01,
         isSelected: isSelected,
         isPlaying: isPlaying,
         onTap: () {
@@ -1292,7 +1313,7 @@ class _AlarmToneSelectorSheetState extends State<_AlarmToneSelectorSheet> {
         subtitle: 'Tono oficial de la alarma de tu reloj del sistema',
         badgeText: 'Sistema',
         badgeColor: Colors.teal,
-        icon: Icons.alarm_rounded,
+        icon: HugeIcons.strokeRoundedAlarmClock,
         isSelected: isAlarmDefaultSelected,
         isPlaying: isAlarmDefaultPlaying,
         onTap: () {
@@ -1320,7 +1341,7 @@ class _AlarmToneSelectorSheetState extends State<_AlarmToneSelectorSheet> {
         subtitle: 'Tono asignado a las llamadas entrantes',
         badgeText: 'Sistema',
         badgeColor: Colors.teal,
-        icon: Icons.ring_volume_rounded,
+        icon: HugeIcons.strokeRoundedNotification01,
         isSelected: isRingtoneDefaultSelected,
         isPlaying: isRingtoneDefaultPlaying,
         onTap: () {
@@ -1357,11 +1378,11 @@ class _AlarmToneSelectorSheetState extends State<_AlarmToneSelectorSheet> {
             ),
             child: Row(
               children: [
-                Icon(
-                  Icons.folder_open_rounded,
-                  color: AppTheme.primaryColor,
-                  size: 22,
-                ),
+                AppIcon(
+icon: HugeIcons.strokeRoundedFolder01,
+color: AppTheme.primaryColor,
+size: 22,
+),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -1386,11 +1407,11 @@ class _AlarmToneSelectorSheetState extends State<_AlarmToneSelectorSheet> {
                     ],
                   ),
                 ),
-                Icon(
-                  Icons.arrow_forward_ios_rounded,
-                  color: AppTheme.primaryColor,
-                  size: 14,
-                ),
+                AppIcon(
+icon: HugeIcons.strokeRoundedArrowRight01,
+color: AppTheme.primaryColor,
+size: 14,
+),
               ],
             ),
           ),
@@ -1439,7 +1460,7 @@ class _AlarmToneSelectorSheetState extends State<_AlarmToneSelectorSheet> {
             subtitle: 'Tono instalado en el teléfono',
             badgeText: 'Dispositivo',
             badgeColor: Colors.blueGrey,
-            icon: Icons.audiotrack_rounded,
+            icon: HugeIcons.strokeRoundedMusicNote01,
             isSelected: isSelected,
             isPlaying: isPlaying,
             onTap: () {
@@ -1469,7 +1490,7 @@ class _AlarmToneSelectorSheetState extends State<_AlarmToneSelectorSheet> {
     required String subtitle,
     required String badgeText,
     required Color badgeColor,
-    required IconData icon,
+    required AppIconData icon,
     required bool isSelected,
     required bool isPlaying,
     required VoidCallback onTap,
@@ -1501,11 +1522,11 @@ class _AlarmToneSelectorSheetState extends State<_AlarmToneSelectorSheet> {
                 : AppTheme.borderColor.withValues(alpha: 0.2),
             shape: BoxShape.circle,
           ),
-          child: Icon(
-            icon,
-            color: isSelected ? AppTheme.primaryColor : AppTheme.secondaryTextColor,
-            size: 20,
-          ),
+          child: AppIcon(
+icon: icon,
+color: isSelected ? AppTheme.primaryColor : AppTheme.secondaryTextColor,
+size: 20,
+),
         ),
         title: Text(
           title,
@@ -1552,13 +1573,13 @@ class _AlarmToneSelectorSheetState extends State<_AlarmToneSelectorSheet> {
           mainAxisSize: MainAxisSize.min,
           children: [
             IconButton(
-              icon: Icon(
-                isPlaying
-                    ? Icons.stop_circle_rounded
-                    : Icons.play_circle_outline_rounded,
-                color: isPlaying ? AppTheme.primaryColor : AppTheme.secondaryTextColor,
-                size: 26,
-              ),
+              icon: AppIcon(
+icon: isPlaying
+                    ? HugeIcons.strokeRoundedStopCircle
+                    : HugeIcons.strokeRoundedPlayCircle,
+color: isPlaying ? AppTheme.primaryColor : AppTheme.secondaryTextColor,
+size: 26,
+),
               tooltip: isPlaying ? 'Detener' : 'Probar',
               onPressed: onPlayToggle,
             ),
@@ -1574,11 +1595,11 @@ class _AlarmToneSelectorSheetState extends State<_AlarmToneSelectorSheet> {
                 ),
               ),
               child: isSelected
-                  ? const Icon(
-                      Icons.check,
-                      color: Colors.white,
-                      size: 13,
-                    )
+                  ? const AppIcon(
+icon: HugeIcons.strokeRoundedTick02,
+color: Colors.white,
+size: 13,
+)
                   : null,
             ),
           ],

@@ -11,6 +11,7 @@ import 'package:meditime/widgets/styled_text_field.dart';
 // CAMBIO: La navegación ahora apunta a la nueva ubicación de LoginPage
 import 'package:meditime/screens/auth/login_page.dart';
 import 'package:meditime/screens/shared/legal_document_page.dart';
+import 'package:meditime/core/app_icons.dart';
 
 
 class RegisterPage extends StatefulWidget {
@@ -171,7 +172,7 @@ class _RegisterPageState extends State<RegisterPage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 IconButton(
-                  icon: Icon(Icons.arrow_back, color: AppTheme.primaryColor),
+                  icon: AppIcon(icon: HugeIcons.strokeRoundedArrowLeft02, color: AppTheme.primaryColor),
                   onPressed: () => Navigator.pop(context),
                 ),
                 const SizedBox(height: 40),

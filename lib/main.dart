@@ -25,7 +25,6 @@ import 'package:meditime/notifiers/preference_notifier.dart';
 import 'package:meditime/notifiers/treatment_form_notifier.dart';
 import 'package:meditime/notifiers/calendar_notifier.dart';
 import 'package:meditime/notifiers/caregiver_notifier.dart';
-import 'package:meditime/models/caregiver_profile.dart';
 import 'package:meditime/services/treatment_service.dart';
 import 'package:meditime/services/lazy_treatment_service.dart';
 import 'package:meditime/services/subscription_service.dart';
@@ -134,6 +133,7 @@ class MyApp extends StatelessWidget {
         ),
         Provider<GeminiService>(
           create: (_) => GeminiService(),
+          dispose: (_, service) => service.dispose(),
         ),
         Provider<SubscriptionService>(create: (_) => SubscriptionService()),
         Provider<AiQuotaService>(create: (_) => const AiQuotaService()),
@@ -168,12 +168,26 @@ class MyApp extends StatelessWidget {
                 context.read<FirestoreService>(),
               ),
         ),
-        ChangeNotifierProvider<CaregiverNotifier>(
+        ChangeNotifierProxyProvider<SubscriptionNotifier, CaregiverNotifier>(
           create:
               (context) => CaregiverNotifier(
                 context.read<PreferenceService>(),
                 context.read<FirestoreService>(),
               )..loadProfiles(context.read<AuthService>().currentUser?.uid ?? ''),
+          update: (context, subNotifier, caregiverNotifier) {
+            final notifier = caregiverNotifier ??
+                CaregiverNotifier(
+                  context.read<PreferenceService>(),
+                  context.read<FirestoreService>(),
+                );
+            notifier.onSubscriptionChanged(
+              userId: context.read<AuthService>().currentUser?.uid,
+              subscription: subNotifier,
+              subscriptionService: context.read<SubscriptionService>(),
+              preferenceNotifier: context.read<PreferenceNotifier>(),
+            );
+            return notifier;
+          },
         ),
       ],
       child: Selector2<PreferenceNotifier, CaregiverNotifier, _AppThemeConfig>(
@@ -188,13 +202,12 @@ class MyApp extends StatelessWidget {
           largeText: pref.largeText,
           locale: pref.locale,
           isCaregiverModeActive: caregiver.isCaregiverModeActive,
-          modeType: caregiver.modeType,
         ),
         builder: (context, config, child) {
           final isDark = config.themeModeStr == 'dark' ||
               (config.themeModeStr == 'system' &&
                   MediaQuery.platformBrightnessOf(context) == Brightness.dark);
-          final isAnimal = config.isAnimalMode || config.modeType == CaregiverModeType.veterinario;
+          final isAnimal = config.isAnimalMode;
           final isCaregiver = config.isCaregiverModeActive && !isAnimal;
           final showCardBorder = config.showCardBorder || config.highContrast;
           final isModern = config.interfaceStyle == 'modern';
@@ -212,11 +225,17 @@ class MyApp extends StatelessWidget {
               largeButtons: config.largeButtons,
               showCardBorder: showCardBorder,
               isModern: isModern,
+              highContrast: config.highContrast,
+              isAnimalMode: isAnimal,
+              isCaregiverMode: isCaregiver,
             ),
             darkTheme: AppTheme.getDarkTheme(
               largeButtons: config.largeButtons,
               showCardBorder: showCardBorder,
               isModern: isModern,
+              highContrast: config.highContrast,
+              isAnimalMode: isAnimal,
+              isCaregiverMode: isCaregiver,
             ),
             themeMode: config.themeModeEnum,
             builder: (context, widget) {
@@ -273,7 +292,6 @@ class _AppThemeConfig {
   final bool largeText;
   final Locale? locale;
   final bool isCaregiverModeActive;
-  final CaregiverModeType modeType;
 
   const _AppThemeConfig({
     required this.themeModeStr,
@@ -286,7 +304,6 @@ class _AppThemeConfig {
     required this.largeText,
     required this.locale,
     required this.isCaregiverModeActive,
-    required this.modeType,
   });
 
   @override
@@ -302,8 +319,7 @@ class _AppThemeConfig {
           interfaceStyle == other.interfaceStyle &&
           largeText == other.largeText &&
           locale == other.locale &&
-          isCaregiverModeActive == other.isCaregiverModeActive &&
-          modeType == other.modeType;
+          isCaregiverModeActive == other.isCaregiverModeActive;
 
   @override
   int get hashCode => Object.hash(
@@ -317,6 +333,5 @@ class _AppThemeConfig {
         largeText,
         locale,
         isCaregiverModeActive,
-        modeType,
       );
 }

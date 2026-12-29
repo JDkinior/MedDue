@@ -172,6 +172,31 @@ class MainActivity : FlutterActivity() {
                     val opened = openAutoStart()
                     result.success(opened)
                 }
+                "clearLaunchNotificationIntent" -> {
+                    try {
+                        intent?.let { currentIntent ->
+                            currentIntent.removeExtra("payload")
+                            currentIntent.removeExtra("notification_id")
+                            val action = currentIntent.action
+                            if (action != null && action.contains("SELECT_NOTIFICATION")) {
+                                currentIntent.action = Intent.ACTION_MAIN
+                            }
+                            setIntent(currentIntent)
+                        }
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+                            setShowWhenLocked(false)
+                            setTurnScreenOn(false)
+                        } else {
+                            window.clearFlags(
+                                android.view.WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
+                                android.view.WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
+                            )
+                        }
+                        result.success(true)
+                    } catch (e: Exception) {
+                        result.success(false)
+                    }
+                }
                 else -> result.notImplemented()
             }
         }

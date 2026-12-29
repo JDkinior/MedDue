@@ -92,6 +92,19 @@ class SystemSettingsService {
     }
   }
 
+  /// Limpia los extras del Intent de lanzamiento de notificación en Android para evitar
+  /// que al cambiar de cuenta o reiniciar sesión se vuelva a abrir una alarma antigua.
+  static Future<bool> clearLaunchNotificationIntent() async {
+    try {
+      final bool? result =
+          await _channel.invokeMethod<bool>('clearLaunchNotificationIntent');
+      return result ?? false;
+    } catch (e) {
+      debugPrint('Error clearing launch notification intent: $e');
+      return false;
+    }
+  }
+
   /// Abre la pantalla de optimización de batería o solicita exención
   static Future<bool> openBatteryOptimizationSettings() async {
     try {

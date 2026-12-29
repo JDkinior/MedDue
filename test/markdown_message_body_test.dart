@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:meditime/core/app_icons.dart';
 import 'package:meditime/widgets/markdown_message_body.dart';
 
 void main() {
@@ -54,7 +55,12 @@ void main() {
       await tester.pumpWidget(buildTestWidget(calloutMarkdown));
       await tester.pumpAndSettle();
 
-      expect(find.byIcon(Icons.lightbulb_outline), findsOneWidget);
+      expect(
+        find.byWidgetPredicate(
+          (w) => w is HugeIcon && w.icon == HugeIcons.strokeRoundedBulb,
+        ),
+        findsOneWidget,
+      );
       expect(find.textContaining('Ambos tratamientos están programados'), findsOneWidget);
     });
 
@@ -64,7 +70,12 @@ void main() {
       await tester.pumpWidget(buildTestWidget(warningMarkdown));
       await tester.pumpAndSettle();
 
-      expect(find.byIcon(Icons.warning_amber_rounded), findsOneWidget);
+      expect(
+        find.byWidgetPredicate(
+          (w) => w is HugeIcon && w.icon == HugeIcons.strokeRoundedAlert02,
+        ),
+        findsOneWidget,
+      );
       expect(find.textContaining('tóxico'), findsOneWidget);
     });
   });

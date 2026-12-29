@@ -89,9 +89,16 @@ class LocationHelper {
 			return null;
 		}
 
-		return Geolocator.getCurrentPosition(
-			locationSettings: const LocationSettings(accuracy: LocationAccuracy.high),
-		);
+		try {
+			return await Geolocator.getCurrentPosition(
+				locationSettings: const LocationSettings(
+					accuracy: LocationAccuracy.medium,
+					timeLimit: Duration(seconds: 10),
+				),
+			);
+		} catch (_) {
+			return Geolocator.getLastKnownPosition();
+		}
 	}
 
 	static Future<List<PharmacyLocation>> searchNearbyPharmacies(

@@ -1,10 +1,10 @@
-import 'package:flutter/material.dart';
+import 'package:meditime/core/app_icons.dart';
 
 /// Modelo de sección legal para estructurar los términos y la política de privacidad.
 class LegalSection {
   final String title;
   final String content;
-  final IconData? icon;
+  final AppIconData? icon;
   final bool isHighlight;
 
   const LegalSection({
@@ -22,7 +22,7 @@ class LegalSection {
 /// - Principios de protección de datos de salud (RGPD/GDPR Art. 9 y 17, Ley 1581 de 2012 / Habeas Data, HIPAA).
 /// - Deslinde explícito de responsabilidad clínica y farmacológica.
 class LegalContent {
-  static const String version = '2.38.0';
+  static const String version = '2.39.0';
   static const String lastUpdated = '11 de Octubre de 2026';
   static const String legalEntity = 'MedDue App';
   static const String contactEmail = 'privacidad@meddue.app';
@@ -43,7 +43,7 @@ class LegalContent {
           'de forma expresa, plena e incondicional por las presentes cláusulas.\n\n'
           'Si no está de acuerdo con la totalidad de estos términos, debe abstenerse de usar la Aplicación y desinstalarla '
           'de inmediato de su dispositivo.',
-      icon: Icons.gavel_rounded,
+      icon: HugeIcons.strokeRoundedGavel,
     ),
     LegalSection(
       title: '2. Deslinde de Responsabilidad Médica (Aviso Clínico Esencial)',
@@ -59,7 +59,7 @@ class LegalContent {
           '(p. ej., 911, 112) o acudir al centro asistencial más cercano.\n'
           '• Prevalencia de la Receta Física: El Usuario es el único responsable de confrontar en todo momento las instrucciones de la '
           'receta médica emitida por su facultativo con los datos ingresados en la Aplicación.',
-      icon: Icons.warning_amber_rounded,
+      icon: HugeIcons.strokeRoundedAlert02,
       isHighlight: true,
     ),
     LegalSection(
@@ -71,7 +71,7 @@ class LegalContent {
           'MedDue ofrece alertas orientativas de posibles interacciones farmacológicas de referencia general, pero no verifica '
           'químicamente ni garantiza la ausencia total de interacciones entre medicamentos registrados, ni responde por errores '
           'humanos de transcripción o administración de dosis incorrectas por parte del Usuario.',
-      icon: Icons.medication_rounded,
+      icon: HugeIcons.strokeRoundedMedicine02,
     ),
     LegalSection(
       title: '4. Modos Especiales: Cuidador y Animales (Veterinario)',
@@ -83,7 +83,7 @@ class LegalContent {
           '• Modo Animales (Veterinario): Diseñado para el seguimiento de prescripciones veterinarias en mascotas. MedDue no '
           'constituye un servicio veterinario; la dosificación debe responder con exclusividad a las indicaciones de un '
           'médico veterinario certificado.',
-      icon: Icons.supervised_user_circle_rounded,
+      icon: HugeIcons.strokeRoundedUserGroup,
     ),
     LegalSection(
       title: '5. Asistente con Inteligencia Artificial (Midi)',
@@ -95,7 +95,7 @@ class LegalContent {
           '• Los modelos de IA pueden generar imprecisiones u omisiones involuntarias ("alucinaciones"). NUNCA suspenda, modifique '
           'ni inicie un tratamiento médico basándose en respuestas de Midi sin consultar a su médico tratante.\n'
           '• Las notas de voz y consultas no se conservan para entrenamiento público de modelos, procesándose de forma segura y efímera.',
-      icon: Icons.psychology_rounded,
+      icon: HugeIcons.strokeRoundedBrain02,
     ),
     LegalSection(
       title: '6. Fiabilidad Técnica de Alarmas y Limitaciones del Sistema Operativo',
@@ -108,7 +108,7 @@ class LegalContent {
           '• Estado de la batería del dispositivo (agotamiento, apagado o reinicio pendiente).\n'
           '• Revocación de permisos por parte del usuario (permisos de notificaciones, alarmas exactas o exención de optimización de batería).\n\n'
           'MedDue no será responsable patrimonial ni legalmente por tomas omitidas o demoradas a causa de restricciones del sistema operativo.',
-      icon: Icons.alarm_rounded,
+      icon: HugeIcons.strokeRoundedAlarmClock,
     ),
     LegalSection(
       title: '7. Cuentas de Usuario, Seguridad y Acceso',
@@ -117,7 +117,7 @@ class LegalContent {
           'El Usuario es responsable de mantener la confidencialidad de sus credenciales. La Aplicación implementa mecanismos de seguridad '
           'adicionales (como la protección de pantalla contra capturas no autorizadas y ocultamiento de nombres en pantalla bloqueada), '
           'cuya activación queda a discreción del Usuario.',
-      icon: Icons.lock_person_rounded,
+      icon: HugeIcons.strokeRoundedSecurityLock,
     ),
     LegalSection(
       title: '8. Propiedad Intelectual y Licencia de Uso',
@@ -125,7 +125,7 @@ class LegalContent {
           'Todos los derechos de propiedad intelectual sobre el código fuente, diseño, logotipos, nombres comerciales ("MedDue", "Midi"), '
           'iconografía y materiales multimedia pertenecen a los desarrolladores de MedDue. Se otorga al Usuario una licencia personal, '
           'no exclusiva, revocable e intransferible para usar la Aplicación conforme a su finalidad prevista.',
-      icon: Icons.copyright_rounded,
+      icon: HugeIcons.strokeRoundedCopyright,
     ),
     LegalSection(
       title: '9. Terminación y Modificaciones del Servicio',
@@ -133,7 +133,7 @@ class LegalContent {
           'Nos reservamos el derecho de actualizar, suspender o discontinuar características de la Aplicación por razones técnicas, '
           'regulatorias o de mantenimiento. El Usuario puede cancelar su cuenta y dejar de usar la Aplicación en cualquier momento, '
           'pudiendo solicitar la eliminación definitiva e inmediata de sus datos desde las opciones de la Aplicación.',
-      icon: Icons.cancel_rounded,
+      icon: HugeIcons.strokeRoundedCancelCircle,
     ),
     LegalSection(
       title: '10. Legislación Aplicable y Resolución de Controversias',
@@ -141,7 +141,7 @@ class LegalContent {
           'Los presentes Términos se rigen por los principios generales de derecho contractual y de protección al consumidor y de datos '
           'personales (incluyendo la Ley 1581 de 2012, Decreto 1377 de 2013 y normativas concordantes de Habeas Data). Cualquier desacuerdo '
           'se intentará resolver en primera instancia de buena fe mediante contacto directo con nuestro equipo de soporte legal.',
-      icon: Icons.balance_rounded,
+      icon: HugeIcons.strokeRoundedBalanceScale,
     ),
   ];
 
@@ -158,7 +158,7 @@ class LegalContent {
           'de Salud de Google Play (Health Apps Policy), los principios de minimización y privacidad desde el diseño del RGPD/GDPR '
           '(Reglamento General de Protección de Datos, Art. 9 y Art. 17), la Ley Estatutaria 1581 de 2012 y Decreto 1377 de 2013 (Habeas Data), '
           'los estándares técnicos de seguridad para información médica protegida (HIPAA Security Rule) y normas análogas en Latinoamérica y el mundo.',
-      icon: Icons.shield_rounded,
+      icon: HugeIcons.strokeRoundedShield01,
       isHighlight: true,
     ),
     LegalSection(
@@ -176,7 +176,7 @@ class LegalContent {
           'conversacional puntual para responder dudas de salud y transcribir indicaciones.\n\n'
           '• Datos Técnicos del Dispositivo: Marca, modelo, versión de sistema operativo y huso horario (Timezone). Finalidad: Configurar '
           'canales de alarma con volumen y sonido correcto según el hardware.',
-      icon: Icons.folder_shared_rounded,
+      icon: HugeIcons.strokeRoundedFolderShared01,
     ),
     LegalSection(
       title: '3. Prohibición Absoluta de Venta y Monetización de Datos Médicos',
@@ -186,7 +186,7 @@ class LegalContent {
           'de datos (data brokers), aseguradoras, empresas farmacéuticas ni redes publicitarias de terceros.\n'
           '• La Aplicación no incluye rastreadores de publicidad comportamental ni bibliotecas de monetización basadas en perfiles médicos.\n'
           '• Sus registros clínicos nunca serán utilizados para entrenar modelos públicos de inteligencia artificial.',
-      icon: Icons.verified_user_rounded,
+      icon: HugeIcons.strokeRoundedCheckmarkBadge01,
       isHighlight: true,
     ),
     LegalSection(
@@ -199,7 +199,7 @@ class LegalContent {
           '• Dichos envíos se procesan bajo acuerdos de computación en la nube empresarial sin retención para fines de entrenamiento de modelos.\n'
           '• El almacenamiento local del historial de chat reside exclusivamente en su dispositivo y puede ser eliminado en cualquier '
           'momento con un solo toque desde las opciones de la app.',
-      icon: Icons.record_voice_over_rounded,
+      icon: HugeIcons.strokeRoundedVoice,
     ),
     LegalSection(
       title: '5. Geolocalización y Búsqueda de Farmacias Cercanas',
@@ -209,7 +209,7 @@ class LegalContent {
           '• Las coordenadas geográficas no se almacenan en nuestros servidores ni se vinculan a su perfil médico; se utilizan de forma '
           'efímera únicamente para consultar directorios públicos cartográficos (OpenStreetMap Overpass API y Nominatim) y calcular '
           'distancias a establecimientos farmacéuticos cercanos.',
-      icon: Icons.location_on_rounded,
+      icon: HugeIcons.strokeRoundedLocation01,
     ),
     LegalSection(
       title: '6. Almacenamiento, Cifrado y Medidas de Seguridad',
@@ -222,7 +222,7 @@ class LegalContent {
           'la sandbox de seguridad del sistema operativo Android, sin exponer información médica sensible en registros del sistema (Logcat) en producción.\n'
           '• Protección en Pantalla: La Aplicación ofrece la opción de bloquear capturas de pantalla indebidas (FLAG_SECURE) y ocultar '
           'los nombres de medicamentos de la vista de bloqueo y del widget de pantalla de inicio.',
-      icon: Icons.security_rounded,
+      icon: HugeIcons.strokeRoundedSecurityCheck,
     ),
     LegalSection(
       title: '7. Derechos del Usuario y Eliminación Total (Derecho al Olvido)',
@@ -233,7 +233,7 @@ class LegalContent {
           '• DERECHO DE ELIMINACIÓN DEFINITIVA: Desde la pantalla "Opciones -> Datos y Privacidad -> Eliminar mi cuenta y datos personales", '
           'el Usuario puede solicitar en cualquier momento la supresión total e irreversible de su cuenta, perfiles gestionados, cachés locales, '
           'widgets y todos sus registros médicos. El borrado en bases de datos y en el dispositivo es completo, definitivo y no requiere trámites adicionales.',
-      icon: Icons.delete_forever_rounded,
+      icon: HugeIcons.strokeRoundedDelete02,
       isHighlight: true,
     ),
     LegalSection(
@@ -241,7 +241,7 @@ class LegalContent {
       content:
           'MedDue no recopila conscientemente datos de menores de edad sin la supervisión y autorización directa de sus padres o tutores '
           'legales. En el Modo Cuidador, el adulto responsable es quien administra y custodia las recetas asignadas al menor o dependiente.',
-      icon: Icons.family_restroom_rounded,
+      icon: HugeIcons.strokeRoundedUserGroup,
     ),
     LegalSection(
       title: '9. Notificación de Cambios en la Política',
@@ -249,7 +249,7 @@ class LegalContent {
           'Cualquier modificación sustancial a esta Política de Privacidad será notificada oportunamente a través de la Aplicación o de '
           'un aviso visible en la pantalla principal antes de su entrada en vigencia, solicitando la renovación del consentimiento informado '
           'cuando la normativa aplicable así lo exija.',
-      icon: Icons.update_rounded,
+      icon: HugeIcons.strokeRoundedRefresh,
     ),
     LegalSection(
       title: '10. Contacto y Delegado de Protección de Datos',
@@ -258,7 +258,7 @@ class LegalContent {
           'de sus datos de salud, puede comunicarse formalmente con nuestro equipo a:\n\n'
           '• Correo de Privacidad: privacidad@meddue.app\n'
           '• Soporte Técnico General: soporte@meddue.app',
-      icon: Icons.contact_mail_rounded,
+      icon: HugeIcons.strokeRoundedContactBook,
     ),
   ];
 }

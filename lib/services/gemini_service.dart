@@ -38,6 +38,11 @@ class GeminiService {
   GeminiService({String? apiKey})
       : _explicitApiKey = apiKey?.trim();
 
+  final http.Client _httpClient = http.Client();
+
+  /// Closes the underlying persistent HTTP client.
+  void dispose() => _httpClient.close();
+
   /// Infers the animal taxonomic group based on profile attributes and context.
   static AnimalTaxon detectAnimalTaxon({
     String? species,
@@ -263,7 +268,7 @@ class GeminiService {
   static const String _visionModel = 'qwen/qwen3.8-27b';
   static const String _baseUrl =
       'https://api.groq.com/openai/v1/chat/completions';
-  static const int _maxHistoryMessages = 4;
+  static const int _maxHistoryMessages = 12;
   static const int _maxCompletionTokens = 1200;
   final List<Map<String, dynamic>> _history = <Map<String, dynamic>>[];
   String? _lastModeSignature;
@@ -674,6 +679,7 @@ class GeminiService {
     List<CaregiverProfile>? allProfiles,
     String? userName,
     String language = 'es',
+    String responseStyle = 'balanced',
     List<Tratamiento>? activeTreatments,
     DateTime? now,
   }) {
@@ -1043,6 +1049,13 @@ class GeminiService {
         buffer.writeln('DIRECTIVA OBLIGATORIA: En cualquier resumen o consulta de tratamientos activos, DEBES priorizar esta alerta en la tarjeta destacada (> ⚠️ **Atención:**), detallando el mecanismo, riesgo de incremento de INR/sangrado y la indicación de contactar al médico tratante para control y ajuste.');
       }
     }
+    if (responseStyle == 'concise') {
+      buffer.writeln('---');
+      buffer.writeln('ESTILO DE RESPUESTA: CONCISO. Responde de forma breve y directa (máximo 2-4 frases claras o viñetas cortas), ideal para lectura rápida y reproducción por voz.');
+    } else if (responseStyle == 'detailed') {
+      buffer.writeln('---');
+      buffer.writeln('ESTILO DE RESPUESTA: DETALLADO. Ofrece explicaciones clínicas completas, estructuradas con viñetas claras, precauciones relevantes y contexto práctico.');
+    }
     buffer.writeln('---');
 
     return buffer.toString().trim();
@@ -1259,6 +1272,7 @@ class GeminiService {
     CaregiverModeType? caregiverModeType,
     String? userName,
     String language = 'es',
+    String responseStyle = 'balanced',
     void Function(List<ToolCallResult>)? onToolCalls,
   }) async* {
     final prompt = userMessage.trim();
@@ -1283,6 +1297,7 @@ class GeminiService {
       allProfiles: allProfiles,
       userName: userName,
       language: language,
+      responseStyle: responseStyle,
       activeTreatments: treatments,
     );
 
@@ -1429,7 +1444,7 @@ class GeminiService {
       body['tool_choice'] = 'auto';
     }
 
-    final response = await http.post(
+    final response = await _httpClient.post(
       Uri.parse(_baseUrl),
       headers: <String, String>{
         'Authorization': 'Bearer $apiKey',
@@ -1749,20 +1764,20 @@ class GeminiService {
     final messages = <Map<String, dynamic>>[
       <String, dynamic>{
         'role': 'system',
-        'content': 'You are a precise medical prescription extractor. Extract the details of the prescription from the image and output them in a structured JSON format. Ensure all text properties are in Spanish. Output ONLY the raw JSON object, starting with { and ending with }.',
+        'content': 'You are a precise medical prescription and medication packaging extractor. Analyze images of medical prescriptions, medication boxes, blisters, or bottles and output the details in a structured JSON format. Ensure all text properties are in Spanish. Output ONLY the raw JSON object, starting with { and ending with }.',
       },
       <String, dynamic>{
         'role': 'user',
         'content': <dynamic>[
           <String, dynamic>{
             'type': 'text',
-            'text': 'Analyze this medical prescription image and return a JSON object with the following fields: '
-                '"nombreMedicamento" (String, name of the drug/medication), '
-                '"presentacion" (String, e.g., "pastillas", "jarabe", "cápsulas"), '
-                '"duracion" (String, e.g., "7 días", "30 días", "uso continuo"), '
-                '"intervaloDosis" (int, hours between doses, e.g., 8, 12, 24), '
-                '"dosisPorToma" (int, number of units/pills per dose, e.g., 1, 2), '
-                '"notas" (String, extra medical recommendations or instructions). '
+            'text': 'Analyze this image (it may be a medical prescription, a medication box, a blister pack, or a bottle label) and return a JSON object with the following fields: '
+                '"nombreMedicamento" (String, name of the drug/medication, including strength if visible), '
+                '"presentacion" (String, e.g., "pastillas", "jarabe", "cápsulas", "gotas", "ampolla"), '
+                '"duracion" (String, e.g., "7 días", "30 días", "uso continuo"; use "7 días" if not printed on packaging), '
+                '"intervaloDosis" (int, hours between doses, e.g., 8, 12, 24; use 8 if not printed on packaging), '
+                '"dosisPorToma" (int, number of units/pills per dose, e.g., 1, 2; use 1 if not specified), '
+                '"notas" (String, concentration, active ingredient, route of administration, or extra instructions visible). '
                 'CRITICAL: Return only the raw JSON. Do not include markdown code block formatting (like ```json) or any conversational text.',
           },
           <String, dynamic>{
@@ -1784,7 +1799,7 @@ class GeminiService {
 
     for (final model in visionModels) {
       try {
-        final response = await http.post(
+        final response = await _httpClient.post(
           Uri.parse(_baseUrl),
           headers: <String, String>{
             'Authorization': 'Bearer $apiKey',
@@ -1912,7 +1927,7 @@ class GeminiService {
     }
 
     try {
-      var response = await http.post(
+      var response = await _httpClient.post(
         Uri.parse(_baseUrl),
         headers: <String, String>{
           'Authorization': 'Bearer $apiKey',
@@ -1943,7 +1958,7 @@ class GeminiService {
       );
 
       if (response.statusCode != 200) {
-        response = await http.post(
+        response = await _httpClient.post(
           Uri.parse(_baseUrl),
           headers: <String, String>{
             'Authorization': 'Bearer $apiKey',
@@ -2306,7 +2321,7 @@ REGLAS:
 ''';
       }
 
-      http.Response response = await http.post(
+      http.Response response = await _httpClient.post(
         Uri.parse(_baseUrl),
         headers: <String, String>{
           'Authorization': 'Bearer $apiKey',
@@ -2332,7 +2347,7 @@ REGLAS:
 
       // Si falla la validación estricta de JSON (código 400 json_validate_failed), reintentar sin forzar response_format
       if (response.statusCode != 200) {
-        response = await http.post(
+        response = await _httpClient.post(
           Uri.parse(_baseUrl),
           headers: <String, String>{
             'Authorization': 'Bearer $apiKey',

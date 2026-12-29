@@ -1,8 +1,8 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:meditime/notifiers/preference_notifier.dart';
 import 'package:meditime/theme/app_theme.dart';
+import 'package:meditime/widgets/glass_surface.dart';
 
 /// Contenedor estilizado con efecto frosted glass (cristal esmerilado translúcido con blur)
 /// para hojas modales inferiores (Bottom Sheets).
@@ -55,16 +55,11 @@ class FrostedGlassBottomSheet extends StatelessWidget {
       child: child,
     );
 
-    return ClipRRect(
+    return GlassSurface(
+      useGlass: useGlass,
+      mode: GlassMode.deferredBlur,
       borderRadius: BorderRadius.vertical(top: Radius.circular(borderRadius)),
-      child: useGlass
-          ? RepaintBoundary(
-              child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 14.0, sigmaY: 14.0),
-                child: content,
-              ),
-            )
-          : content,
+      child: content,
     );
   }
 }

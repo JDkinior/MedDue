@@ -1,4 +1,3 @@
-import 'dart:ui';
 // lib/widgets/reports/streak_celebration_sheet.dart
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -6,6 +5,8 @@ import 'package:meditime/notifiers/preference_notifier.dart';
 import 'package:flutter/services.dart';
 import 'package:meditime/models/tratamiento.dart';
 import 'package:meditime/theme/app_theme.dart';
+import 'package:meditime/widgets/glass_surface.dart';
+import 'package:meditime/core/app_icons.dart';
 
 /// Hoja modal estilo Duolingo para celebrar y visualizar la racha activa de tomas médicas.
 class StreakCelebrationSheet extends StatefulWidget {
@@ -236,7 +237,7 @@ class _StreakCelebrationSheetState extends State<StreakCelebrationSheet>
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.bolt_rounded, size: 14, color: fireOrange),
+                    const AppIcon(icon: HugeIcons.strokeRoundedFlash, size: 14, color: fireOrange),
                     const SizedBox(width: 4),
                     Text(
                       racha > 0 ? "RACHA ACTIVA" : "SIN RACHA",
@@ -252,7 +253,7 @@ class _StreakCelebrationSheetState extends State<StreakCelebrationSheet>
               ),
               IconButton(
                 visualDensity: VisualDensity.compact,
-                icon: const Icon(Icons.close_rounded, size: 22),
+                icon: const AppIcon(icon: HugeIcons.strokeRoundedCancel01, size: 22),
                 color: AppTheme.secondaryTextColor,
                 onPressed: () => Navigator.pop(context),
               ),
@@ -299,11 +300,11 @@ class _StreakCelebrationSheetState extends State<StreakCelebrationSheet>
                       ),
                     ),
                   ),
-                  const Icon(
-                    Icons.local_fire_department_rounded,
-                    size: 58,
-                    color: Colors.white,
-                  ),
+                  const AppIcon(
+icon: HugeIcons.strokeRoundedFire,
+size: 58,
+color: Colors.white,
+),
                 ],
               ),
             ),
@@ -368,7 +369,7 @@ class _StreakCelebrationSheetState extends State<StreakCelebrationSheet>
                   children: [
                     Row(
                       children: const [
-                        Icon(Icons.calendar_today_rounded, size: 14, color: fireOrange),
+                        AppIcon(icon: HugeIcons.strokeRoundedCalendar04, size: 14, color: fireOrange),
                         SizedBox(width: 6),
                         Text(
                           "Cadena de esta semana",
@@ -428,11 +429,11 @@ class _StreakCelebrationSheetState extends State<StreakCelebrationSheet>
                         color: fireOrange.withValues(alpha: 0.15),
                         borderRadius: BorderRadius.circular(10),
                       ),
-                      child: const Icon(
-                        Icons.emoji_events_rounded,
-                        size: 18,
-                        color: fireOrange,
-                      ),
+                      child: const AppIcon(
+icon: HugeIcons.strokeRoundedTrophy,
+size: 18,
+color: fireOrange,
+),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
@@ -523,16 +524,11 @@ class _StreakCelebrationSheetState extends State<StreakCelebrationSheet>
       ),
     );
 
-    return ClipRRect(
+    return GlassSurface(
+      useGlass: useGlass,
+      mode: GlassMode.deferredBlur,
       borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
-      child: useGlass
-          ? RepaintBoundary(
-              child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 14.0, sigmaY: 14.0),
-                child: sheetContent,
-              ),
-            )
-          : sheetContent,
+      child: sheetContent,
     );
   }
 
@@ -561,22 +557,22 @@ class _StreakCelebrationSheetState extends State<StreakCelebrationSheet>
           ),
         ],
       );
-      circleContent = const Icon(
-        Icons.local_fire_department_rounded,
-        size: 17,
-        color: Colors.white,
-      );
+      circleContent = const AppIcon(
+icon: HugeIcons.strokeRoundedFire,
+size: 17,
+color: Colors.white,
+);
     } else if (day.isToday) {
       circleDecoration = BoxDecoration(
         shape: BoxShape.circle,
         color: fireOrange.withValues(alpha: 0.12),
         border: Border.all(color: fireOrange, width: 2),
       );
-      circleContent = const Icon(
-        Icons.whatshot_outlined,
-        size: 16,
-        color: fireOrange,
-      );
+      circleContent = const AppIcon(
+icon: HugeIcons.strokeRoundedFire,
+size: 16,
+color: fireOrange,
+);
     } else if (day.isFuture) {
       circleDecoration = BoxDecoration(
         shape: BoxShape.circle,
@@ -599,11 +595,11 @@ class _StreakCelebrationSheetState extends State<StreakCelebrationSheet>
           color: AppTheme.borderColor.withValues(alpha: 0.5),
         ),
       );
-      circleContent = Icon(
-        Icons.circle,
-        size: 6,
-        color: AppTheme.secondaryTextColor.withValues(alpha: 0.4),
-      );
+      circleContent = AppIcon(
+icon: HugeIcons.strokeRoundedCircle,
+size: 6,
+color: AppTheme.secondaryTextColor.withValues(alpha: 0.4),
+);
     }
 
     return Column(

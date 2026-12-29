@@ -30,6 +30,7 @@ import 'package:meditime/widgets/reports/treatment_accordion_card.dart';
 import 'package:meditime/widgets/reports/full_treatment_breakdown_sheet.dart';
 import 'package:meditime/widgets/reports/full_history_sheet.dart';
 import 'package:meditime/widgets/reports/streak_celebration_sheet.dart';
+import 'package:meditime/core/app_icons.dart';
 
 enum ProgresoInterval { semana, mes, anio, todo }
 
@@ -206,7 +207,7 @@ class _ProgresoPageState extends State<ProgresoPage> with AutomaticKeepAliveClie
   bool get wantKeepAlive => true;
   ProgresoInterval get _selectedInterval => widget.interval;
   bool _isSortAscending = false;
-  bool _showScrollToTop = false;
+  final ValueNotifier<bool> _showScrollToTopNotifier = ValueNotifier<bool>(false);
   final Set<String> _expandedTreatments = <String>{};
   TreatmentSortOrder _treatmentSortOrder = TreatmentSortOrder.adherenceAsc;
   int? _selectedTimelineDayIndex;
@@ -221,8 +222,26 @@ class _ProgresoPageState extends State<ProgresoPage> with AutomaticKeepAliveClie
   String? _lastActiveProfileId;
   String? _lastUserId;
 
+  // Memoización de estadísticas para evitar recálculos O(n) en rebuilds de UI
+  List<Map<String, dynamic>>? _cachedStatsItems;
+  DateTime? _cachedRangeStart;
+  DateTime? _cachedRangeEnd;
+  ({
+    int totalDosisProgramadas,
+    int totalDosisOmitidas,
+    int totalDosisTomadas,
+    int totalDosisAplazadas,
+    int totalDosisNotificadas,
+    List<Tratamiento> tratamientos,
+    Map<CaregiverProfile, Map<String, int>> statsPorPaciente,
+    double? adherencia,
+    int racha,
+    List<TodayDose> dosisDelPeriodo,
+  })? _cachedStats;
+
   @override
   void dispose() {
+    _showScrollToTopNotifier.dispose();
     _scrollController.dispose();
     super.dispose();
   }
@@ -1059,15 +1078,15 @@ class _ProgresoPageState extends State<ProgresoPage> with AutomaticKeepAliveClie
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
-                  (percentage != null && percentage >= 80)
-                      ? Icons.verified_rounded
-                      : Icons.flag_rounded,
-                  size: 13,
-                  color: (percentage != null && percentage >= 80)
+                AppIcon(
+icon: (percentage != null && percentage >= 80)
+                      ? HugeIcons.strokeRoundedCheckmarkBadge01
+                      : HugeIcons.strokeRoundedFlag01,
+size: 13,
+color: (percentage != null && percentage >= 80)
                       ? AppTheme.successColor
                       : AppTheme.primaryColor,
-                ),
+),
                 const SizedBox(width: 5),
                 Text(
                   (percentage != null && percentage >= 80)
@@ -1168,7 +1187,7 @@ class _ProgresoPageState extends State<ProgresoPage> with AutomaticKeepAliveClie
         width: 320,
         disableDefaultTargetGestures: true,
         container: TutorialTooltip(
-          icon: Icons.donut_large_rounded,
+          icon: HugeIcons.strokeRoundedPieChart,
           title: l10n?.tutorialStep9Title ?? 'Estadísticas y Modo Cuidador',
           description: l10n?.tutorialStep9Desc ?? 'Mide tu porcentaje general de adherencia, dosis tomadas vs omitidas y el cumplimiento por paciente si usas el Modo Cuidador.',
           stepNumber: 9,
@@ -1188,7 +1207,7 @@ class _ProgresoPageState extends State<ProgresoPage> with AutomaticKeepAliveClie
     required String title,
     required String value,
     required String subtitle,
-    required IconData icon,
+    required AppIconData icon,
     required Color color,
     VoidCallback? onTap,
     bool isActiveFilter = false,
@@ -1261,7 +1280,7 @@ class _ProgresoPageState extends State<ProgresoPage> with AutomaticKeepAliveClie
                     color: color.withValues(alpha: isActiveFilter ? 0.25 : 0.14),
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: Icon(icon, size: 15, color: color),
+                  child: AppIcon(icon: icon, size: 15, color: color),
                 ),
               ],
             ),
@@ -1372,7 +1391,7 @@ class _ProgresoPageState extends State<ProgresoPage> with AutomaticKeepAliveClie
                 subtitle: programadas > 0
                     ? "${((tomadas / programadas) * 100).round()}% ${isEs ? 'a tiempo' : 'on time'}"
                     : (isEs ? "Sin dosis" : "No doses"),
-                icon: Icons.check_circle_rounded,
+                icon: HugeIcons.strokeRoundedCheckmarkCircle02,
                 color: AppTheme.successColor,
                 isActiveFilter: _selectedStatusFilter == DoseStatus.tomada,
                 onTap: () => _toggleStatusFilter(DoseStatus.tomada),
@@ -1386,7 +1405,7 @@ class _ProgresoPageState extends State<ProgresoPage> with AutomaticKeepAliveClie
                 subtitle: programadas > 0
                     ? "${((omitidas / programadas) * 100).round()}% ${isEs ? 'sin tomar' : 'missed'}"
                     : (isEs ? "Sin dosis" : "No doses"),
-                icon: Icons.cancel_rounded,
+                icon: HugeIcons.strokeRoundedCancelCircle,
                 color: AppTheme.errorColor,
                 isActiveFilter: _selectedStatusFilter == DoseStatus.omitida,
                 onTap: () => _toggleStatusFilter(DoseStatus.omitida),
@@ -1404,7 +1423,7 @@ class _ProgresoPageState extends State<ProgresoPage> with AutomaticKeepAliveClie
                 subtitle: aplazadas > 0
                     ? (isEs ? "Pospuestas" : "Postponed")
                     : (isEs ? "Sin retrasos" : "On schedule"),
-                icon: Icons.schedule_rounded,
+                icon: HugeIcons.strokeRoundedClock01,
                 color: Colors.orange,
                 isActiveFilter: _selectedStatusFilter == DoseStatus.aplazada,
                 onTap: () => _toggleStatusFilter(DoseStatus.aplazada),
@@ -1418,7 +1437,7 @@ class _ProgresoPageState extends State<ProgresoPage> with AutomaticKeepAliveClie
                 subtitle: notificadas > 0
                     ? (isEs ? "Por confirmar" : "Pending action")
                     : (isEs ? "Al día" : "Up to date"),
-                icon: Icons.notifications_active_rounded,
+                icon: HugeIcons.strokeRoundedNotification01,
                 color: Colors.amber,
                 isActiveFilter: _selectedStatusFilter == DoseStatus.notificada,
                 onTap: () => _toggleStatusFilter(DoseStatus.notificada),
@@ -1448,7 +1467,7 @@ class _ProgresoPageState extends State<ProgresoPage> with AutomaticKeepAliveClie
                 children: [
                   Row(
                     children: [
-                      Icon(Icons.filter_alt_rounded, size: 16, color: activeFilterColor),
+                      AppIcon(icon: HugeIcons.strokeRoundedFilter, size: 16, color: activeFilterColor),
                       const SizedBox(width: 8),
                       Text(
                         isEs
@@ -1473,7 +1492,7 @@ class _ProgresoPageState extends State<ProgresoPage> with AutomaticKeepAliveClie
                         ),
                       ),
                       const SizedBox(width: 4),
-                      Icon(Icons.close_rounded, size: 16, color: activeFilterColor),
+                      AppIcon(icon: HugeIcons.strokeRoundedCancel01, size: 16, color: activeFilterColor),
                     ],
                   ),
                 ],
@@ -1500,7 +1519,7 @@ class _ProgresoPageState extends State<ProgresoPage> with AutomaticKeepAliveClie
     String insightTitle;
     String insightText;
     Color insightColor;
-    IconData insightIcon;
+    AppIconData insightIcon;
     final bool canOpenAnalysis = tratamientos.isNotEmpty;
 
     // Analizar omisiones por franja horaria dentro de los tratamientos
@@ -1535,7 +1554,7 @@ class _ProgresoPageState extends State<ProgresoPage> with AutomaticKeepAliveClie
           ? "Agrega medicamentos para analizar tus patrones."
           : (isPt ? "Adicione remédios para analisar padrões." : "Add meds to analyze your patterns.");
       insightColor = Colors.grey;
-      insightIcon = Icons.info_outline_rounded;
+      insightIcon = HugeIcons.strokeRoundedInformationCircle;
     } else if (totalOmitidas > 0) {
       // Detección del periodo crítico de omisión
       int maxOmissions = morningOmissions;
@@ -1555,7 +1574,7 @@ class _ProgresoPageState extends State<ProgresoPage> with AutomaticKeepAliveClie
       }
 
       insightColor = (percentage < 65) ? AppTheme.errorColor : Colors.orange;
-      insightIcon = Icons.lightbulb_outline_rounded;
+      insightIcon = HugeIcons.strokeRoundedBulb;
 
       if (periodKey == 'morning') {
         insightTitle = isEs ? "Olvidos matutinos" : (isPt ? "Omissões matinais" : "Morning omissions");
@@ -1584,12 +1603,12 @@ class _ProgresoPageState extends State<ProgresoPage> with AutomaticKeepAliveClie
           ? "Excelente constancia médica. La disciplina maximiza la eficacia de tu tratamiento."
           : (isPt ? "Excelente constância médica. A disciplina maximiza a eficácia do tratamento." : "Great consistency. Perfect discipline ensures maximum medical effectiveness.");
       insightColor = AppTheme.successColor;
-      insightIcon = Icons.verified_rounded;
+      insightIcon = HugeIcons.strokeRoundedCheckmarkBadge01;
     } else {
       insightTitle = l10n?.insightGoodTitle ?? "¡Buen ritmo!";
       insightText = l10n?.insightGoodText ?? "Pequeños hábitos, grandes resultados. ¡Sigue así!";
       insightColor = AppTheme.primaryColor;
-      insightIcon = Icons.thumb_up_alt_outlined;
+      insightIcon = HugeIcons.strokeRoundedThumbsUp;
     }
 
     final pref = context.watch<PreferenceNotifier>();
@@ -1665,11 +1684,11 @@ class _ProgresoPageState extends State<ProgresoPage> with AutomaticKeepAliveClie
                             color: const Color(0xFFFF6B00).withValues(alpha: 0.12),
                             borderRadius: BorderRadius.circular(10),
                           ),
-                          child: const Icon(
-                            Icons.local_fire_department_rounded,
-                            size: 20,
-                            color: Color(0xFFFF6B00),
-                          ),
+                          child: const AppIcon(
+icon: HugeIcons.strokeRoundedFire,
+size: 20,
+color: Color(0xFFFF6B00),
+),
                         ),
                         if (racha >= 7)
                           Container(
@@ -1765,7 +1784,7 @@ class _ProgresoPageState extends State<ProgresoPage> with AutomaticKeepAliveClie
                               color: insightColor.withValues(alpha: 0.12),
                               borderRadius: BorderRadius.circular(9),
                             ),
-                            child: Icon(insightIcon, color: insightColor, size: 17),
+                            child: AppIcon(icon: insightIcon, color: insightColor, size: 17),
                           ),
                           const SizedBox(width: 8),
                           Expanded(
@@ -1781,11 +1800,11 @@ class _ProgresoPageState extends State<ProgresoPage> with AutomaticKeepAliveClie
                             ),
                           ),
                           if (canOpenAnalysis)
-                            Icon(
-                              Icons.chevron_right_rounded,
-                              size: 18,
-                              color: AppTheme.secondaryTextColor.withValues(alpha: 0.7),
-                            ),
+                            AppIcon(
+icon: HugeIcons.strokeRoundedArrowRight01,
+size: 18,
+color: AppTheme.secondaryTextColor.withValues(alpha: 0.7),
+),
                         ],
                       ),
                       const SizedBox(height: 6),
@@ -1813,11 +1832,11 @@ class _ProgresoPageState extends State<ProgresoPage> with AutomaticKeepAliveClie
                               ),
                             ),
                             const SizedBox(width: 2),
-                            Icon(
-                              Icons.arrow_forward_rounded,
-                              size: 11,
-                              color: insightColor,
-                            ),
+                            AppIcon(
+icon: HugeIcons.strokeRoundedArrowRight02,
+size: 11,
+color: insightColor,
+),
                           ],
                         ),
                       ],
@@ -2023,11 +2042,11 @@ class _ProgresoPageState extends State<ProgresoPage> with AutomaticKeepAliveClie
               color: pdfColor.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(16),
             ),
-            child: const Icon(
-              Icons.picture_as_pdf_rounded,
-              size: 28,
-              color: pdfColor,
-            ),
+            child: const AppIcon(
+icon: HugeIcons.strokeRoundedPdf01,
+size: 28,
+color: pdfColor,
+),
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -2100,7 +2119,7 @@ class _ProgresoPageState extends State<ProgresoPage> with AutomaticKeepAliveClie
                   : Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.share_rounded, size: 14, color: Colors.white),
+                        const AppIcon(icon: HugeIcons.strokeRoundedShare01, size: 14, color: Colors.white),
                         const SizedBox(width: 6),
                         Text(
                           isEs ? "Exportar" : (isPt ? "Exportar" : "Export"),
@@ -2119,15 +2138,15 @@ class _ProgresoPageState extends State<ProgresoPage> with AutomaticKeepAliveClie
     );
   }
 
-  IconData _getSortOrderIcon(TreatmentSortOrder order) {
+  AppIconData _getSortOrderIcon(TreatmentSortOrder order) {
     switch (order) {
       case TreatmentSortOrder.adherenceAsc:
-        return Icons.trending_down_rounded;
+        return HugeIcons.strokeRoundedTrendingDown;
       case TreatmentSortOrder.adherenceDesc:
-        return Icons.trending_up_rounded;
+        return HugeIcons.strokeRoundedTrendingUp;
       case TreatmentSortOrder.alphabeticalAsc:
       case TreatmentSortOrder.alphabeticalDesc:
-        return Icons.sort_by_alpha_rounded;
+        return HugeIcons.strokeRoundedSortingAZ01;
     }
   }
 
@@ -2146,7 +2165,7 @@ class _ProgresoPageState extends State<ProgresoPage> with AutomaticKeepAliveClie
 
   PopupMenuItem<TreatmentSortOrder> _buildSortMenuItem({
     required TreatmentSortOrder order,
-    required IconData icon,
+    required AppIconData icon,
     required String label,
     String? subtitle,
     required bool isSelected,
@@ -2157,11 +2176,11 @@ class _ProgresoPageState extends State<ProgresoPage> with AutomaticKeepAliveClie
       height: subtitle != null ? 50 : 42,
       child: Row(
         children: [
-          Icon(
-            icon,
-            size: 18,
-            color: isSelected ? AppTheme.primaryColor : AppTheme.secondaryTextColor,
-          ),
+          AppIcon(
+icon: icon,
+size: 18,
+color: isSelected ? AppTheme.primaryColor : AppTheme.secondaryTextColor,
+),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
@@ -2191,11 +2210,11 @@ class _ProgresoPageState extends State<ProgresoPage> with AutomaticKeepAliveClie
             ),
           ),
           if (isSelected)
-            Icon(
-              Icons.check_rounded,
-              size: 18,
-              color: AppTheme.primaryColor,
-            ),
+            AppIcon(
+icon: HugeIcons.strokeRoundedTick02,
+size: 18,
+color: AppTheme.primaryColor,
+),
         ],
       ),
     );
@@ -2297,11 +2316,11 @@ class _ProgresoPageState extends State<ProgresoPage> with AutomaticKeepAliveClie
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
-                  Icons.medication_outlined,
-                  size: 32,
-                  color: AppTheme.secondaryTextColor.withValues(alpha: 0.6),
-                ),
+                AppIcon(
+icon: HugeIcons.strokeRoundedPill,
+size: 32,
+color: AppTheme.secondaryTextColor.withValues(alpha: 0.6),
+),
                 const SizedBox(height: 8),
                 Text(
                   isEs
@@ -2392,7 +2411,7 @@ class _ProgresoPageState extends State<ProgresoPage> with AutomaticKeepAliveClie
                 itemBuilder: (BuildContext context) => [
                   _buildSortMenuItem(
                     order: TreatmentSortOrder.adherenceAsc,
-                    icon: Icons.trending_down_rounded,
+                    icon: HugeIcons.strokeRoundedTrendingDown,
                     label: isEs ? "Menor adherencia" : (isPt ? "Menor adesão" : "Lowest adherence"),
                     subtitle: isEs ? "Prioridad clínica" : "Clinical priority",
                     isSelected: _treatmentSortOrder == TreatmentSortOrder.adherenceAsc,
@@ -2400,7 +2419,7 @@ class _ProgresoPageState extends State<ProgresoPage> with AutomaticKeepAliveClie
                   ),
                   _buildSortMenuItem(
                     order: TreatmentSortOrder.adherenceDesc,
-                    icon: Icons.trending_up_rounded,
+                    icon: HugeIcons.strokeRoundedTrendingUp,
                     label: isEs ? "Mayor adherencia" : (isPt ? "Maior adesão" : "Highest adherence"),
                     subtitle: isEs ? "Mejor desempeño" : "Best performance",
                     isSelected: _treatmentSortOrder == TreatmentSortOrder.adherenceDesc,
@@ -2408,14 +2427,14 @@ class _ProgresoPageState extends State<ProgresoPage> with AutomaticKeepAliveClie
                   ),
                   _buildSortMenuItem(
                     order: TreatmentSortOrder.alphabeticalAsc,
-                    icon: Icons.sort_by_alpha_rounded,
+                    icon: HugeIcons.strokeRoundedSortingAZ01,
                     label: isEs ? "Nombre (A - Z)" : "Name (A - Z)",
                     isSelected: _treatmentSortOrder == TreatmentSortOrder.alphabeticalAsc,
                     isDark: isDark,
                   ),
                   _buildSortMenuItem(
                     order: TreatmentSortOrder.alphabeticalDesc,
-                    icon: Icons.sort_by_alpha_rounded,
+                    icon: HugeIcons.strokeRoundedSortingAZ01,
                     label: isEs ? "Nombre (Z - A)" : "Name (Z - A)",
                     isSelected: _treatmentSortOrder == TreatmentSortOrder.alphabeticalDesc,
                     isDark: isDark,
@@ -2441,11 +2460,11 @@ class _ProgresoPageState extends State<ProgresoPage> with AutomaticKeepAliveClie
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(
-                        _getSortOrderIcon(_treatmentSortOrder),
-                        size: 13,
-                        color: AppTheme.primaryColor,
-                      ),
+                      AppIcon(
+icon: _getSortOrderIcon(_treatmentSortOrder),
+size: 13,
+color: AppTheme.primaryColor,
+),
                       const SizedBox(width: 5),
                       Text(
                         _getSortOrderShortLabel(_treatmentSortOrder, isEs, isPt),
@@ -2457,11 +2476,11 @@ class _ProgresoPageState extends State<ProgresoPage> with AutomaticKeepAliveClie
                         ),
                       ),
                       const SizedBox(width: 3),
-                      Icon(
-                        Icons.keyboard_arrow_down_rounded,
-                        size: 15,
-                        color: AppTheme.secondaryTextColor,
-                      ),
+                      AppIcon(
+icon: HugeIcons.strokeRoundedArrowDown01,
+size: 15,
+color: AppTheme.secondaryTextColor,
+),
                     ],
                   ),
                 ),
@@ -2526,11 +2545,11 @@ class _ProgresoPageState extends State<ProgresoPage> with AutomaticKeepAliveClie
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(
-                        Icons.layers_outlined,
-                        size: 16,
-                        color: AppTheme.primaryColor,
-                      ),
+                      AppIcon(
+icon: HugeIcons.strokeRoundedLayers01,
+size: 16,
+color: AppTheme.primaryColor,
+),
                       const SizedBox(width: 8),
                       Text(
                         isEs
@@ -2565,7 +2584,7 @@ class _ProgresoPageState extends State<ProgresoPage> with AutomaticKeepAliveClie
     required VoidCallback onTap,
   }) {
     Color statusColor;
-    IconData? statusIcon;
+    AppIconData? statusIcon;
 
     if (isFuture) {
       statusColor = AppTheme.secondaryTextColor.withValues(alpha: 0.25);
@@ -2580,16 +2599,16 @@ class _ProgresoPageState extends State<ProgresoPage> with AutomaticKeepAliveClie
 
       if (hasSkipped) {
         statusColor = AppTheme.errorColor;
-        statusIcon = Icons.close_rounded;
+        statusIcon = HugeIcons.strokeRoundedCancel01;
       } else if (allTaken) {
         statusColor = AppTheme.successColor;
-        statusIcon = Icons.check_rounded;
+        statusIcon = HugeIcons.strokeRoundedTick02;
       } else if (hasSnoozed) {
         statusColor = Colors.orange;
-        statusIcon = Icons.schedule_rounded;
+        statusIcon = HugeIcons.strokeRoundedClock01;
       } else {
         statusColor = Colors.amber;
-        statusIcon = Icons.notifications_none_rounded;
+        statusIcon = HugeIcons.strokeRoundedNotification01;
       }
     }
 
@@ -2652,7 +2671,7 @@ class _ProgresoPageState extends State<ProgresoPage> with AutomaticKeepAliveClie
                   border: statusIcon == null ? Border.all(color: statusColor, width: 1.5) : null,
                 ),
                 child: statusIcon != null
-                    ? Icon(statusIcon, size: 12, color: Colors.white)
+                    ? AppIcon(icon: statusIcon, size: 12, color: Colors.white)
                     : Center(
                         child: Container(
                           width: 4,
@@ -2731,7 +2750,7 @@ class _ProgresoPageState extends State<ProgresoPage> with AutomaticKeepAliveClie
     required bool isSelected,
     required Color color,
     required VoidCallback onTap,
-    IconData? icon,
+    AppIconData? icon,
   }) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final activeBg = isDark
@@ -2766,7 +2785,7 @@ class _ProgresoPageState extends State<ProgresoPage> with AutomaticKeepAliveClie
           mainAxisSize: MainAxisSize.min,
           children: [
             if (icon != null) ...[
-              Icon(icon, size: 14, color: isSelected ? color : AppTheme.secondaryTextColor),
+              AppIcon(icon: icon, size: 14, color: isSelected ? color : AppTheme.secondaryTextColor),
               const SizedBox(width: 6),
             ] else ...[
               Container(
@@ -2932,11 +2951,11 @@ class _ProgresoPageState extends State<ProgresoPage> with AutomaticKeepAliveClie
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(
-                          _isSortAscending ? Icons.arrow_upward_rounded : Icons.arrow_downward_rounded,
-                          size: 14,
-                          color: AppTheme.primaryColor,
-                        ),
+                        AppIcon(
+icon: _isSortAscending ? HugeIcons.strokeRoundedArrowUp02 : HugeIcons.strokeRoundedArrowDown02,
+size: 14,
+color: AppTheme.primaryColor,
+),
                         const SizedBox(width: 4),
                         Text(
                           _isSortAscending ? (l10n?.oldestFirst ?? "Más antiguos") : (l10n?.mostRecent ?? "Más recientes"),
@@ -3010,7 +3029,7 @@ class _ProgresoPageState extends State<ProgresoPage> with AutomaticKeepAliveClie
                       count: takenCount,
                       isSelected: _selectedStatusFilter == DoseStatus.tomada,
                       color: AppTheme.successColor,
-                      icon: Icons.check_circle_outline_rounded,
+                      icon: HugeIcons.strokeRoundedCheckmarkCircle01,
                       onTap: () => setState(() => _selectedStatusFilter = _selectedStatusFilter == DoseStatus.tomada ? null : DoseStatus.tomada),
                     ),
                     if (missedCount > 0) ...[
@@ -3020,7 +3039,7 @@ class _ProgresoPageState extends State<ProgresoPage> with AutomaticKeepAliveClie
                         count: missedCount,
                         isSelected: _selectedStatusFilter == DoseStatus.omitida,
                         color: AppTheme.errorColor,
-                        icon: Icons.cancel_outlined,
+                        icon: HugeIcons.strokeRoundedCancelCircle,
                         onTap: () => setState(() => _selectedStatusFilter = _selectedStatusFilter == DoseStatus.omitida ? null : DoseStatus.omitida),
                       ),
                     ],
@@ -3031,7 +3050,7 @@ class _ProgresoPageState extends State<ProgresoPage> with AutomaticKeepAliveClie
                         count: snoozedCount,
                         isSelected: _selectedStatusFilter == DoseStatus.aplazada,
                         color: Colors.orange,
-                        icon: Icons.schedule_rounded,
+                        icon: HugeIcons.strokeRoundedClock01,
                         onTap: () => setState(() => _selectedStatusFilter = _selectedStatusFilter == DoseStatus.aplazada ? null : DoseStatus.aplazada),
                       ),
                     ],
@@ -3042,7 +3061,7 @@ class _ProgresoPageState extends State<ProgresoPage> with AutomaticKeepAliveClie
                         count: notifiedCount,
                         isSelected: _selectedStatusFilter == DoseStatus.notificada,
                         color: Colors.amber,
-                        icon: Icons.notifications_active_outlined,
+                        icon: HugeIcons.strokeRoundedNotification01,
                         onTap: () => setState(() => _selectedStatusFilter = _selectedStatusFilter == DoseStatus.notificada ? null : DoseStatus.notificada),
                       ),
                     ],
@@ -3096,7 +3115,7 @@ class _ProgresoPageState extends State<ProgresoPage> with AutomaticKeepAliveClie
                   width: 18,
                   height: 18,
                   decoration: BoxDecoration(shape: BoxShape.circle, color: nodeColor),
-                  child: const Icon(Icons.check, color: Colors.white, size: 12),
+                  child: const AppIcon(icon: HugeIcons.strokeRoundedTick02, color: Colors.white, size: 12),
                 );
                 displayStatus = l10n?.doseStatusTaken ?? 'Tomada';
               } else if (dose.status == DoseStatus.omitida) {
@@ -3105,7 +3124,7 @@ class _ProgresoPageState extends State<ProgresoPage> with AutomaticKeepAliveClie
                   width: 18,
                   height: 18,
                   decoration: BoxDecoration(shape: BoxShape.circle, color: nodeColor),
-                  child: const Icon(Icons.close, color: Colors.white, size: 12),
+                  child: const AppIcon(icon: HugeIcons.strokeRoundedCancel01, color: Colors.white, size: 12),
                 );
                 displayStatus = l10n?.doseStatusSkipped ?? 'Omitida';
               } else if (dose.status == DoseStatus.aplazada) {
@@ -3114,7 +3133,7 @@ class _ProgresoPageState extends State<ProgresoPage> with AutomaticKeepAliveClie
                   width: 18,
                   height: 18,
                   decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.orange),
-                  child: const Icon(Icons.watch_later_outlined, color: Colors.white, size: 12),
+                  child: const AppIcon(icon: HugeIcons.strokeRoundedClock02, color: Colors.white, size: 12),
                 );
                 displayStatus = l10n?.doseStatusSnoozed ?? 'Aplazada';
               } else if (dose.status == DoseStatus.notificada || (dose.status == DoseStatus.pendiente && isPast)) {
@@ -3123,7 +3142,7 @@ class _ProgresoPageState extends State<ProgresoPage> with AutomaticKeepAliveClie
                   width: 18,
                   height: 18,
                   decoration: BoxDecoration(shape: BoxShape.circle, color: nodeColor),
-                  child: const Icon(Icons.notifications, color: Colors.white, size: 12),
+                  child: const AppIcon(icon: HugeIcons.strokeRoundedNotification01, color: Colors.white, size: 12),
                 );
                 displayStatus = l10n?.doseStatusNotified ?? 'Notificada';
               }
@@ -3202,7 +3221,7 @@ class _ProgresoPageState extends State<ProgresoPage> with AutomaticKeepAliveClie
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    Icon(Icons.person, size: 12, color: Color(int.parse(dose.profile!.colorHex.replaceFirst('#', 'FF'), radix: 16))),
+                                    AppIcon(icon: HugeIcons.strokeRoundedUser, size: 12, color: Color(int.parse(dose.profile!.colorHex.replaceFirst('#', 'FF'), radix: 16))),
                                     const SizedBox(width: 4),
                                     Text(
                                       dose.profile!.name,
@@ -3260,11 +3279,11 @@ class _ProgresoPageState extends State<ProgresoPage> with AutomaticKeepAliveClie
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(
-                          Icons.history_rounded,
-                          size: 15,
-                          color: AppTheme.primaryColor,
-                        ),
+                        AppIcon(
+icon: HugeIcons.strokeRoundedHistory,
+size: 15,
+color: AppTheme.primaryColor,
+),
                         const SizedBox(width: 7),
                         Text(
                           isEs
@@ -3280,11 +3299,11 @@ class _ProgresoPageState extends State<ProgresoPage> with AutomaticKeepAliveClie
                           ),
                         ),
                         const SizedBox(width: 5),
-                        Icon(
-                          Icons.arrow_forward_ios_rounded,
-                          size: 11,
-                          color: AppTheme.primaryColor.withValues(alpha: 0.75),
-                        ),
+                        AppIcon(
+icon: HugeIcons.strokeRoundedArrowRight01,
+size: 11,
+color: AppTheme.primaryColor.withValues(alpha: 0.75),
+),
                       ],
                     ),
                   ),
@@ -3299,11 +3318,13 @@ class _ProgresoPageState extends State<ProgresoPage> with AutomaticKeepAliveClie
     if (widget.progressTimelineKey != null) {
       return Showcase.withWidget(
         key: widget.progressTimelineKey!,
-        height: 220,
+        height: 185,
         width: 320,
+        tooltipPosition: TooltipPosition.top,
         disableDefaultTargetGestures: true,
         container: TutorialTooltip(
-          icon: Icons.filter_list_rounded,
+          icon: HugeIcons.strokeRoundedFilterHorizontal,
+          category: 'PROGRESO',
           title: l10n?.tutorialStep10Title ?? 'Filtros y Resumen Desplegable',
           description: l10n?.tutorialStep10Desc ?? 'Filtra tu progreso por Semana, Mes o Año. Usa "Ver más" para desplegar la lista y cambia el orden entre "Más recientes" y "Más antiguos".',
           stepNumber: 10,
@@ -3413,52 +3434,86 @@ class _ProgresoPageState extends State<ProgresoPage> with AutomaticKeepAliveClie
                       );
                     }
 
-                    int totalDosisProgramadas = 0;
-                    int totalDosisOmitidas = 0;
-                    int totalDosisTomadas = 0;
-                    int totalDosisAplazadas = 0;
-                    int totalDosisNotificadas = 0;
                     final items = snapshot.data!;
-                    final tratamientos = items.map((i) => i['tratamiento'] as Tratamiento).toList();
-                    
-                    final Map<CaregiverProfile, Map<String, int>> statsPorPaciente = {};
+                    final rangeStart = dateRange['start'];
+                    final rangeEnd = dateRange['end'];
+                    final bool canReuseStats = _cachedStats != null &&
+                        identical(_cachedStatsItems, items) &&
+                        _cachedRangeStart == rangeStart &&
+                        _cachedRangeEnd == rangeEnd;
 
-                    for (var item in items) {
-                      final Tratamiento tratamiento = item['tratamiento'];
-                      final CaregiverProfile? profile = item['profile'];
-                      final stats = _calcularEstadisticas(tratamiento, dateRange);
-                      
-                      totalDosisProgramadas += stats['programadasPasadas']!;
-                      totalDosisOmitidas += stats['omitidas']!;
-                      totalDosisTomadas += stats['tomadas']!;
-                      totalDosisAplazadas += stats['aplazadas'] ?? 0;
-                      totalDosisNotificadas += stats['notificadas'] ?? 0;
-                      
-                      if (profile != null) {
-                        statsPorPaciente.putIfAbsent(profile, () => {'programadas': 0, 'tomadas': 0, 'omitidas': 0, 'aplazadas': 0, 'notificadas': 0});
-                        statsPorPaciente[profile]!['programadas'] = statsPorPaciente[profile]!['programadas']! + stats['programadasPasadas']!;
-                        statsPorPaciente[profile]!['tomadas'] = statsPorPaciente[profile]!['tomadas']! + stats['tomadas']!;
-                        statsPorPaciente[profile]!['omitidas'] = statsPorPaciente[profile]!['omitidas']! + stats['omitidas']!;
-                        statsPorPaciente[profile]!['aplazadas'] = (statsPorPaciente[profile]!['aplazadas'] ?? 0) + (stats['aplazadas'] ?? 0);
-                        statsPorPaciente[profile]!['notificadas'] = (statsPorPaciente[profile]!['notificadas'] ?? 0) + (stats['notificadas'] ?? 0);
+                    if (!canReuseStats) {
+                      int prog = 0;
+                      int omit = 0;
+                      int tom = 0;
+                      int aplaz = 0;
+                      int notif = 0;
+                      final trList = items.map((i) => i['tratamiento'] as Tratamiento).toList();
+                      final Map<CaregiverProfile, Map<String, int>> porPaciente = {};
+
+                      for (var item in items) {
+                        final Tratamiento tratamiento = item['tratamiento'];
+                        final CaregiverProfile? profile = item['profile'];
+                        final stats = _calcularEstadisticas(tratamiento, dateRange);
+
+                        prog += stats['programadasPasadas']!;
+                        omit += stats['omitidas']!;
+                        tom += stats['tomadas']!;
+                        aplaz += stats['aplazadas'] ?? 0;
+                        notif += stats['notificadas'] ?? 0;
+
+                        if (profile != null) {
+                          porPaciente.putIfAbsent(
+                            profile,
+                            () => {'programadas': 0, 'tomadas': 0, 'omitidas': 0, 'aplazadas': 0, 'notificadas': 0},
+                          );
+                          porPaciente[profile]!['programadas'] = porPaciente[profile]!['programadas']! + stats['programadasPasadas']!;
+                          porPaciente[profile]!['tomadas'] = porPaciente[profile]!['tomadas']! + stats['tomadas']!;
+                          porPaciente[profile]!['omitidas'] = porPaciente[profile]!['omitidas']! + stats['omitidas']!;
+                          porPaciente[profile]!['aplazadas'] = (porPaciente[profile]!['aplazadas'] ?? 0) + (stats['aplazadas'] ?? 0);
+                          porPaciente[profile]!['notificadas'] = (porPaciente[profile]!['notificadas'] ?? 0) + (stats['notificadas'] ?? 0);
+                        }
                       }
+
+                      final double? adh = prog > 0 ? (tom / prog) * 100 : null;
+                      final r = _calcularRacha(trList);
+                      final dosisPeriodo = _obtenerDosisDelPeriodo(items, dateRange);
+
+                      _cachedStatsItems = items;
+                      _cachedRangeStart = rangeStart;
+                      _cachedRangeEnd = rangeEnd;
+                      _cachedStats = (
+                        totalDosisProgramadas: prog,
+                        totalDosisOmitidas: omit,
+                        totalDosisTomadas: tom,
+                        totalDosisAplazadas: aplaz,
+                        totalDosisNotificadas: notif,
+                        tratamientos: trList,
+                        statsPorPaciente: porPaciente,
+                        adherencia: adh,
+                        racha: r,
+                        dosisDelPeriodo: dosisPeriodo,
+                      );
                     }
 
-                    final double? adherencia = totalDosisProgramadas > 0
-                        ? (totalDosisTomadas / totalDosisProgramadas) * 100
-                        : null;
-
-                    final racha = _calcularRacha(tratamientos);
-                    final dosisDelPeriodo = _obtenerDosisDelPeriodo(items, dateRange);
+                    final computed = _cachedStats!;
+                    final totalDosisProgramadas = computed.totalDosisProgramadas;
+                    final totalDosisOmitidas = computed.totalDosisOmitidas;
+                    final totalDosisTomadas = computed.totalDosisTomadas;
+                    final totalDosisAplazadas = computed.totalDosisAplazadas;
+                    final totalDosisNotificadas = computed.totalDosisNotificadas;
+                    final tratamientos = computed.tratamientos;
+                    final statsPorPaciente = computed.statsPorPaciente;
+                    final adherencia = computed.adherencia;
+                    final racha = computed.racha;
+                    final dosisDelPeriodo = computed.dosisDelPeriodo;
 
                     return NotificationListener<ScrollNotification>(
                       onNotification: (notification) {
                         if (notification.metrics.axis == Axis.vertical) {
                           final show = notification.metrics.pixels > 350;
-                          if (show != _showScrollToTop) {
-                            setState(() {
-                              _showScrollToTop = show;
-                            });
+                          if (show != _showScrollToTopNotifier.value) {
+                            _showScrollToTopNotifier.value = show;
                           }
                         }
                         return false;
@@ -3735,17 +3790,25 @@ class _ProgresoPageState extends State<ProgresoPage> with AutomaticKeepAliveClie
           Positioned(
             bottom: isModern ? 124.0 : 24.0,
             right: 16.0,
-            child: AnimatedScale(
-              scale: _showScrollToTop ? 1.0 : 0.88,
-              duration: const Duration(milliseconds: 220),
-              curve: Curves.easeOutCubic,
-              child: AnimatedOpacity(
-                opacity: _showScrollToTop ? 1.0 : 0.0,
-                duration: const Duration(milliseconds: 180),
-                curve: Curves.easeOut,
-                child: IgnorePointer(
-                  ignoring: !_showScrollToTop,
-                  child: _PressableScale(
+            child: ValueListenableBuilder<bool>(
+              valueListenable: _showScrollToTopNotifier,
+              builder: (context, showScrollToTop, child) {
+                return AnimatedScale(
+                  scale: showScrollToTop ? 1.0 : 0.88,
+                  duration: const Duration(milliseconds: 220),
+                  curve: Curves.easeOutCubic,
+                  child: AnimatedOpacity(
+                    opacity: showScrollToTop ? 1.0 : 0.0,
+                    duration: const Duration(milliseconds: 180),
+                    curve: Curves.easeOut,
+                    child: IgnorePointer(
+                      ignoring: !showScrollToTop,
+                      child: child,
+                    ),
+                  ),
+                );
+              },
+              child: _PressableScale(
                     scaleFactor: 0.92,
                     onTap: () {
                       HapticFeedback.lightImpact();
@@ -3765,13 +3828,11 @@ class _ProgresoPageState extends State<ProgresoPage> with AutomaticKeepAliveClie
                       child: const SizedBox(
                         width: 48,
                         height: 48,
-                        child: Icon(Icons.keyboard_arrow_up_rounded, color: Colors.white, size: 28),
+                        child: AppIcon(icon: HugeIcons.strokeRoundedArrowUp01, color: Colors.white, size: 28),
                       ),
                     ),
                   ),
                 ),
-              ),
-            ),
           ),
         ],
       ),

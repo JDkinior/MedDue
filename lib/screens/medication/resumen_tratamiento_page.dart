@@ -6,6 +6,7 @@ import 'package:meditime/models/tratamiento.dart';
 import 'package:meditime/theme/app_theme.dart';
 import 'package:meditime/widgets/modern_app_bar.dart';
 import 'package:meditime/widgets/modern_content_fade.dart';
+import 'package:meditime/core/app_icons.dart';
 
 class ResumenTratamientoPage extends StatelessWidget {
   final Tratamiento tratamiento;
@@ -128,7 +129,7 @@ class ResumenTratamientoPage extends StatelessWidget {
               style: TextStyle(color: Colors.blue.shade800),
             ),
             backgroundColor: Colors.white.withValues(alpha: 0.9),
-            avatar: Icon(Icons.medication, color: Colors.blue.shade800),
+            avatar: AppIcon(icon: HugeIcons.strokeRoundedMedicine02, color: Colors.blue.shade800),
             side: BorderSide.none,
           ),
           const SizedBox(height: 20),
@@ -178,19 +179,19 @@ class ResumenTratamientoPage extends StatelessWidget {
         _buildStatCard(
           'Programadas',
           total.toString(),
-          Icons.inventory,
+          HugeIcons.strokeRoundedPackage,
           Colors.blue,
         ),
         _buildStatCard(
           'Tomadas',
           tomadas.toString(),
-          Icons.check_circle,
+          HugeIcons.strokeRoundedCheckmarkCircle02,
           Colors.green,
         ),
         _buildStatCard(
           'Omitidas',
           omitidas.toString(),
-          Icons.cancel,
+          HugeIcons.strokeRoundedCancelCircle,
           AppTheme.errorColor,
         ),
       ],
@@ -200,7 +201,7 @@ class ResumenTratamientoPage extends StatelessWidget {
   Widget _buildStatCard(
     String label,
     String value,
-    IconData icon,
+    AppIconData icon,
     Color color,
   ) {
     return Container(
@@ -212,7 +213,7 @@ class ResumenTratamientoPage extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(icon, color: color, size: 28),
+          AppIcon(icon: icon, color: color, size: 28),
           const SizedBox(height: 8),
           Text(
             value,
@@ -247,7 +248,7 @@ class ResumenTratamientoPage extends StatelessWidget {
       decoration: BoxDecoration(
         color: Theme.of(context).scaffoldBackgroundColor,
         borderRadius: BorderRadius.circular(15),
-        boxShadow: kCustomBoxShadow,
+        boxShadow: AppTheme.cardShadow,
       ),
       child: Row(
         children: [
@@ -297,7 +298,7 @@ class ResumenTratamientoPage extends StatelessWidget {
             child: const Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(Icons.star_border_purple500_outlined, color: Colors.green),
+                AppIcon(icon: HugeIcons.strokeRoundedStar, color: Colors.green),
                 SizedBox(width: 12),
                 Text(
                   '¡Tratamiento perfecto!',
@@ -318,13 +319,13 @@ class ResumenTratamientoPage extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: Theme.of(context).scaffoldBackgroundColor,
                   borderRadius: BorderRadius.circular(10),
-                  boxShadow: kCustomBoxShadow,
+                  boxShadow: AppTheme.cardShadow,
                 ),
                 child: ListTile(
-                  leading: const Icon(
-                    Icons.warning_amber_rounded,
-                    color: Colors.orange,
-                  ),
+                  leading: const AppIcon(
+icon: HugeIcons.strokeRoundedAlert02,
+color: Colors.orange,
+),
                   title: Text(formatter.format(dt)),
                   trailing: Text(
                     AppUtils.formatDoseTime(dt),

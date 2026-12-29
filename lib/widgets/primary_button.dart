@@ -20,6 +20,7 @@ class PrimaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = AppTheme.of(context);
     return SizedBox(
       width: double.infinity,
       height: 60,
@@ -37,7 +38,7 @@ class PrimaryButton extends StatelessWidget {
         child: Ink(
           decoration: BoxDecoration(
             gradient: (onPressed != null && !isLoading && color == null)
-                ? (gradient ?? AppTheme.buttonGradient)
+                ? (gradient ?? palette.buttonGradient)
                 : null, // Sin gradiente si está deshabilitado o si se especificó color sólido
             borderRadius: BorderRadius.circular(22),
             color: (onPressed == null || isLoading)

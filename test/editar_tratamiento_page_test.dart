@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:meditime/core/app_icons.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:meditime/models/tratamiento.dart';
@@ -135,7 +136,9 @@ void main() {
       expect(find.text('1 Comprimidos'), findsWidgets);
 
       // Tocar botón + del stepper
-      final addIcon = find.byIcon(Icons.add);
+      final addIcon = find.byWidgetPredicate(
+        (w) => w is HugeIcon && w.icon == HugeIcons.strokeRoundedAdd01,
+      );
       expect(addIcon, findsOneWidget);
       await tester.tap(addIcon);
       await tester.pumpAndSettle();
@@ -144,7 +147,9 @@ void main() {
       expect(find.text('2 Comprimidos'), findsWidgets);
 
       // Tocar botón - del stepper
-      final removeIcon = find.byIcon(Icons.remove);
+      final removeIcon = find.byWidgetPredicate(
+        (w) => w is HugeIcon && w.icon == HugeIcons.strokeRoundedMinusSign,
+      );
       expect(removeIcon, findsOneWidget);
       await tester.tap(removeIcon);
       await tester.pumpAndSettle();

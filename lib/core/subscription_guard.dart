@@ -1,6 +1,7 @@
 // lib/core/subscription_guard.dart
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:meditime/models/subscription_plan.dart';
 import 'package:meditime/models/tratamiento.dart';
 import 'package:meditime/notifiers/subscription_notifier.dart';
 import 'package:meditime/notifiers/caregiver_notifier.dart';
@@ -58,20 +59,27 @@ class SubscriptionGuard {
   /// If limit is reached, opens SubscriptionPage and returns false.
   static Future<bool> canAddProfile(BuildContext context, {bool isAnimal = false}) async {
     final subNotifier = context.read<SubscriptionNotifier>();
-    if (subNotifier.isPremium) return true;
+    final hasModeAccess =
+        isAnimal ? subNotifier.canUseAnimalMode : subNotifier.canUseCaregiverMode;
+    if (hasModeAccess) return true;
 
     final caregiverNotifier = context.read<CaregiverNotifier>();
     final currentCount = caregiverNotifier.managedProfiles.length;
 
-    if (!subNotifier.canAddCaregiverProfile(currentCount)) {
+    if (subNotifier.isPremium || !subNotifier.canAddCaregiverProfile(currentCount)) {
       if (context.mounted) {
         await Navigator.push(
           context,
           MaterialPageRoute(
             builder: (context) => SubscriptionPage(
               sourceFeature: isAnimal
-                  ? 'perfiles ilimitados de mascotas'
-                  : 'perfiles ilimitados de pacientes',
+                  ? 'perfiles de mascotas (Pro Personal, Familiar o Veterinarias)'
+                  : 'perfiles de pacientes (Pro Familiar, Clínicas u Hospitales)',
+              initialSegment: PlanSegment.personalFamily,
+              initialPlanId: isAnimal
+                  ? SubscriptionPlans.proPersonal.id
+                  : SubscriptionPlans.proFamily.id,
+              openCatalogDirectly: true,
             ),
           ),
         );
@@ -120,17 +128,41 @@ class SubscriptionGuard {
   }
 
   /// Checks if the user can activate Caregiver Mode.
-  /// If not premium, opens SubscriptionPage and returns false.
+  /// If current plan does not include it, opens SubscriptionPage targeting Familiar/Enterprise.
   static Future<bool> canActivateCaregiverMode(BuildContext context) async {
     final subNotifier = context.read<SubscriptionNotifier>();
-    if (subNotifier.isPremium) return true;
+    if (subNotifier.canUseCaregiverMode) return true;
 
     if (context.mounted) {
       await Navigator.push(
         context,
         MaterialPageRoute(
-          builder: (context) => const SubscriptionPage(
-            sourceFeature: 'el Modo Cuidador (gestión de familiares y pacientes)',
+          builder: (context) => SubscriptionPage(
+            sourceFeature: 'el Modo Cuidador (planes Familiar, Clínicas u Hospitales)',
+            initialSegment: PlanSegment.personalFamily,
+            initialPlanId: SubscriptionPlans.proFamily.id,
+            openCatalogDirectly: true,
+          ),
+        ),
+      );
+    }
+    return false;
+  }
+
+  /// Checks if the user can use Clinical / Hospital caregiver sub-mode.
+  static Future<bool> canSelectCaregiverClinical(BuildContext context) async {
+    final subNotifier = context.read<SubscriptionNotifier>();
+    if (subNotifier.canUseCaregiverClinical) return true;
+
+    if (context.mounted) {
+      await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => SubscriptionPage(
+            sourceFeature: 'el Modo Cuidador Clínico / Hospitalario',
+            initialSegment: PlanSegment.enterprise,
+            initialPlanId: SubscriptionPlans.clinicPro.id,
+            openCatalogDirectly: true,
           ),
         ),
       );
@@ -139,17 +171,41 @@ class SubscriptionGuard {
   }
 
   /// Checks if the user can activate Animal Mode.
-  /// If not premium, opens SubscriptionPage and returns false.
+  /// If current plan does not include it, opens SubscriptionPage targeting Personal/Vet.
   static Future<bool> canActivateAnimalMode(BuildContext context) async {
     final subNotifier = context.read<SubscriptionNotifier>();
-    if (subNotifier.isPremium) return true;
+    if (subNotifier.canUseAnimalMode) return true;
 
     if (context.mounted) {
       await Navigator.push(
         context,
         MaterialPageRoute(
-          builder: (context) => const SubscriptionPage(
-            sourceFeature: 'el Modo Animales (atención veterinaria y mascotas)',
+          builder: (context) => SubscriptionPage(
+            sourceFeature: 'el Modo Animales (Pro Personal, Familiar o Veterinarias)',
+            initialSegment: PlanSegment.personalFamily,
+            initialPlanId: SubscriptionPlans.proPersonal.id,
+            openCatalogDirectly: true,
+          ),
+        ),
+      );
+    }
+    return false;
+  }
+
+  /// Checks if the user can use Veterinary Clinic multi-animal sub-mode.
+  static Future<bool> canSelectAnimalClinic(BuildContext context) async {
+    final subNotifier = context.read<SubscriptionNotifier>();
+    if (subNotifier.canUseAnimalClinic) return true;
+
+    if (context.mounted) {
+      await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => SubscriptionPage(
+            sourceFeature: 'el Modo Clínica Veterinaria',
+            initialSegment: PlanSegment.enterprise,
+            initialPlanId: SubscriptionPlans.vetClinic.id,
+            openCatalogDirectly: true,
           ),
         ),
       );

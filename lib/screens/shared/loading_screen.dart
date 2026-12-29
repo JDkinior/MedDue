@@ -6,20 +6,21 @@ class LoadingScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = AppTheme.of(context);
     return Scaffold(
-      backgroundColor: AppTheme.backgroundColor,
+      backgroundColor: palette.backgroundColor,
       body: Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             CircularProgressIndicator(
-              valueColor: AlwaysStoppedAnimation<Color>(AppTheme.primaryColor),
+              valueColor: AlwaysStoppedAnimation<Color>(palette.primaryColor),
             ),
             const SizedBox(height: 20),
             Text(
               'Cargando datos del usuario...',
               style: TextStyle(
-                color: AppTheme.primaryTextColor,
+                color: palette.primaryTextColor,
                 fontSize: 16,
                 fontWeight: FontWeight.w500,
               ),

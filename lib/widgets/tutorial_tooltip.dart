@@ -1,17 +1,21 @@
 import 'package:flutter/material.dart';
-import 'package:meditime/l10n/generated/app_localizations.dart';
+import 'package:meditime/core/app_icons.dart';
+import 'package:meditime/theme/app_theme.dart';
 
-/// Builds a premium custom tooltip card for the Showcase tutorial.
+/// Tooltip moderno y adaptable para el recorrido interactivo (Spotlight) de MedDue.
 ///
-/// Each tooltip features a gradient background, contextual icon,
-/// step counter badge, divider, description, and a subtle
-/// "Toca para continuar" hint at the bottom.
+/// Sigue la filosofía de diseño Apple / Emil Kowalski:
+/// - Superficie limpia que respeta modo claro y oscuro.
+/// - Indicador de progreso con puntos compactos (sin saturar).
+/// - Color de acento contextual según el modo activo (Personal, Cuidador o Veterinaria).
 class TutorialTooltip extends StatelessWidget {
-  final IconData icon;
+  final AppIconData icon;
   final String title;
   final String description;
   final int stepNumber;
   final int totalSteps;
+  final String? category;
+  final Color? accentColor;
 
   const TutorialTooltip({
     super.key,
@@ -20,131 +24,183 @@ class TutorialTooltip extends StatelessWidget {
     required this.description,
     required this.stepNumber,
     this.totalSteps = 8,
+    this.category,
+    this.accentColor,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final effectiveAccent = accentColor ?? AppTheme.primaryColor;
+    final surfaceColor = isDark ? const Color(0xFF151C2C) : Colors.white;
+    final borderColor = (isDark ? Colors.white : Colors.black)
+        .withValues(alpha: isDark ? 0.12 : 0.07);
+    final titleColor = isDark ? Colors.white : const Color(0xFF0F172A);
+    final bodyColor =
+        isDark ? const Color(0xFFCBD5E1) : const Color(0xFF475569);
+    final isLastStep = stepNumber >= totalSteps;
+
+    // Evitar desbordamientos si totalSteps es grande en pantallas de 320px
+    final double dotGap = totalSteps > 9 ? 3 : 4;
+    final double inactiveDotWidth = totalSteps > 9 ? 4 : 5;
+    final double activeDotWidth = totalSteps > 9 ? 13 : 16;
+
+    return ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 320),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Color(0xFF1A56DB),
-            Color(0xFF004AC6),
+      child: Container(
+        decoration: BoxDecoration(
+          color: surfaceColor,
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: borderColor, width: 1),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: isDark ? 0.42 : 0.14),
+              blurRadius: 28,
+              offset: const Offset(0, 12),
+            ),
+            BoxShadow(
+              color: effectiveAccent.withValues(alpha: isDark ? 0.18 : 0.10),
+              blurRadius: 12,
+              offset: const Offset(0, 3),
+            ),
           ],
         ),
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF004AC6).withValues(alpha: 0.35),
-            blurRadius: 20,
-            offset: const Offset(0, 8),
-          ),
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.15),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(18),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Top row: icon + title + step badge
+            // Cabecera: icono suave + categoría opcional + título
             Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Container(
-                  padding: const EdgeInsets.all(8),
+                  width: 40,
+                  height: 40,
+                  alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.18),
+                    color: effectiveAccent.withValues(
+                      alpha: isDark ? 0.22 : 0.12,
+                    ),
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: Icon(
-                    icon,
-                    color: Colors.white,
+                  child: AppIcon(
+                    icon: icon,
+                    color: effectiveAccent,
                     size: 20,
                   ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: Text(
-                    title,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.2,
-                      height: 1.2,
-                    ),
-                  ),
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.18),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Text(
-                    '$stepNumber/$totalSteps',
-                    style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.9),
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: 0.5,
-                    ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (category != null && category!.trim().isNotEmpty) ...[
+                        Text(
+                          category!.toUpperCase(),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 1.0,
+                            color: effectiveAccent,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                      ],
+                      Text(
+                        title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: titleColor,
+                          fontSize: 15.5,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.2,
+                          height: 1.2,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 14),
-            // Divider
-            Container(
-              height: 1,
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    Colors.white.withValues(alpha: 0.0),
-                    Colors.white.withValues(alpha: 0.25),
-                    Colors.white.withValues(alpha: 0.0),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 14),
-            // Description
+            const SizedBox(height: 12),
+
+            // Descripción clara y legible
             Text(
               description,
               style: TextStyle(
-                color: Colors.white.withValues(alpha: 0.9),
-                fontSize: 13.5,
-                height: 1.5,
-                letterSpacing: 0.1,
+                color: bodyColor,
+                fontSize: 13.2,
+                height: 1.45,
+                letterSpacing: 0.05,
               ),
             ),
-            const SizedBox(height: 14),
-            // Tap to continue hint
+            const SizedBox(height: 16),
+
+            // Pie: puntos de progreso compactos + acción Siguiente / ¡Listo!
             Row(
-              mainAxisAlignment: MainAxisAlignment.end,
               children: [
-                Text(
-                  AppLocalizations.of(context)?.tutorialTapToContinue ?? 'Toca para continuar',
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.5),
-                    fontSize: 11,
-                    fontWeight: FontWeight.w500,
-                    fontStyle: FontStyle.italic,
+                Expanded(
+                  child: Wrap(
+                    spacing: dotGap,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: List.generate(totalSteps, (index) {
+                      final isActive = index + 1 == stepNumber;
+                      final isDone = index + 1 < stepNumber;
+                      return AnimatedContainer(
+                        duration: const Duration(milliseconds: 220),
+                        curve: Curves.easeOutCubic,
+                        width: isActive ? activeDotWidth : inactiveDotWidth,
+                        height: 5,
+                        decoration: BoxDecoration(
+                          color: isActive
+                              ? effectiveAccent
+                              : effectiveAccent.withValues(
+                                  alpha: isDone ? 0.45 : 0.18,
+                                ),
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                      );
+                    }),
                   ),
                 ),
-                const SizedBox(width: 4),
-                Icon(
-                  Icons.touch_app_rounded,
-                  color: Colors.white.withValues(alpha: 0.5),
-                  size: 14,
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: effectiveAccent.withValues(
+                      alpha: isDark ? 0.22 : 0.10,
+                    ),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        isLastStep ? '¡Listo!' : 'Siguiente',
+                        style: TextStyle(
+                          color: effectiveAccent,
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(width: 3),
+                      AppIcon(
+                        icon: isLastStep
+                            ? HugeIcons.strokeRoundedTick02
+                            : HugeIcons.strokeRoundedArrowRight01,
+                        color: effectiveAccent,
+                        size: 13,
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),

@@ -5,6 +5,7 @@ import 'package:meditime/theme/app_theme.dart';
 import 'package:meditime/widgets/modern_app_bar.dart';
 import 'package:meditime/widgets/modern_content_fade.dart';
 import 'package:meditime/widgets/settings/settings_widgets.dart';
+import 'package:meditime/core/app_icons.dart';
 
 class AccesibilidadPage extends StatefulWidget {
   const AccesibilidadPage({super.key});
@@ -49,19 +50,20 @@ class _AccesibilidadPageState extends State<AccesibilidadPage> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = AppTheme.of(context);
     final preferenceNotifier = context.watch<PreferenceNotifier>();
     final activeCount = _getActiveCount(preferenceNotifier);
     final allActive = activeCount == 5;
 
     return Scaffold(
-      backgroundColor: AppTheme.backgroundColor,
+      backgroundColor: palette.backgroundColor,
       appBar: ModernAppBar(
         child: AppBar(
           title: const Text('Accesibilidad'),
           centerTitle: true,
           elevation: 0,
           backgroundColor: Colors.transparent,
-          foregroundColor: AppTheme.primaryTextColor,
+          foregroundColor: palette.primaryTextColor,
         ),
       ),
       body: preferenceNotifier.isLoading
@@ -75,21 +77,21 @@ class _AccesibilidadPageState extends State<AccesibilidadPage> {
                     child: OutlinedButton.icon(
                       style: OutlinedButton.styleFrom(
                         foregroundColor:
-                            allActive ? AppTheme.secondaryTextColor : AppTheme.primaryColor,
+                            allActive ? palette.secondaryTextColor : palette.primaryColor,
                         side: BorderSide(
                           color: allActive
-                              ? AppTheme.borderColor
-                              : AppTheme.primaryColor.withValues(alpha: 0.45),
+                              ? palette.borderColor
+                              : palette.primaryColor.withValues(alpha: 0.45),
                         ),
                         padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 14),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
                       ),
-                      icon: Icon(
-                        allActive ? Icons.restart_alt_rounded : Icons.auto_fix_high_rounded,
-                        size: 18,
-                      ),
+                      icon: AppIcon(
+icon: allActive ? HugeIcons.strokeRoundedRotateLeft01 : HugeIcons.strokeRoundedMagicWand01,
+size: 18,
+),
                       label: Text(
                         allActive
                             ? 'Restaurar vista estándar'
@@ -110,7 +112,7 @@ class _AccesibilidadPageState extends State<AccesibilidadPage> {
                         'Aumenta el tamaño global de las letras para facilitar la lectura sin forzar la vista.',
                     value: preferenceNotifier.largeText,
                     onChanged: (val) => preferenceNotifier.setLargeText(val),
-                    icon: Icons.format_size_rounded,
+                    icon: HugeIcons.strokeRoundedTextFont,
                   ),
                   SettingsSwitchTileCard(
                     title: 'Alto Contraste',
@@ -118,7 +120,7 @@ class _AccesibilidadPageState extends State<AccesibilidadPage> {
                         'Refuerza el contraste de colores, textos y bordes para máxima claridad visual.',
                     value: preferenceNotifier.highContrast,
                     onChanged: (val) => preferenceNotifier.setHighContrast(val),
-                    icon: Icons.contrast_rounded,
+                    icon: HugeIcons.strokeRoundedContrast,
                   ),
                   SettingsSwitchTileCard(
                     title: 'Borde en tarjetas',
@@ -126,7 +128,7 @@ class _AccesibilidadPageState extends State<AccesibilidadPage> {
                         'Dibuja un contorno definido alrededor de todas las tarjetas y bloques de información.',
                     value: preferenceNotifier.showCardBorder,
                     onChanged: (val) => preferenceNotifier.setShowCardBorder(val),
-                    icon: Icons.crop_square_rounded,
+                    icon: HugeIcons.strokeRoundedSquare,
                   ),
 
                   const SettingsSectionHeader(
@@ -139,7 +141,7 @@ class _AccesibilidadPageState extends State<AccesibilidadPage> {
                         'Expande la altura de los botones principales (mín. 56 px) para tocarlos con mayor precisión.',
                     value: preferenceNotifier.largeButtons,
                     onChanged: (val) => preferenceNotifier.setLargeButtons(val),
-                    icon: Icons.smart_button_rounded,
+                    icon: HugeIcons.strokeRoundedCursorPointer01,
                   ),
                   SettingsSwitchTileCard(
                     title: 'Interfaz Simplificada',
@@ -147,7 +149,7 @@ class _AccesibilidadPageState extends State<AccesibilidadPage> {
                         'Oculta detalles secundarios y deja únicamente lo esencial: tus medicamentos y tus tomas.',
                     value: preferenceNotifier.simplifiedInterface,
                     onChanged: (val) => preferenceNotifier.setSimplifiedInterface(val),
-                    icon: Icons.clean_hands_rounded,
+                    icon: HugeIcons.strokeRoundedSoapDispenserDroplet,
                   ),
                 ],
               ),

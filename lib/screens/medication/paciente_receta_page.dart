@@ -12,6 +12,7 @@ import 'package:meditime/theme/app_theme.dart';
 import 'package:meditime/widgets/modern_app_bar.dart';
 import 'package:meditime/widgets/modern_content_fade.dart';
 import 'package:provider/provider.dart';
+import 'package:meditime/core/app_icons.dart';
 
 class PacienteRecetaPage extends StatelessWidget {
   final String patientUid;
@@ -25,6 +26,7 @@ class PacienteRecetaPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = AppTheme.of(context);
     final firestoreService = context.watch<FirestoreService>();
 
     return Scaffold(
@@ -148,15 +150,15 @@ class PacienteRecetaPage extends StatelessWidget {
                         ),
                     closedBuilder: (context, openContainer) {
                       return ListTile(
-                        leading: Icon(
-                          Icons.medical_services,
-                          color: AppTheme.primaryColor,
-                        ),
+                        leading: AppIcon(
+icon: HugeIcons.strokeRoundedBriefcaseMedical,
+color: palette.primaryColor,
+),
                         title: Text(tratamiento.nombreMedicamento),
                         subtitle: Text(
                           'Dosis: ${tratamiento.dosisPorToma} ${tratamiento.presentacion}\nPróxima toma: $horaFormateada',
                         ),
-                        trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                        trailing: const AppIcon(icon: HugeIcons.strokeRoundedArrowRight01, size: 16),
                         onTap: openContainer,
                       );
                     },

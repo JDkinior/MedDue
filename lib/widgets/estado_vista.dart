@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:meditime/enums/view_state.dart';
 import 'package:meditime/widgets/primary_button.dart';
 import 'package:meditime/theme/app_theme.dart';
+import 'package:meditime/core/app_icons.dart';
 
 class EstadoVista extends StatelessWidget {
   /// El estado actual de la vista (cargando, éxito, error, vacío).
@@ -32,17 +33,19 @@ class EstadoVista extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = AppTheme.of(context);
     switch (state) {
       case ViewState.loading:
         return Center(
           child: CircularProgressIndicator(
-            color: AppTheme.primaryColor,
+            color: palette.primaryColor,
           ),
         );
       case ViewState.error:
         return _buildMessageUI(
           context,
-          icon: Icons.error_outline,
+          palette: palette,
+          icon: HugeIcons.strokeRoundedAlertCircle,
           iconColor: AppTheme.errorColor,
           message: errorMessage,
           showRetryButton: true,
@@ -50,8 +53,9 @@ class EstadoVista extends StatelessWidget {
       case ViewState.empty:
         return _buildMessageUI(
           context,
-          icon: Icons.inbox_outlined,
-          iconColor: AppTheme.secondaryTextColor.withValues(alpha: 0.6),
+          palette: palette,
+          icon: HugeIcons.strokeRoundedInbox,
+          iconColor: palette.secondaryTextColor.withValues(alpha: 0.6),
           message: emptyMessage,
         );
       case ViewState.success:
@@ -61,7 +65,8 @@ class EstadoVista extends StatelessWidget {
 
   /// Construye la interfaz para los estados de error y vacío.
   Widget _buildMessageUI(BuildContext context, {
-    required IconData icon,
+    required AppThemePalette palette,
+    required AppIconData icon,
     required Color iconColor,
     required String message,
     bool showRetryButton = false,
@@ -72,12 +77,12 @@ class EstadoVista extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, size: 80, color: iconColor),
+            AppIcon(icon: icon, size: 80, color: iconColor),
             const SizedBox(height: 24),
             Text(
               message,
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 18, color: AppTheme.secondaryTextColor),
+              style: TextStyle(fontSize: 18, color: palette.secondaryTextColor),
             ),
             if (showRetryButton && onRetry != null) ...[
               const SizedBox(height: 32),

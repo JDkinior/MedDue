@@ -1,9 +1,188 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:meditime/core/constants.dart';
 
+/// Semantic theme variant driven by the active app mode.
+enum AppThemeVariant {
+  standard,
+  animal,
+  caregiver;
+
+  /// Resolves the active variant with strict mutual exclusivity.
+  static AppThemeVariant resolve({
+    required bool isAnimalMode,
+    required bool isCaregiverMode,
+  }) {
+    if (isAnimalMode) return AppThemeVariant.animal;
+    if (isCaregiverMode) return AppThemeVariant.caregiver;
+    return AppThemeVariant.standard;
+  }
+}
+
+/// Immutable design-token extension registered on [ThemeData].
+///
+/// Widgets should prefer `AppTheme.of(context)` so they rebuild automatically
+/// when the active brightness, contrast, or mode variant changes (even inside
+/// `AutomaticKeepAliveClientMixin` subtrees).
+@immutable
+class AppThemePalette extends ThemeExtension<AppThemePalette> {
+  final bool isDark;
+  final bool highContrast;
+  final AppThemeVariant variant;
+
+  final Color primaryColor;
+  final Color secondaryColor;
+  final Color backgroundColor;
+  final Color primaryTextColor;
+  final Color secondaryTextColor;
+  final Color surfaceColor;
+  final Color cardColor;
+  final Color borderColor;
+
+  final LinearGradient primaryGradient;
+  final LinearGradient headerGradient;
+  final LinearGradient buttonGradient;
+  final List<BoxShadow> cardShadow;
+
+  final Color drawerIconColor;
+  final Color drawerIconBgColor;
+
+  const AppThemePalette({
+    required this.isDark,
+    required this.highContrast,
+    required this.variant,
+    required this.primaryColor,
+    required this.secondaryColor,
+    required this.backgroundColor,
+    required this.primaryTextColor,
+    required this.secondaryTextColor,
+    required this.surfaceColor,
+    required this.cardColor,
+    required this.borderColor,
+    required this.primaryGradient,
+    required this.headerGradient,
+    required this.buttonGradient,
+    required this.cardShadow,
+    required this.drawerIconColor,
+    required this.drawerIconBgColor,
+  });
+
+  bool get isAnimalMode => variant == AppThemeVariant.animal;
+  bool get isCaregiverMode => variant == AppThemeVariant.caregiver;
+
+  @override
+  AppThemePalette copyWith({
+    bool? isDark,
+    bool? highContrast,
+    AppThemeVariant? variant,
+    Color? primaryColor,
+    Color? secondaryColor,
+    Color? backgroundColor,
+    Color? primaryTextColor,
+    Color? secondaryTextColor,
+    Color? surfaceColor,
+    Color? cardColor,
+    Color? borderColor,
+    LinearGradient? primaryGradient,
+    LinearGradient? headerGradient,
+    LinearGradient? buttonGradient,
+    List<BoxShadow>? cardShadow,
+    Color? drawerIconColor,
+    Color? drawerIconBgColor,
+  }) {
+    return AppThemePalette(
+      isDark: isDark ?? this.isDark,
+      highContrast: highContrast ?? this.highContrast,
+      variant: variant ?? this.variant,
+      primaryColor: primaryColor ?? this.primaryColor,
+      secondaryColor: secondaryColor ?? this.secondaryColor,
+      backgroundColor: backgroundColor ?? this.backgroundColor,
+      primaryTextColor: primaryTextColor ?? this.primaryTextColor,
+      secondaryTextColor: secondaryTextColor ?? this.secondaryTextColor,
+      surfaceColor: surfaceColor ?? this.surfaceColor,
+      cardColor: cardColor ?? this.cardColor,
+      borderColor: borderColor ?? this.borderColor,
+      primaryGradient: primaryGradient ?? this.primaryGradient,
+      headerGradient: headerGradient ?? this.headerGradient,
+      buttonGradient: buttonGradient ?? this.buttonGradient,
+      cardShadow: cardShadow ?? this.cardShadow,
+      drawerIconColor: drawerIconColor ?? this.drawerIconColor,
+      drawerIconBgColor: drawerIconBgColor ?? this.drawerIconBgColor,
+    );
+  }
+
+  @override
+  AppThemePalette lerp(ThemeExtension<AppThemePalette>? other, double t) {
+    if (other is! AppThemePalette) return this;
+    return AppThemePalette(
+      isDark: t < 0.5 ? isDark : other.isDark,
+      highContrast: t < 0.5 ? highContrast : other.highContrast,
+      variant: t < 0.5 ? variant : other.variant,
+      primaryColor: Color.lerp(primaryColor, other.primaryColor, t) ?? other.primaryColor,
+      secondaryColor: Color.lerp(secondaryColor, other.secondaryColor, t) ?? other.secondaryColor,
+      backgroundColor: Color.lerp(backgroundColor, other.backgroundColor, t) ?? other.backgroundColor,
+      primaryTextColor: Color.lerp(primaryTextColor, other.primaryTextColor, t) ?? other.primaryTextColor,
+      secondaryTextColor: Color.lerp(secondaryTextColor, other.secondaryTextColor, t) ?? other.secondaryTextColor,
+      surfaceColor: Color.lerp(surfaceColor, other.surfaceColor, t) ?? other.surfaceColor,
+      cardColor: Color.lerp(cardColor, other.cardColor, t) ?? other.cardColor,
+      borderColor: Color.lerp(borderColor, other.borderColor, t) ?? other.borderColor,
+      primaryGradient: LinearGradient.lerp(primaryGradient, other.primaryGradient, t) ?? other.primaryGradient,
+      headerGradient: LinearGradient.lerp(headerGradient, other.headerGradient, t) ?? other.headerGradient,
+      buttonGradient: LinearGradient.lerp(buttonGradient, other.buttonGradient, t) ?? other.buttonGradient,
+      cardShadow: BoxShadow.lerpList(cardShadow, other.cardShadow, t) ?? other.cardShadow,
+      drawerIconColor: Color.lerp(drawerIconColor, other.drawerIconColor, t) ?? other.drawerIconColor,
+      drawerIconBgColor: Color.lerp(drawerIconBgColor, other.drawerIconBgColor, t) ?? other.drawerIconBgColor,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    return other is AppThemePalette &&
+        isDark == other.isDark &&
+        highContrast == other.highContrast &&
+        variant == other.variant &&
+        primaryColor == other.primaryColor &&
+        secondaryColor == other.secondaryColor &&
+        backgroundColor == other.backgroundColor &&
+        primaryTextColor == other.primaryTextColor &&
+        secondaryTextColor == other.secondaryTextColor &&
+        surfaceColor == other.surfaceColor &&
+        cardColor == other.cardColor &&
+        borderColor == other.borderColor &&
+        primaryGradient == other.primaryGradient &&
+        headerGradient == other.headerGradient &&
+        buttonGradient == other.buttonGradient &&
+        listEquals(cardShadow, other.cardShadow) &&
+        drawerIconColor == other.drawerIconColor &&
+        drawerIconBgColor == other.drawerIconBgColor;
+  }
+
+  @override
+  int get hashCode => Object.hash(
+        isDark,
+        highContrast,
+        variant,
+        primaryColor,
+        secondaryColor,
+        backgroundColor,
+        primaryTextColor,
+        secondaryTextColor,
+        surfaceColor,
+        cardColor,
+        borderColor,
+        primaryGradient,
+        headerGradient,
+        buttonGradient,
+        Object.hashAll(cardShadow),
+        drawerIconColor,
+        drawerIconBgColor,
+      );
+}
+
 /// Enhanced application theme with better organization and consistency.
-/// 
+///
 /// This class provides a centralized theme configuration for the entire application,
 /// ensuring consistent styling across all screens and components.
 class AppTheme {
@@ -14,14 +193,159 @@ class AppTheme {
   // Color Palette
   // -------------------
 
+  static AppThemePalette _currentPalette = resolvePalette(isDark: false);
+
+  /// Returns the currently cached global palette.
+  static AppThemePalette get currentPalette => _currentPalette;
+
+  /// Returns the reactive [AppThemePalette] attached to the nearest [Theme],
+  /// falling back to [currentPalette] if none is registered.
+  static AppThemePalette of(BuildContext context) =>
+      Theme.of(context).extension<AppThemePalette>() ?? _currentPalette;
+
+  /// Pure, deterministic palette factory for any brightness/contrast/mode combination.
+  static AppThemePalette resolvePalette({
+    required bool isDark,
+    bool highContrast = false,
+    bool isAnimalMode = false,
+    bool isCaregiverMode = false,
+  }) {
+    final variant = AppThemeVariant.resolve(
+      isAnimalMode: isAnimalMode,
+      isCaregiverMode: isCaregiverMode,
+    );
+
+    final Color resolvedPrimary;
+    final Color resolvedSecondary;
+    final Color primaryGradientEnd;
+    final Color headerGradientEnd;
+    final Color buttonGradientStart;
+
+    switch (variant) {
+      case AppThemeVariant.animal:
+        resolvedPrimary = const Color(0xFF389E6A); // Verde salvia suave / crema menta
+        resolvedSecondary = const Color(0xFF52B788);
+        primaryGradientEnd = const Color(0xFF58BA8B);
+        headerGradientEnd = const Color(0xFF4DB080);
+        buttonGradientStart = const Color(0xFF52B788);
+      case AppThemeVariant.caregiver:
+        resolvedPrimary = const Color(0xFF8B62D4); // Morado lavanda suave / crema lila
+        resolvedSecondary = const Color(0xFFA582E2);
+        primaryGradientEnd = const Color(0xFFA685E2);
+        headerGradientEnd = const Color(0xFF9D7AE0);
+        buttonGradientStart = const Color(0xFFA582E2);
+      case AppThemeVariant.standard:
+        resolvedPrimary = const Color(0xFF004AC6); // Azul institucional
+        resolvedSecondary = const Color(0xFF006C49);
+        primaryGradientEnd = const Color(0xFF2563EB);
+        headerGradientEnd = const Color(0xFF2563EB);
+        buttonGradientStart = const Color.fromARGB(255, 73, 194, 255);
+    }
+
+    final Color resolvedBackground;
+    final Color resolvedPrimaryText;
+    final Color resolvedSecondaryText;
+    final Color resolvedSurface;
+    final Color resolvedCard;
+    final Color resolvedBorder;
+
+    if (highContrast) {
+      resolvedBackground = isDark ? const Color(0xFF000000) : const Color(0xFFFFFFFF);
+      resolvedPrimaryText = isDark ? const Color(0xFFFFFFFF) : const Color(0xFF000000);
+      resolvedSecondaryText = isDark ? const Color(0xFFCCCCCC) : const Color(0xFF333333);
+      resolvedSurface = isDark ? const Color(0xFF16181F) : const Color(0xFFF0F0F0);
+      resolvedCard = isDark ? const Color(0xFF1F232D) : const Color(0xFFFFFFFF);
+      resolvedBorder = isDark ? const Color(0xFF444444) : const Color(0xFFBBBBBB);
+    } else {
+      switch (variant) {
+        case AppThemeVariant.animal:
+          resolvedBackground = isDark ? const Color(0xFF101713) : const Color(0xFFF9FAF5);
+          resolvedPrimaryText = isDark ? const Color(0xFFE8EFEA) : const Color(0xFF1B3124);
+          resolvedSecondaryText = isDark ? const Color(0xFF98ACA0) : const Color(0xFF536E5D);
+          resolvedSurface = isDark ? const Color(0xFF17231B) : const Color(0xFFEFF5ED);
+          resolvedCard = isDark ? const Color(0xFF1F2E24) : Colors.white;
+          resolvedBorder = isDark ? const Color(0xFF2C3E33) : const Color(0xFFDFECE1);
+        case AppThemeVariant.caregiver:
+          resolvedBackground = isDark ? const Color(0xFF14111B) : const Color(0xFFFAF8F5);
+          resolvedPrimaryText = isDark ? const Color(0xFFF3EEF9) : const Color(0xFF281E35);
+          resolvedSecondaryText = isDark ? const Color(0xFFADA2BD) : const Color(0xFF645576);
+          resolvedSurface = isDark ? const Color(0xFF1D1825) : const Color(0xFFF4EEF8);
+          resolvedCard = isDark ? const Color(0xFF262031) : Colors.white;
+          resolvedBorder = isDark ? const Color(0xFF3A314A) : const Color(0xFFEAE2F3);
+        case AppThemeVariant.standard:
+          resolvedBackground = isDark ? const Color(0xFF111318) : const Color(0xFFF8F9FF);
+          resolvedPrimaryText = isDark ? const Color(0xFFE2E2E9) : const Color(0xFF0B1C30);
+          resolvedSecondaryText = isDark ? const Color(0xFF9093A5) : const Color(0xFF434655);
+          resolvedSurface = isDark ? const Color(0xFF191C24) : const Color(0xFFEFF4FF);
+          resolvedCard = isDark ? const Color(0xFF1F232D) : Colors.white;
+          resolvedBorder = isDark ? const Color(0xFF2E3342) : const Color(0xFFEFF3F9);
+      }
+    }
+
+    final Color resolvedDrawerIconColor;
+    final Color resolvedDrawerIconBgColor;
+    switch (variant) {
+      case AppThemeVariant.animal:
+        resolvedDrawerIconColor = isDark ? const Color(0xFF65C895) : resolvedPrimary;
+        resolvedDrawerIconBgColor = isDark ? const Color(0xFF163824) : const Color(0xFFEAF5ED);
+      case AppThemeVariant.caregiver:
+        resolvedDrawerIconColor = isDark ? const Color(0xFFBCA2F3) : resolvedPrimary;
+        resolvedDrawerIconBgColor = isDark ? const Color(0xFF2E2242) : const Color(0xFFF3ECFA);
+      case AppThemeVariant.standard:
+        resolvedDrawerIconColor = isDark ? const Color(0xFF60A5FA) : resolvedPrimary;
+        resolvedDrawerIconBgColor = isDark ? const Color(0xFF1E2D4A) : const Color(0xFFEFF6FF);
+    }
+
+    final resolvedShadow = [
+      BoxShadow(
+        color: isDark ? Colors.black.withValues(alpha: 0.32) : const Color(0x0A000000),
+        blurRadius: isDark ? 10 : 15,
+        spreadRadius: 0,
+        offset: const Offset(0, 4),
+      ),
+    ];
+
+    return AppThemePalette(
+      isDark: isDark,
+      highContrast: highContrast,
+      variant: variant,
+      primaryColor: resolvedPrimary,
+      secondaryColor: resolvedSecondary,
+      backgroundColor: resolvedBackground,
+      primaryTextColor: resolvedPrimaryText,
+      secondaryTextColor: resolvedSecondaryText,
+      surfaceColor: resolvedSurface,
+      cardColor: resolvedCard,
+      borderColor: resolvedBorder,
+      primaryGradient: LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [resolvedPrimary, primaryGradientEnd],
+      ),
+      headerGradient: LinearGradient(
+        begin: Alignment.centerLeft,
+        end: Alignment.centerRight,
+        colors: [resolvedPrimary, headerGradientEnd],
+      ),
+      buttonGradient: LinearGradient(
+        begin: Alignment.centerLeft,
+        end: Alignment.centerRight,
+        colors: [buttonGradientStart, resolvedPrimary],
+      ),
+      cardShadow: resolvedShadow,
+      drawerIconColor: resolvedDrawerIconColor,
+      drawerIconBgColor: resolvedDrawerIconBgColor,
+    );
+  }
+
   /// Primary color for active elements.
-  static Color primaryColor = const Color(0xFF004AC6);
+  static Color primaryColor = _currentPalette.primaryColor;
 
   /// Secondary color for secondary active elements.
-  static Color secondaryColor = const Color(0xFF006C49);
+  static Color secondaryColor = _currentPalette.secondaryColor;
 
   /// Main background color for most screens.
-  static Color backgroundColor = const Color(0xFFF8F9FF);
+  static Color backgroundColor = _currentPalette.backgroundColor;
 
   /// Color for success states (green).
   static const Color successColor = Color(0xFF10B981);
@@ -33,17 +357,18 @@ class AppTheme {
   static const Color infoColor = Color(0xFF2563EB);
 
   /// Text colors
-  static Color primaryTextColor = const Color(0xFF0B1C30);
-  static Color secondaryTextColor = const Color(0xFF434655);
+  static Color primaryTextColor = _currentPalette.primaryTextColor;
+  static Color secondaryTextColor = _currentPalette.secondaryTextColor;
   static const Color whiteTextColor = Colors.white;
 
   /// Surface colors
-  static Color surfaceColor = const Color(0xFFEFF4FF);
-  static Color cardColor = Colors.white;
-  static Color borderColor = const Color(0xFFEFF3F9);
+  static Color surfaceColor = _currentPalette.surfaceColor;
+  static Color cardColor = _currentPalette.cardColor;
+  static Color borderColor = _currentPalette.borderColor;
 
   /// Track current theme mode state
   static bool currentIsDark = false;
+  static bool currentHighContrast = false;
   static bool currentIsAnimalMode = false;
   static bool currentIsCaregiverMode = false;
 
@@ -54,50 +379,28 @@ class AppTheme {
     bool isAnimalMode = false,
     bool isCaregiverMode = false,
   }) {
+    final effectiveCaregiverMode = isCaregiverMode && !isAnimalMode;
+    final palette = resolvePalette(
+      isDark: isDark,
+      highContrast: highContrast,
+      isAnimalMode: isAnimalMode,
+      isCaregiverMode: effectiveCaregiverMode,
+    );
+
+    _currentPalette = palette;
     currentIsDark = isDark;
+    currentHighContrast = highContrast;
     currentIsAnimalMode = isAnimalMode;
-    currentIsCaregiverMode = isCaregiverMode;
+    currentIsCaregiverMode = effectiveCaregiverMode;
 
-    if (isAnimalMode) {
-      primaryColor = const Color(0xFF389E6A); // Verde salvia suave / crema menta
-      secondaryColor = const Color(0xFF52B788);
-    } else if (isCaregiverMode) {
-      primaryColor = const Color(0xFF8B62D4); // Morado lavanda suave / crema lila
-      secondaryColor = const Color(0xFFA582E2);
-    } else {
-      primaryColor = const Color(0xFF004AC6); // Azul institucional
-      secondaryColor = const Color(0xFF006C49);
-    }
-
-    if (highContrast) {
-      backgroundColor = isDark ? const Color(0xFF000000) : const Color(0xFFFFFFFF);
-      primaryTextColor = isDark ? const Color(0xFFFFFFFF) : const Color(0xFF000000);
-      secondaryTextColor = isDark ? const Color(0xFFCCCCCC) : const Color(0xFF333333);
-      surfaceColor = isDark ? const Color(0xFF16181F) : const Color(0xFFF0F0F0);
-      cardColor = isDark ? const Color(0xFF1F232D) : const Color(0xFFFFFFFF);
-      borderColor = isDark ? const Color(0xFF444444) : const Color(0xFFBBBBBB);
-    } else if (isAnimalMode) {
-      backgroundColor = isDark ? const Color(0xFF101713) : const Color(0xFFF9FAF5);
-      primaryTextColor = isDark ? const Color(0xFFE8EFEA) : const Color(0xFF1B3124);
-      secondaryTextColor = isDark ? const Color(0xFF98ACA0) : const Color(0xFF536E5D);
-      surfaceColor = isDark ? const Color(0xFF17231B) : const Color(0xFFEFF5ED);
-      cardColor = isDark ? const Color(0xFF1F2E24) : Colors.white;
-      borderColor = isDark ? const Color(0xFF2C3E33) : const Color(0xFFDFECE1);
-    } else if (isCaregiverMode) {
-      backgroundColor = isDark ? const Color(0xFF14111B) : const Color(0xFFFAF8F5);
-      primaryTextColor = isDark ? const Color(0xFFF3EEF9) : const Color(0xFF281E35);
-      secondaryTextColor = isDark ? const Color(0xFFADA2BD) : const Color(0xFF645576);
-      surfaceColor = isDark ? const Color(0xFF1D1825) : const Color(0xFFF4EEF8);
-      cardColor = isDark ? const Color(0xFF262031) : Colors.white;
-      borderColor = isDark ? const Color(0xFF3A314A) : const Color(0xFFEAE2F3);
-    } else {
-      backgroundColor = isDark ? const Color(0xFF111318) : const Color(0xFFF8F9FF);
-      primaryTextColor = isDark ? const Color(0xFFE2E2E9) : const Color(0xFF0B1C30);
-      secondaryTextColor = isDark ? const Color(0xFF9093A5) : const Color(0xFF434655);
-      surfaceColor = isDark ? const Color(0xFF191C24) : const Color(0xFFEFF4FF);
-      cardColor = isDark ? const Color(0xFF1F232D) : Colors.white;
-      borderColor = isDark ? const Color(0xFF2E3342) : const Color(0xFFEFF3F9);
-    }
+    primaryColor = palette.primaryColor;
+    secondaryColor = palette.secondaryColor;
+    backgroundColor = palette.backgroundColor;
+    primaryTextColor = palette.primaryTextColor;
+    secondaryTextColor = palette.secondaryTextColor;
+    surfaceColor = palette.surfaceColor;
+    cardColor = palette.cardColor;
+    borderColor = palette.borderColor;
   }
 
   // -------------------
@@ -105,54 +408,20 @@ class AppTheme {
   // -------------------
 
   /// Primary gradient used throughout the app
-  static LinearGradient get primaryGradient => LinearGradient(
-    begin: Alignment.topCenter,
-    end: Alignment.bottomCenter,
-    colors: [
-      primaryColor,
-      currentIsAnimalMode
-          ? const Color(0xFF58BA8B)
-          : (currentIsCaregiverMode ? const Color(0xFFA685E2) : const Color(0xFF2563EB)),
-    ],
-  );
+  static LinearGradient get primaryGradient => _currentPalette.primaryGradient;
 
   /// Header gradient for app bars and headers
-  static LinearGradient get headerGradient => LinearGradient(
-    begin: Alignment.centerLeft,
-    end: Alignment.centerRight,
-    colors: [
-      primaryColor,
-      currentIsAnimalMode
-          ? const Color(0xFF4DB080)
-          : (currentIsCaregiverMode ? const Color(0xFF9D7AE0) : const Color(0xFF2563EB)),
-    ],
-  );
+  static LinearGradient get headerGradient => _currentPalette.headerGradient;
 
   /// Button gradient used for primary buttons, adapting to the active theme mode
-  static LinearGradient get buttonGradient => LinearGradient(
-    begin: Alignment.centerLeft,
-    end: Alignment.centerRight,
-    colors: [
-      currentIsAnimalMode
-          ? const Color(0xFF52B788)
-          : (currentIsCaregiverMode ? const Color(0xFFA582E2) : const Color.fromARGB(255, 73, 194, 255)),
-      primaryColor,
-    ],
-  );
+  static LinearGradient get buttonGradient => _currentPalette.buttonGradient;
 
   // -------------------
   // Shadows and Borders
   // -------------------
 
   /// Standard card shadow used throughout the application.
-  static List<BoxShadow> get cardShadow => [
-    BoxShadow(
-      color: currentIsDark ? Colors.black.withValues(alpha: 0.32) : const Color(0x0A000000),
-      blurRadius: currentIsDark ? 10 : 15,
-      spreadRadius: 0,
-      offset: const Offset(0, 4),
-    ),
-  ];
+  static List<BoxShadow> get cardShadow => _currentPalette.cardShadow;
 
   /// Light shadow for subtle elevation
   static const List<BoxShadow> lightShadow = [
@@ -224,160 +493,217 @@ class AppTheme {
   // Component Themes
   // -------------------
 
+  static InputDecorationTheme _buildInputDecorationTheme(AppThemePalette palette) =>
+      InputDecorationTheme(
+        filled: true,
+        fillColor: palette.surfaceColor,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(defaultBorderRadius),
+          borderSide: BorderSide.none,
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(defaultBorderRadius),
+          borderSide: BorderSide.none,
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(defaultBorderRadius),
+          borderSide: BorderSide(color: palette.primaryColor, width: 2),
+        ),
+        errorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(defaultBorderRadius),
+          borderSide: const BorderSide(color: errorColor, width: 2),
+        ),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: AppConstants.defaultPadding,
+          vertical: 14,
+        ),
+      );
+
+  static ElevatedButtonThemeData _buildElevatedButtonTheme(
+    AppThemePalette palette, {
+    bool largeButtons = false,
+  }) =>
+      ElevatedButtonThemeData(
+        style: ElevatedButton.styleFrom(
+          minimumSize: largeButtons ? const Size(64, 64) : null,
+          backgroundColor: palette.primaryColor,
+          foregroundColor: whiteTextColor,
+          textStyle: buttonTextStyle.copyWith(fontSize: largeButtons ? 18 : 16),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(defaultBorderRadius),
+          ),
+          padding: EdgeInsets.symmetric(
+            horizontal: AppConstants.largePadding,
+            vertical: largeButtons ? 20 : AppConstants.defaultPadding,
+          ),
+        ),
+      );
+
+  static CardThemeData _buildCardTheme(
+    AppThemePalette palette, {
+    bool showCardBorder = false,
+  }) =>
+      CardThemeData(
+        color: palette.cardColor,
+        shadowColor: const Color.fromARGB(40, 0, 0, 0),
+        elevation: 4,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(defaultBorderRadius),
+          side: showCardBorder ? BorderSide(color: palette.borderColor, width: 1) : BorderSide.none,
+        ),
+      );
+
+  static AppBarTheme _buildAppBarTheme(
+    AppThemePalette palette, {
+    bool isModern = false,
+  }) =>
+      AppBarTheme(
+        backgroundColor: palette.backgroundColor,
+        foregroundColor: palette.primaryTextColor,
+        elevation: 0,
+        centerTitle: true,
+        scrolledUnderElevation: isModern ? 0.0 : null,
+        surfaceTintColor: isModern ? Colors.transparent : null,
+        systemOverlayStyle: SystemUiOverlayStyle(
+          statusBarColor: Colors.transparent,
+          statusBarIconBrightness: palette.isDark ? Brightness.light : Brightness.dark,
+          statusBarBrightness: palette.isDark ? Brightness.dark : Brightness.light,
+          systemNavigationBarColor: palette.backgroundColor,
+          systemNavigationBarIconBrightness: palette.isDark ? Brightness.light : Brightness.dark,
+          systemNavigationBarDividerColor: Colors.transparent,
+          systemNavigationBarContrastEnforced: false,
+        ),
+        titleTextStyle: TextStyle(
+          color: palette.primaryTextColor,
+          fontSize: 20,
+          fontWeight: FontWeight.bold,
+        ),
+      );
+
+  static TextTheme _buildTextTheme(AppThemePalette palette) => TextTheme(
+        headlineLarge: TextStyle(
+          fontSize: 24,
+          fontWeight: FontWeight.bold,
+          color: palette.secondaryColor,
+        ),
+        headlineMedium: TextStyle(
+          fontSize: 18,
+          fontWeight: FontWeight.bold,
+          color: palette.primaryColor,
+        ),
+        bodyLarge: bodyTextStyle,
+        bodyMedium: subtitleTextStyle,
+        labelLarge: buttonTextStyle,
+        bodySmall: captionTextStyle,
+      );
+
   /// Input decoration theme
-  static InputDecorationTheme get inputDecorationTheme => InputDecorationTheme(
-    filled: true,
-    fillColor: surfaceColor,
-    border: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(defaultBorderRadius),
-      borderSide: BorderSide.none,
-    ),
-    enabledBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(defaultBorderRadius),
-      borderSide: BorderSide.none,
-    ),
-    focusedBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(defaultBorderRadius),
-      borderSide: BorderSide(color: primaryColor, width: 2),
-    ),
-    errorBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(defaultBorderRadius),
-      borderSide: const BorderSide(color: errorColor, width: 2),
-    ),
-    contentPadding: const EdgeInsets.symmetric(
-      horizontal: AppConstants.defaultPadding,
-      vertical: 14,
-    ),
-  );
+  static InputDecorationTheme get inputDecorationTheme =>
+      _buildInputDecorationTheme(_currentPalette);
 
   /// Elevated button theme
-  static ElevatedButtonThemeData getElevatedButtonTheme({bool largeButtons = false}) => ElevatedButtonThemeData(
-    style: ElevatedButton.styleFrom(
-      minimumSize: largeButtons ? const Size(64, 64) : null,
-      backgroundColor: primaryColor,
-      foregroundColor: whiteTextColor,
-      textStyle: buttonTextStyle.copyWith(fontSize: largeButtons ? 18 : 16),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(defaultBorderRadius),
-      ),
-      padding: EdgeInsets.symmetric(
-        horizontal: AppConstants.largePadding,
-        vertical: largeButtons ? 20 : AppConstants.defaultPadding,
-      ),
-    ),
-  );
+  static ElevatedButtonThemeData getElevatedButtonTheme({bool largeButtons = false}) =>
+      _buildElevatedButtonTheme(_currentPalette, largeButtons: largeButtons);
 
   /// Card theme
-  static CardThemeData getCardTheme({bool showCardBorder = false}) => CardThemeData(
-    color: cardColor,
-    shadowColor: const Color.fromARGB(40, 0, 0, 0),
-    elevation: 4,
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(defaultBorderRadius),
-      side: showCardBorder ? BorderSide(color: borderColor, width: 1) : BorderSide.none,
-    ),
-  );
+  static CardThemeData getCardTheme({bool showCardBorder = false}) =>
+      _buildCardTheme(_currentPalette, showCardBorder: showCardBorder);
 
   /// App bar theme
-  static AppBarTheme get appBarTheme => AppBarTheme(
-    backgroundColor: backgroundColor,
-    elevation: 0,
-    centerTitle: true,
-    titleTextStyle: const TextStyle(
-      fontSize: 20,
-      fontWeight: FontWeight.bold,
-    ),
-  );
+  static AppBarTheme get appBarTheme => _buildAppBarTheme(_currentPalette);
 
   // -------------------
   // Main Theme Data
   // -------------------
 
-  /// Light theme configuration
-  static ThemeData getLightTheme({bool largeButtons = false, bool showCardBorder = false, bool isModern = false}) => ThemeData(
-    useMaterial3: true,
-    brightness: Brightness.light,
-    cardColor: cardColor,
-    colorScheme: ColorScheme.fromSeed(
-      seedColor: primaryColor,
-      surface: backgroundColor,
-      surfaceContainer: cardColor,
-      surfaceContainerHigh: cardColor,
-      error: errorColor,
-      brightness: Brightness.light,
-    ),
-    scaffoldBackgroundColor: backgroundColor,
-    drawerTheme: DrawerThemeData(
-      backgroundColor: backgroundColor,
-      surfaceTintColor: Colors.transparent,
-    ),
-    dialogTheme: DialogThemeData(
-      backgroundColor: cardColor,
-      surfaceTintColor: Colors.transparent,
-    ),
-    appBarTheme: appBarTheme.copyWith(
-      backgroundColor: backgroundColor,
-      foregroundColor: primaryTextColor,
-      scrolledUnderElevation: isModern ? 0.0 : null,
-      surfaceTintColor: isModern ? Colors.transparent : null,
-      systemOverlayStyle: SystemUiOverlayStyle(statusBarColor: Colors.transparent, statusBarIconBrightness: Brightness.dark, statusBarBrightness: Brightness.light, systemNavigationBarColor: backgroundColor, systemNavigationBarIconBrightness: Brightness.dark, systemNavigationBarDividerColor: Colors.transparent, systemNavigationBarContrastEnforced: false),
-      titleTextStyle: TextStyle(color: primaryTextColor, fontSize: 20, fontWeight: FontWeight.bold),
-    ),
-    inputDecorationTheme: inputDecorationTheme,
-    elevatedButtonTheme: getElevatedButtonTheme(largeButtons: largeButtons),
-    cardTheme: getCardTheme(showCardBorder: showCardBorder),
-    textTheme: TextTheme(
-      headlineLarge: pageTitleStyle,
-      headlineMedium: sectionTitleStyle,
-      bodyLarge: bodyTextStyle,
-      bodyMedium: subtitleTextStyle,
-      labelLarge: buttonTextStyle,
-      bodySmall: captionTextStyle,
-    ),
-  );
+  static ThemeData _buildThemeData(
+    AppThemePalette palette, {
+    required bool largeButtons,
+    required bool showCardBorder,
+    required bool isModern,
+  }) {
+    final brightness = palette.isDark ? Brightness.dark : Brightness.light;
+    return ThemeData(
+      useMaterial3: true,
+      brightness: brightness,
+      cardColor: palette.cardColor,
+      colorScheme: ColorScheme.fromSeed(
+        seedColor: palette.primaryColor,
+        surface: palette.backgroundColor,
+        surfaceContainer: palette.cardColor,
+        surfaceContainerHigh: palette.cardColor,
+        error: errorColor,
+        brightness: brightness,
+      ),
+      scaffoldBackgroundColor: palette.backgroundColor,
+      drawerTheme: DrawerThemeData(
+        backgroundColor: palette.backgroundColor,
+        surfaceTintColor: Colors.transparent,
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: palette.cardColor,
+        surfaceTintColor: Colors.transparent,
+      ),
+      appBarTheme: _buildAppBarTheme(palette, isModern: isModern),
+      inputDecorationTheme: _buildInputDecorationTheme(palette),
+      elevatedButtonTheme: _buildElevatedButtonTheme(
+        palette,
+        largeButtons: largeButtons,
+      ),
+      cardTheme: _buildCardTheme(
+        palette,
+        showCardBorder: showCardBorder,
+      ),
+      textTheme: _buildTextTheme(palette),
+      extensions: [palette],
+    );
+  }
 
-  /// Dark theme configuration
-  static ThemeData getDarkTheme({bool largeButtons = false, bool showCardBorder = false, bool isModern = false}) => ThemeData(
-    useMaterial3: true,
-    brightness: Brightness.dark,
-    cardColor: cardColor,
-    colorScheme: ColorScheme.fromSeed(
-      seedColor: primaryColor,
-      surface: backgroundColor,
-      surfaceContainer: cardColor,
-      surfaceContainerHigh: cardColor,
-      error: errorColor,
-      brightness: Brightness.dark,
-    ),
-    scaffoldBackgroundColor: backgroundColor,
-    drawerTheme: DrawerThemeData(
-      backgroundColor: backgroundColor,
-      surfaceTintColor: Colors.transparent,
-    ),
-    dialogTheme: DialogThemeData(
-      backgroundColor: cardColor,
-      surfaceTintColor: Colors.transparent,
-    ),
-    appBarTheme: appBarTheme.copyWith(
-      backgroundColor: backgroundColor,
-      foregroundColor: primaryTextColor,
-      scrolledUnderElevation: isModern ? 0.0 : null,
-      surfaceTintColor: isModern ? Colors.transparent : null,
-      systemOverlayStyle: SystemUiOverlayStyle(statusBarColor: Colors.transparent, statusBarIconBrightness: Brightness.light, statusBarBrightness: Brightness.dark, systemNavigationBarColor: backgroundColor, systemNavigationBarIconBrightness: Brightness.light, systemNavigationBarDividerColor: Colors.transparent, systemNavigationBarContrastEnforced: false),
-      titleTextStyle: TextStyle(color: primaryTextColor, fontSize: 20, fontWeight: FontWeight.bold),
-    ),
-    inputDecorationTheme: inputDecorationTheme,
-    elevatedButtonTheme: getElevatedButtonTheme(largeButtons: largeButtons),
-    cardTheme: getCardTheme(showCardBorder: showCardBorder),
-    textTheme: TextTheme(
-      headlineLarge: pageTitleStyle,
-      headlineMedium: sectionTitleStyle,
-      bodyLarge: bodyTextStyle,
-      bodyMedium: subtitleTextStyle,
-      labelLarge: buttonTextStyle,
-      bodySmall: captionTextStyle,
-    ),
-  );
+  /// Light theme configuration (always uses light palette, independent of [currentIsDark]).
+  static ThemeData getLightTheme({
+    bool largeButtons = false,
+    bool showCardBorder = false,
+    bool isModern = false,
+    bool? highContrast,
+    bool? isAnimalMode,
+    bool? isCaregiverMode,
+  }) {
+    final palette = resolvePalette(
+      isDark: false,
+      highContrast: highContrast ?? currentHighContrast,
+      isAnimalMode: isAnimalMode ?? currentIsAnimalMode,
+      isCaregiverMode: isCaregiverMode ?? currentIsCaregiverMode,
+    );
+    return _buildThemeData(
+      palette,
+      largeButtons: largeButtons,
+      showCardBorder: showCardBorder,
+      isModern: isModern,
+    );
+  }
+
+  /// Dark theme configuration (always uses dark palette, independent of [currentIsDark]).
+  static ThemeData getDarkTheme({
+    bool largeButtons = false,
+    bool showCardBorder = false,
+    bool isModern = false,
+    bool? highContrast,
+    bool? isAnimalMode,
+    bool? isCaregiverMode,
+  }) {
+    final palette = resolvePalette(
+      isDark: true,
+      highContrast: highContrast ?? currentHighContrast,
+      isAnimalMode: isAnimalMode ?? currentIsAnimalMode,
+      isCaregiverMode: isCaregiverMode ?? currentIsCaregiverMode,
+    );
+    return _buildThemeData(
+      palette,
+      largeButtons: largeButtons,
+      showCardBorder: showCardBorder,
+      isModern: isModern,
+    );
+  }
 }
 
 // -------------------
@@ -391,7 +717,7 @@ Color get kPrimaryColor => AppTheme.primaryColor;
 Color get kSecondaryColor => AppTheme.secondaryColor;
 
 /// @deprecated Use AppTheme.backgroundColor instead
-final kBackgroundColor = AppTheme.backgroundColor;
+Color get kBackgroundColor => AppTheme.backgroundColor;
 
 /// @deprecated Use AppTheme.successColor instead
 const kSuccessColor = AppTheme.successColor;
@@ -403,16 +729,16 @@ const kErrorColor = AppTheme.errorColor;
 const kInfoColor = AppTheme.infoColor;
 
 /// @deprecated Use AppTheme.cardShadow instead
-final kCustomBoxShadow = AppTheme.cardShadow;
+List<BoxShadow> get kCustomBoxShadow => AppTheme.cardShadow;
 
 /// @deprecated Use AppTheme.pageTitleStyle instead
-final kPageTitleStyle = AppTheme.pageTitleStyle;
+TextStyle get kPageTitleStyle => AppTheme.pageTitleStyle;
 
 /// @deprecated Use AppTheme.sectionTitleStyle instead
-final kSectionTitleStyle = AppTheme.sectionTitleStyle;
+TextStyle get kSectionTitleStyle => AppTheme.sectionTitleStyle;
 
 /// @deprecated Use AppTheme.bodyTextStyle instead
-final kBodyTextStyle = AppTheme.bodyTextStyle;
+const TextStyle kBodyTextStyle = AppTheme.bodyTextStyle;
 
 /// @deprecated Use AppTheme.subtitleTextStyle instead
-final kSubtitleTextStyle = AppTheme.subtitleTextStyle;
+const TextStyle kSubtitleTextStyle = AppTheme.subtitleTextStyle;

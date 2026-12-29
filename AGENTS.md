@@ -1,4 +1,4 @@
-# MediTime Agent Guidelines & Design Engineering Standards
+# MedDue Agent Guidelines & Design Engineering Standards
 
 This project adheres to the **Emil Kowalski Design Engineering & Animation Philosophy** to build interfaces with exceptional craft, fluid motion, and high aesthetic taste.
 
@@ -6,7 +6,7 @@ This project adheres to the **Emil Kowalski Design Engineering & Animation Philo
 
 ## 🎨 Design Engineering Principles (Emil Kowalski)
 
-When designing, building, or reviewing UI components, screens, or animations in MediTime:
+When designing, building, or reviewing UI components, screens, or animations in MedDue:
 
 ### 1. Motion & Micro-Interactions
 * **Speed & Responsiveness:** Interactive feedback animations should be fast and snappy—generally between **150ms and 280ms**.
@@ -42,3 +42,12 @@ The following specialized Emil Kowalski skills are installed and available for t
 * **`animation-performance`**: Avoiding jank, keeping motion off the main UI thread.
 * **`break-ui`**: Stress-testing UI with extreme data (long medication names, edge case schedules, empty states).
 * **`prototype`**: Generating fast UI alternatives and design variations.
+
+---
+
+## 📱 Default Android Emulator Testing Workflow
+
+When asked to test the app, verify UI changes, inspect visual issues, or debug on Android:
+1. **Check Emulator Status:** Verify if an Android emulator is running using `adb devices` (and use the **Android CLI** plugin to manage AVDs/native Android tasks when needed).
+2. **Use Dart/Flutter MCP (`meditime-tools_dart-mcp-server`):** Prefer `hot_reload`, `hot_restart`, `get_runtime_errors`, `widget_inspector`, and `flutter_driver_command` for live inspection and fast iteration.
+3. **Use `adb` for Visual & Touch Verification:** Capture screenshots with `adb exec-out screencap -p`, inspect them directly with `read_file`, simulate interactions with `adb shell input` (tap/swipe/text), and check `adb logcat` for runtime logs.

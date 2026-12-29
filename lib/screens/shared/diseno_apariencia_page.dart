@@ -5,6 +5,7 @@ import 'package:meditime/theme/app_theme.dart';
 import 'package:meditime/widgets/modern_app_bar.dart';
 import 'package:meditime/widgets/modern_content_fade.dart';
 import 'package:meditime/widgets/settings/settings_widgets.dart';
+import 'package:meditime/core/app_icons.dart';
 
 class DisenoAparienciaPage extends StatefulWidget {
   const DisenoAparienciaPage({super.key});
@@ -52,17 +53,18 @@ class _DisenoAparienciaPageState extends State<DisenoAparienciaPage> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = AppTheme.of(context);
     final preferenceNotifier = context.watch<PreferenceNotifier>();
 
     return Scaffold(
-      backgroundColor: AppTheme.backgroundColor,
+      backgroundColor: palette.backgroundColor,
       appBar: ModernAppBar(
         child: AppBar(
           title: const Text('Diseño y Apariencia'),
           centerTitle: true,
           elevation: 0,
           backgroundColor: Colors.transparent,
-          foregroundColor: AppTheme.primaryTextColor,
+          foregroundColor: palette.primaryTextColor,
         ),
       ),
       body: preferenceNotifier.isLoading
@@ -84,11 +86,11 @@ class _DisenoAparienciaPageState extends State<DisenoAparienciaPage> {
                         SettingsVisualOptionCard(
                           title: 'Claro',
                           subtitle: 'Modo diurno',
-                          preview: const Icon(
-                            Icons.light_mode_rounded,
-                            color: Colors.orange,
-                            size: 28,
-                          ),
+                          preview: const AppIcon(
+icon: HugeIcons.strokeRoundedSun03,
+color: Colors.orange,
+size: 28,
+),
                           isSelected: preferenceNotifier.themeMode == 'light',
                           onTap: () => _onThemeModeChanged('light'),
                         ),
@@ -96,11 +98,11 @@ class _DisenoAparienciaPageState extends State<DisenoAparienciaPage> {
                         SettingsVisualOptionCard(
                           title: 'Oscuro',
                           subtitle: 'Modo nocturno',
-                          preview: const Icon(
-                            Icons.dark_mode_rounded,
-                            color: Colors.amber,
-                            size: 28,
-                          ),
+                          preview: const AppIcon(
+icon: HugeIcons.strokeRoundedMoon02,
+color: Colors.amber,
+size: 28,
+),
                           isSelected: preferenceNotifier.themeMode == 'dark',
                           onTap: () => _onThemeModeChanged('dark'),
                         ),
@@ -108,11 +110,11 @@ class _DisenoAparienciaPageState extends State<DisenoAparienciaPage> {
                         SettingsVisualOptionCard(
                           title: 'Sistema',
                           subtitle: 'Automático',
-                          preview: const Icon(
-                            Icons.settings_brightness_rounded,
-                            color: Colors.blue,
-                            size: 28,
-                          ),
+                          preview: const AppIcon(
+icon: HugeIcons.strokeRoundedSunCloud01,
+color: Colors.blue,
+size: 28,
+),
                           isSelected: preferenceNotifier.themeMode == 'system',
                           onTap: () => _onThemeModeChanged('system'),
                         ),
@@ -129,6 +131,7 @@ class _DisenoAparienciaPageState extends State<DisenoAparienciaPage> {
                           title: 'Clásica',
                           subtitle: 'Barra tradicional',
                           preview: _buildClassicPreview(
+                            palette: palette,
                             isSelected: preferenceNotifier.interfaceStyle == 'classic',
                           ),
                           isSelected: preferenceNotifier.interfaceStyle == 'classic',
@@ -139,6 +142,7 @@ class _DisenoAparienciaPageState extends State<DisenoAparienciaPage> {
                           title: 'Moderna',
                           subtitle: 'Cápsula flotante',
                           preview: _buildModernPreview(
+                            palette: palette,
                             isSelected: preferenceNotifier.interfaceStyle == 'modern',
                           ),
                           isSelected: preferenceNotifier.interfaceStyle == 'modern',
@@ -159,6 +163,7 @@ class _DisenoAparienciaPageState extends State<DisenoAparienciaPage> {
                     child: Row(
                       children: [
                         _buildCalendarOptionCard(
+                          palette: palette,
                           preferenceNotifier: preferenceNotifier,
                           id: 'weekly',
                           title: 'Semanal',
@@ -167,6 +172,7 @@ class _DisenoAparienciaPageState extends State<DisenoAparienciaPage> {
                         ),
                         const SizedBox(width: 10),
                         _buildCalendarOptionCard(
+                          palette: palette,
                           preferenceNotifier: preferenceNotifier,
                           id: 'biweekly',
                           title: 'Quincenal',
@@ -175,6 +181,7 @@ class _DisenoAparienciaPageState extends State<DisenoAparienciaPage> {
                         ),
                         const SizedBox(width: 10),
                         _buildCalendarOptionCard(
+                          palette: palette,
                           preferenceNotifier: preferenceNotifier,
                           id: 'monthly',
                           title: 'Mensual',
@@ -191,8 +198,8 @@ class _DisenoAparienciaPageState extends State<DisenoAparienciaPage> {
                         ? 'Atenúa suavemente los extremos superior e inferior de las listas para evitar cortes abruptos.'
                         : 'Atenúa los extremos al desplazarse (este efecto es visible cuando usas el estilo de navegación Moderna).',
                     value: preferenceNotifier.enableScrollFade,
-                    icon: Icons.gradient_rounded,
-                    activeColor: AppTheme.primaryColor,
+                    icon: HugeIcons.strokeRoundedColors,
+                    activeColor: palette.primaryColor,
                     onChanged: (val) async {
                       await preferenceNotifier.setEnableScrollFade(val);
                       _showFeedback(
@@ -209,6 +216,7 @@ class _DisenoAparienciaPageState extends State<DisenoAparienciaPage> {
   }
 
   Widget _buildCalendarOptionCard({
+    required AppThemePalette palette,
     required PreferenceNotifier preferenceNotifier,
     required String id,
     required String title,
@@ -230,9 +238,9 @@ class _DisenoAparienciaPageState extends State<DisenoAparienciaPage> {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: isToday
-                    ? AppTheme.primaryColor
+                    ? palette.primaryColor
                     : (isSelected
-                        ? AppTheme.primaryColor.withValues(alpha: 0.3)
+                        ? palette.primaryColor.withValues(alpha: 0.3)
                         : Colors.grey.shade500),
               ),
             );
@@ -250,13 +258,16 @@ class _DisenoAparienciaPageState extends State<DisenoAparienciaPage> {
     );
   }
 
-  Widget _buildClassicPreview({required bool isSelected}) {
+  Widget _buildClassicPreview({
+    required AppThemePalette palette,
+    required bool isSelected,
+  }) {
     return Container(
       width: 80,
       height: 16,
       decoration: BoxDecoration(
         color: isSelected
-            ? AppTheme.primaryColor.withValues(alpha: 0.1)
+            ? palette.primaryColor.withValues(alpha: 0.1)
             : Colors.grey.shade700.withValues(alpha: 0.2),
         borderRadius: BorderRadius.circular(4),
       ),
@@ -269,7 +280,7 @@ class _DisenoAparienciaPageState extends State<DisenoAparienciaPage> {
             height: 4,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: isSelected ? AppTheme.primaryColor : Colors.grey.shade500,
+              color: isSelected ? palette.primaryColor : Colors.grey.shade500,
             ),
           ),
         ),
@@ -277,7 +288,10 @@ class _DisenoAparienciaPageState extends State<DisenoAparienciaPage> {
     );
   }
 
-  Widget _buildModernPreview({required bool isSelected}) {
+  Widget _buildModernPreview({
+    required AppThemePalette palette,
+    required bool isSelected,
+  }) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       crossAxisAlignment: CrossAxisAlignment.center,
@@ -287,7 +301,7 @@ class _DisenoAparienciaPageState extends State<DisenoAparienciaPage> {
           height: 16,
           decoration: BoxDecoration(
             color: isSelected
-                ? AppTheme.primaryColor.withValues(alpha: 0.1)
+                ? palette.primaryColor.withValues(alpha: 0.1)
                 : Colors.grey.shade700.withValues(alpha: 0.2),
             borderRadius: BorderRadius.circular(8),
           ),
@@ -300,7 +314,7 @@ class _DisenoAparienciaPageState extends State<DisenoAparienciaPage> {
                 height: 3,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: isSelected ? AppTheme.primaryColor : Colors.grey.shade500,
+                  color: isSelected ? palette.primaryColor : Colors.grey.shade500,
                 ),
               ),
             ),
@@ -311,11 +325,11 @@ class _DisenoAparienciaPageState extends State<DisenoAparienciaPage> {
           width: 16,
           height: 16,
           decoration: BoxDecoration(
-            color: AppTheme.primaryColor,
+            color: palette.primaryColor,
             borderRadius: BorderRadius.circular(4),
           ),
           child: const Center(
-            child: Icon(Icons.add, size: 10, color: Colors.white),
+            child: AppIcon(icon: HugeIcons.strokeRoundedAdd01, size: 10, color: Colors.white),
           ),
         ),
       ],

@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:meditime/core/location_helper.dart';
 import 'package:meditime/widgets/modern_app_bar.dart';
 import 'package:meditime/widgets/modern_content_fade.dart';
+import 'package:meditime/core/app_icons.dart';
 
 class LocalizadorFarmaciasPage extends StatefulWidget {
   const LocalizadorFarmaciasPage({super.key});
@@ -69,7 +70,7 @@ class _LocalizadorFarmaciasPageState extends State<LocalizadorFarmaciasPage> {
                   color: Theme.of(ctx).primaryColor.withValues(alpha: 0.1),
                   shape: BoxShape.circle,
                 ),
-                child: Icon(Icons.location_on_outlined, color: Theme.of(ctx).primaryColor),
+                child: AppIcon(icon: HugeIcons.strokeRoundedLocation01, color: Theme.of(ctx).primaryColor),
               ),
               const SizedBox(width: 12),
               const Expanded(
@@ -182,9 +183,25 @@ class _LocalizadorFarmaciasPageState extends State<LocalizadorFarmaciasPage> {
         return;
       }
 
-      final position = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(accuracy: LocationAccuracy.high),
-      );
+      Position? position;
+      try {
+        position = await Geolocator.getCurrentPosition(
+          locationSettings: const LocationSettings(
+            accuracy: LocationAccuracy.medium,
+            timeLimit: Duration(seconds: 10),
+          ),
+        );
+      } catch (_) {
+        position = await Geolocator.getLastKnownPosition();
+      }
+      if (position == null) {
+        if (!mounted) return;
+        setState(() {
+          _errorMessage = 'No fue posible obtener tu ubicación actual.';
+          _isLoading = false;
+        });
+        return;
+      }
       final pharmacies = await LocationHelper.searchNearbyPharmacies(
         position,
         radiusMeters: _radiusMeters,
@@ -398,11 +415,11 @@ class _LocalizadorFarmaciasPageState extends State<LocalizadorFarmaciasPage> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(
-              Icons.location_off_outlined,
-              size: 56,
-              color: Colors.blueGrey,
-            ),
+            const AppIcon(
+icon: HugeIcons.strokeRoundedLocationOffline01,
+size: 56,
+color: Colors.blueGrey,
+),
             const SizedBox(height: 16),
             Text(
               _errorMessage ?? 'No se pudo cargar el mapa.',
@@ -483,10 +500,10 @@ class _LocalizadorFarmaciasPageState extends State<LocalizadorFarmaciasPage> {
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Icon(
-                          Icons.local_pharmacy_outlined,
-                          color: Color(0xFF2F6DB4),
-                        ),
+                        const AppIcon(
+icon: HugeIcons.strokeRoundedClinic,
+color: Color(0xFF2F6DB4),
+),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Column(
@@ -522,14 +539,14 @@ class _LocalizadorFarmaciasPageState extends State<LocalizadorFarmaciasPage> {
                           ),
                         ),
                                 IconButton(
-                                  icon: const Icon(Icons.directions),
+                                  icon: const AppIcon(icon: HugeIcons.strokeRoundedRoute01),
                                   onPressed: () => _openInMaps(
                                     pharmacy.latitude,
                                     pharmacy.longitude,
                                     pharmacy.name,
                                   ),
                                 ),
-                                const Icon(Icons.chevron_right),
+                                const AppIcon(icon: HugeIcons.strokeRoundedArrowRight01),
                       ],
                     ),
                   ),

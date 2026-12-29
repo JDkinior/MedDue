@@ -1,4 +1,3 @@
-import 'dart:ui';
 // lib/widgets/reports/full_treatment_breakdown_sheet.dart
 import 'package:flutter/material.dart';
 import 'package:meditime/l10n/generated/app_localizations.dart';
@@ -6,8 +5,10 @@ import 'package:meditime/models/tratamiento.dart';
 import 'package:meditime/notifiers/preference_notifier.dart';
 import 'package:meditime/services/tratamiento_service.dart';
 import 'package:meditime/theme/app_theme.dart';
+import 'package:meditime/widgets/glass_surface.dart';
 import 'package:meditime/widgets/reports/treatment_accordion_card.dart';
 import 'package:provider/provider.dart';
+import 'package:meditime/core/app_icons.dart';
 
 /// Hoja modal (Bottom Sheet) que presenta el desglose completo e interactivo
 /// de todos los tratamientos de un período, con filtros de adherencia y búsqueda.
@@ -312,7 +313,7 @@ class _FullTreatmentBreakdownSheetState
                         ],
                       ),
                       IconButton(
-                        icon: const Icon(Icons.close),
+                        icon: const AppIcon(icon: HugeIcons.strokeRoundedCancel01),
                         onPressed: () => Navigator.pop(ctx),
                       ),
                     ],
@@ -417,15 +418,15 @@ class _FullTreatmentBreakdownSheetState
                             fontSize: 13,
                             color: AppTheme.secondaryTextColor,
                           ),
-                          prefixIcon: Icon(
-                            Icons.search,
-                            size: 18,
-                            color: AppTheme.secondaryTextColor,
-                          ),
+                          prefixIcon: AppIcon(
+icon: HugeIcons.strokeRoundedSearch01,
+size: 18,
+color: AppTheme.secondaryTextColor,
+),
                           suffixIcon:
                               _searchController.text.isNotEmpty
                                   ? IconButton(
-                                    icon: const Icon(Icons.clear, size: 16),
+                                    icon: const AppIcon(icon: HugeIcons.strokeRoundedCancel01, size: 16),
                                     onPressed: () {
                                       _searchController.clear();
                                       setState(() => _searchQuery = '');
@@ -496,19 +497,14 @@ class _FullTreatmentBreakdownSheetState
             ),
           );
 
-            return ClipRRect(
+            return GlassSurface(
+              useGlass: useGlass,
+              mode: GlassMode.deferredBlur,
               borderRadius: const BorderRadius.only(
                 topLeft: Radius.circular(28),
                 topRight: Radius.circular(28),
               ),
-              child: useGlass
-                  ? RepaintBoundary(
-                      child: BackdropFilter(
-                        filter: ImageFilter.blur(sigmaX: 14.0, sigmaY: 14.0),
-                        child: sheetContent,
-                      ),
-                    )
-                  : sheetContent,
+              child: sheetContent,
             );
           },
     );

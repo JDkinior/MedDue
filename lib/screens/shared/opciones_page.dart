@@ -6,31 +6,37 @@ import 'package:meditime/screens/shared/diseno_apariencia_page.dart';
 import 'package:meditime/screens/shared/notificaciones_opciones_page.dart';
 import 'package:meditime/screens/shared/datos_privacidad_page.dart';
 import 'package:meditime/services/auth_service.dart';
+import 'package:meditime/notifiers/subscription_notifier.dart';
 import 'package:meditime/screens/onboarding/onboarding_page.dart';
 import 'package:meditime/screens/shared/modo_cuidador_opciones_page.dart';
 import 'package:meditime/screens/shared/modo_animales_opciones_page.dart';
+import 'package:meditime/screens/subscription/subscription_page.dart';
 import 'package:meditime/screens/shared/idioma_opciones_page.dart';
+import 'package:meditime/screens/shared/midi_opciones_page.dart';
 import 'package:meditime/widgets/modern_app_bar.dart';
 import 'package:meditime/widgets/modern_content_fade.dart';
 import 'package:meditime/widgets/settings/settings_widgets.dart';
 import 'package:meditime/l10n/generated/app_localizations.dart';
+import 'package:meditime/core/app_icons.dart';
 
 class OpcionesPage extends StatelessWidget {
   const OpcionesPage({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final palette = AppTheme.of(context);
     final l10n = AppLocalizations.of(context);
+    final sub = context.watch<SubscriptionNotifier>();
 
     return Scaffold(
-      backgroundColor: AppTheme.backgroundColor,
+      backgroundColor: palette.backgroundColor,
       appBar: ModernAppBar(
         child: AppBar(
           title: Text(l10n?.optionsTitle ?? 'Opciones'),
           centerTitle: true,
           elevation: 0,
           backgroundColor: Colors.transparent,
-          foregroundColor: AppTheme.primaryTextColor,
+          foregroundColor: palette.primaryTextColor,
         ),
       ),
       body: ModernContentFade(
@@ -45,7 +51,7 @@ class OpcionesPage extends StatelessWidget {
               title: l10n?.optionsAppearance ?? 'Diseño y Apariencia',
               subtitle: l10n?.optionsAppearanceSubtitle ??
                   'Tema claro/oscuro, estilo de interfaz, calendario y efectos visuales.',
-              icon: Icons.palette_outlined,
+              icon: HugeIcons.strokeRoundedPalette,
               iconColor: Colors.amber.shade700,
               onTap: () => Navigator.push(
                 context,
@@ -56,8 +62,8 @@ class OpcionesPage extends StatelessWidget {
               title: l10n?.optionsAccessibility ?? 'Accesibilidad',
               subtitle: l10n?.optionsAccessibilitySubtitle ??
                   'Texto grande, botones amplios, alto contraste e interfaz simplificada.',
-              icon: Icons.accessibility_new_rounded,
-              iconColor: AppTheme.primaryColor,
+              icon: HugeIcons.strokeRoundedAccessibility,
+              iconColor: palette.primaryColor,
               onTap: () => Navigator.push(
                 context,
                 MaterialPageRoute(builder: (_) => const AccesibilidadPage()),
@@ -67,11 +73,22 @@ class OpcionesPage extends StatelessWidget {
               title: l10n?.optionsLanguage ?? 'Idioma',
               subtitle: l10n?.optionsLanguageSubtitle ??
                   'Selecciona el idioma de los menús y recordatorios de la aplicación.',
-              icon: Icons.language_rounded,
+              icon: HugeIcons.strokeRoundedGlobe02,
               iconColor: Colors.indigo,
               onTap: () => Navigator.push(
                 context,
                 MaterialPageRoute(builder: (_) => const IdiomaOpcionesPage()),
+              ),
+            ),
+            SettingsActionTileCard(
+              title: 'Asistente IA (Midi)',
+              subtitle:
+                  'Voz neuronal, lectura automática, velocidad y estilo de respuesta.',
+              icon: HugeIcons.strokeRoundedVoice,
+              iconColor: palette.primaryColor,
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const MidiOpcionesPage()),
               ),
             ),
 
@@ -83,7 +100,7 @@ class OpcionesPage extends StatelessWidget {
               title: l10n?.optionsNotifications ?? 'Notificaciones y Alarmas',
               subtitle: l10n?.optionsNotificationsSubtitle ??
                   'Modo de aviso, tono de alarma, aplazamiento y diagnóstico de batería.',
-              icon: Icons.notifications_active_outlined,
+              icon: HugeIcons.strokeRoundedNotification01,
               iconColor: Colors.blue,
               onTap: () => Navigator.push(
                 context,
@@ -94,7 +111,7 @@ class OpcionesPage extends StatelessWidget {
               title: l10n?.optionsPrivacy ?? 'Datos y Privacidad',
               subtitle: l10n?.optionsPrivacySubtitle ??
                   'Privacidad en pantalla, documentos legales y gestión de historial médico.',
-              icon: Icons.security_rounded,
+              icon: HugeIcons.strokeRoundedSecurityCheck,
               iconColor: AppTheme.errorColor,
               onTap: () => Navigator.push(
                 context,
@@ -106,30 +123,84 @@ class OpcionesPage extends StatelessWidget {
               title: 'Modos Especializados',
               topPadding: 12,
             ),
-            SettingsActionTileCard(
-              title: l10n?.optionsCaregiver ?? 'Modo Cuidador',
-              subtitle: l10n?.optionsCaregiverSubtitle ??
-                  'Configura la gestión multi-perfil para familiares o sector clínico.',
-              icon: Icons.health_and_safety_outlined,
-              iconColor: const Color(0xFF8B62D4),
-              isPro: true,
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const ModoCuidadorOpcionesPage()),
+            if (!sub.isPremium) ...[
+              SettingsActionTileCard(
+                title: l10n?.optionsCaregiver ?? 'Modo Cuidador',
+                subtitle: l10n?.optionsCaregiverSubtitle ??
+                    'Configura la gestión multi-perfil para familiares o sector clínico.',
+                icon: HugeIcons.strokeRoundedShield01,
+                iconColor: const Color(0xFF8B62D4),
+                isPro: true,
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const ModoCuidadorOpcionesPage(),
+                  ),
+                ),
               ),
-            ),
-            SettingsActionTileCard(
-              title: l10n?.optionsAnimals ?? 'Modo Animales (Veterinaria)',
-              subtitle: l10n?.optionsAnimalsSubtitle ??
-                  'Adapta la aplicación para mascotas en el hogar o clínica veterinaria.',
-              icon: Icons.pets_rounded,
-              iconColor: const Color(0xFF389E6A),
-              isPro: true,
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const ModoAnimalesOpcionesPage()),
+              SettingsActionTileCard(
+                title: l10n?.optionsAnimals ?? 'Modo Animales (Veterinaria)',
+                subtitle: l10n?.optionsAnimalsSubtitle ??
+                    'Adapta la aplicación para mascotas en el hogar o clínica veterinaria.',
+                icon: HugeIcons.strokeRoundedPawPrint,
+                iconColor: const Color(0xFF389E6A),
+                isPro: true,
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const ModoAnimalesOpcionesPage(),
+                  ),
+                ),
               ),
-            ),
+            ] else ...[
+              if (sub.canUseCaregiverMode)
+                SettingsActionTileCard(
+                  title: sub.canUseCaregiverClinical
+                      ? 'Modo Clínico / Hospitalario'
+                      : 'Modo Cuidador Familiar',
+                  subtitle: sub.canUseCaregiverClinical
+                      ? 'Alertas, pisos, camas y pacientes del equipo.'
+                      : 'Alertas y seguimiento de familiares o cuidadores.',
+                  icon: HugeIcons.strokeRoundedShield01,
+                  iconColor: const Color(0xFF8B62D4),
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const ModoCuidadorOpcionesPage(),
+                    ),
+                  ),
+                ),
+              if (sub.canUseAnimalMode)
+                SettingsActionTileCard(
+                  title: sub.canUseAnimalClinic
+                      ? 'Modo Veterinaria'
+                      : 'Mascotas en casa',
+                  subtitle: sub.canUseAnimalClinic
+                      ? 'Boxes, microchip y alertas del equipo veterinario.'
+                      : 'Tratamientos y alertas para tus mascotas.',
+                  icon: HugeIcons.strokeRoundedPawPrint,
+                  iconColor: const Color(0xFF389E6A),
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const ModoAnimalesOpcionesPage(),
+                    ),
+                  ),
+                ),
+              SettingsActionTileCard(
+                title: 'Plan y Espacio de Trabajo',
+                subtitle:
+                    '${sub.activePlan.name} · Cambiar plan o gestionar equipo',
+                icon: sub.activePlan.icon,
+                iconColor: sub.activePlan.accentColor,
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const SubscriptionPage(),
+                  ),
+                ),
+              ),
+            ],
 
             Builder(
               builder: (ctx) {
@@ -146,25 +217,28 @@ class OpcionesPage extends StatelessWidget {
                       title: 'Asistente de Personalización',
                       subtitle:
                           'Vuelve a ejecutar el recorrido guiado para ajustar tu perfil, propósito y estilo.',
-                      icon: Icons.auto_awesome_rounded,
+                      icon: HugeIcons.strokeRoundedSparkles,
                       iconColor: Colors.deepPurple,
                       onTap: () {
-                        Navigator.push(
-                          ctx,
+                        final navigator = Navigator.of(context);
+                        final messenger = ScaffoldMessenger.of(context);
+                        navigator.push(
                           MaterialPageRoute(
                             builder: (_) => OnboardingPage(
                               user: user,
                               isReconfiguring: true,
                               onCompleted: () {
-                                Navigator.pop(ctx);
-                                ScaffoldMessenger.of(ctx)
+                                if (navigator.canPop()) {
+                                  navigator.pop();
+                                }
+                                messenger
                                   ..hideCurrentSnackBar()
                                   ..showSnackBar(
                                     SnackBar(
                                       content: const Text(
                                         'Configuración actualizada con éxito.',
                                       ),
-                                      backgroundColor: AppTheme.primaryColor,
+                                      backgroundColor: palette.primaryColor,
                                     ),
                                   );
                               },

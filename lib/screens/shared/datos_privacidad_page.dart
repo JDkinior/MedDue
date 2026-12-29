@@ -12,6 +12,7 @@ import 'package:meditime/widgets/modern_app_bar.dart';
 import 'package:meditime/widgets/modern_content_fade.dart';
 import 'package:meditime/widgets/settings/settings_widgets.dart';
 import 'legal_document_page.dart';
+import 'package:meditime/core/app_icons.dart';
 
 class DatosPrivacidadPage extends StatefulWidget {
   const DatosPrivacidadPage({super.key});
@@ -52,7 +53,10 @@ class _DatosPrivacidadPageState extends State<DatosPrivacidadPage> {
 
       for (Tratamiento t in eliminados) {
         await NotificationService.revokeTreatmentLocally(user.uid, t.id);
-        await NotificationService.cancelTreatmentAlarms(t.prescriptionAlarmId);
+        await NotificationService.cancelTreatmentAlarms(
+          t.prescriptionAlarmId,
+          docId: t.id,
+        );
       }
 
       // 3. Cancelar cualquier notificación activa remanente en la bandeja del sistema
@@ -98,7 +102,7 @@ class _DatosPrivacidadPageState extends State<DatosPrivacidadPage> {
           backgroundColor: Theme.of(context).cardColor,
           title: const Row(
             children: [
-              Icon(Icons.warning_amber_rounded, color: AppTheme.errorColor),
+              AppIcon(icon: HugeIcons.strokeRoundedAlert02, color: AppTheme.errorColor),
               SizedBox(width: 8),
               Expanded(child: Text('¿Eliminar historial médico?')),
             ],
@@ -179,7 +183,7 @@ class _DatosPrivacidadPageState extends State<DatosPrivacidadPage> {
           backgroundColor: Theme.of(context).cardColor,
           title: const Row(
             children: [
-              Icon(Icons.warning_amber_rounded, color: AppTheme.errorColor),
+              AppIcon(icon: HugeIcons.strokeRoundedAlert02, color: AppTheme.errorColor),
               SizedBox(width: 8),
               Expanded(child: Text('¿Eliminar chats con Midi?')),
             ],
@@ -293,7 +297,7 @@ class _DatosPrivacidadPageState extends State<DatosPrivacidadPage> {
               decoration: const InputDecoration(
                 labelText: 'Contraseña',
                 border: OutlineInputBorder(),
-                prefixIcon: Icon(Icons.lock_outline),
+                prefixIcon: AppIcon(icon: HugeIcons.strokeRoundedSquareLock02),
               ),
             ),
           ],
@@ -327,7 +331,7 @@ class _DatosPrivacidadPageState extends State<DatosPrivacidadPage> {
           backgroundColor: Theme.of(context).cardColor,
           title: const Row(
             children: [
-              Icon(Icons.warning_amber_rounded, color: AppTheme.errorColor, size: 28),
+              AppIcon(icon: HugeIcons.strokeRoundedAlert02, color: AppTheme.errorColor, size: 28),
               SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -393,7 +397,7 @@ class _DatosPrivacidadPageState extends State<DatosPrivacidadPage> {
                     description:
                         'Bloquea capturas de pantalla y oculta la vista previa de MedDue al cambiar entre aplicaciones.',
                     value: pref.secureScreen,
-                    icon: Icons.security_rounded,
+                    icon: HugeIcons.strokeRoundedSecurityCheck,
                     activeColor: AppTheme.primaryColor,
                     onChanged: (bool value) async {
                       await context.read<PreferenceNotifier>().setSecureScreen(value);
@@ -418,7 +422,7 @@ class _DatosPrivacidadPageState extends State<DatosPrivacidadPage> {
                     description:
                         'Oculta el nombre específico del medicamento en las notificaciones mientras el teléfono está bloqueado.',
                     value: pref.hideMedicineNameOnLockScreen,
-                    icon: Icons.visibility_off_outlined,
+                    icon: HugeIcons.strokeRoundedEyeOff,
                     activeColor: Colors.deepPurple,
                     onChanged: (bool value) async {
                       await context
@@ -449,7 +453,7 @@ class _DatosPrivacidadPageState extends State<DatosPrivacidadPage> {
                     title: 'Términos y Política de Privacidad',
                     subtitle:
                         'Documentos vigentes (v${LegalContent.version}). Conforme a Google Play Health Apps y RGPD.',
-                    icon: Icons.verified_user_outlined,
+                    icon: HugeIcons.strokeRoundedCheckmarkBadge01,
                     iconColor: AppTheme.primaryColor,
                     onTap: () {
                       Navigator.push(
@@ -470,7 +474,7 @@ class _DatosPrivacidadPageState extends State<DatosPrivacidadPage> {
                     title: 'Eliminar historial médico',
                     subtitle:
                         'Borra permanentemente todos tus tratamientos registrados y cancela sus alarmas.',
-                    icon: Icons.delete_forever_outlined,
+                    icon: HugeIcons.strokeRoundedDelete02,
                     iconColor: AppTheme.errorColor,
                     isDestructive: true,
                     onTap: () => _confirmClearHistory(context),
@@ -478,7 +482,7 @@ class _DatosPrivacidadPageState extends State<DatosPrivacidadPage> {
                   SettingsActionTileCard(
                     title: 'Eliminar historial de chats con IA',
                     subtitle: 'Borra todas las conversaciones guardadas con el asistente Midi.',
-                    icon: Icons.forum_outlined,
+                    icon: HugeIcons.strokeRoundedMessage01,
                     iconColor: AppTheme.errorColor,
                     isDestructive: true,
                     onTap: () => _confirmClearChatHistory(context),
@@ -487,7 +491,7 @@ class _DatosPrivacidadPageState extends State<DatosPrivacidadPage> {
                     title: 'Eliminar mi cuenta y datos personales',
                     subtitle:
                         'Elimina de forma irreversible tu cuenta, perfiles gestionados y toda tu información.',
-                    icon: Icons.no_accounts_rounded,
+                    icon: HugeIcons.strokeRoundedUserBlock01,
                     iconColor: AppTheme.errorColor,
                     isDestructive: true,
                     onTap: () => _confirmDeleteAccount(context),

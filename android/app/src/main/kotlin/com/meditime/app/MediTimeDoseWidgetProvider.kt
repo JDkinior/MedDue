@@ -1,9 +1,12 @@
 package com.meditime.app
 
+import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.content.Context
+import android.content.Intent
 import android.content.SharedPreferences
 import android.net.Uri
+import android.os.Build
 import android.view.View
 import android.widget.RemoteViews
 import es.antonborri.home_widget.HomeWidgetBackgroundIntent
@@ -20,57 +23,62 @@ class MediTimeDoseWidgetProvider : HomeWidgetProvider() {
     ) {
         for (appWidgetId in appWidgetIds) {
             val views = RemoteViews(context.packageName, R.layout.meditime_dose_widget).apply {
-                val medName = widgetData.getString("next_dose_med_name", null) ?: "No hay dosis pendientes"
-                val doseTime = widgetData.getString("next_dose_time", null) ?: "--:--"
-                val doseDetail = widgetData.getString("next_dose_detail", null) ?: "¡Todas tus dosis de hoy están al día! 🎉"
-                val summary = widgetData.getString("widget_summary", null) ?: "Hoy: 0/0 tomadas"
                 val docId = widgetData.getString("next_dose_doc_id", null) ?: ""
                 val doseIsoTime = widgetData.getString("next_dose_iso_time", null) ?: ""
 
-                setTextViewText(R.id.widget_med_name, medName)
-                setTextViewText(R.id.widget_dose_detail, doseDetail)
-                setTextViewText(R.id.widget_summary, summary)
+                val launchIntent = HomeWidgetLaunchIntent.getActivity(context, MainActivity::class.java)
+                setOnClickPendingIntent(R.id.widget_root, launchIntent)
 
                 val hasPendingDose = docId.isNotEmpty() && doseIsoTime.isNotEmpty()
 
                 if (hasPendingDose) {
-                    // Hay dosis pendiente: Mostrar contenedor con los 3 botones e icono azul
+                    setViewVisibility(R.id.widget_doses_container, View.VISIBLE)
                     setViewVisibility(R.id.widget_actions_container, View.VISIBLE)
-                    setViewVisibility(R.id.widget_status_pending_container, View.VISIBLE)
-                    setViewVisibility(R.id.widget_status_done_container, View.GONE)
+                    setViewVisibility(R.id.widget_done_container, View.GONE)
 
-                    // 1. Intent "Marcar como Tomada"
-                    val takeUri = Uri.parse("meditime://take_dose?docId=$docId&doseTime=$doseIsoTime")
+                    val serviceIntent = Intent(context, MediTimeDoseListService::class.java).apply {
+                        putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
+                        data = Uri.parse(toUri(Intent.URI_INTENT_SCHEME))
+                    }
+                    setRemoteAdapter(R.id.widget_doses_list, serviceIntent)
+
+                    val templateIntent = Intent(context, MainActivity::class.java)
+                    val templateFlags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
+                    } else {
+                        PendingIntent.FLAG_UPDATE_CURRENT
+                    }
+                    val templatePendingIntent = PendingIntent.getActivity(
+                        context,
+                        appWidgetId,
+                        templateIntent,
+                        templateFlags
+                    )
+                    setPendingIntentTemplate(R.id.widget_doses_list, templatePendingIntent)
+
+                    val encodedDocId = Uri.encode(docId)
+                    val encodedTime = Uri.encode(doseIsoTime)
+
+                    val takeUri = Uri.parse("meditime://take_dose?docId=$encodedDocId&doseTime=$encodedTime")
                     val takeIntent = HomeWidgetBackgroundIntent.getBroadcast(context, takeUri)
                     setOnClickPendingIntent(R.id.widget_btn_take_dose, takeIntent)
 
-                    // 2. Intent "Aplazarla"
-                    val postponeUri = Uri.parse("meditime://postpone_dose?docId=$docId&doseTime=$doseIsoTime")
+                    val postponeUri = Uri.parse("meditime://postpone_dose?docId=$encodedDocId&doseTime=$encodedTime")
                     val postponeIntent = HomeWidgetBackgroundIntent.getBroadcast(context, postponeUri)
                     setOnClickPendingIntent(R.id.widget_btn_postpone_dose, postponeIntent)
 
-                    // 3. Intent "Omitirla"
-                    val skipUri = Uri.parse("meditime://skip_dose?docId=$docId&doseTime=$doseIsoTime")
+                    val skipUri = Uri.parse("meditime://skip_dose?docId=$encodedDocId&doseTime=$encodedTime")
                     val skipIntent = HomeWidgetBackgroundIntent.getBroadcast(context, skipUri)
                     setOnClickPendingIntent(R.id.widget_btn_skip_dose, skipIntent)
                 } else {
-                    // No hay dosis pendiente: Ocultar los 3 botones y mostrar icono verde
+                    setViewVisibility(R.id.widget_doses_container, View.GONE)
                     setViewVisibility(R.id.widget_actions_container, View.GONE)
-                    setViewVisibility(R.id.widget_status_pending_container, View.GONE)
-                    setViewVisibility(R.id.widget_status_done_container, View.VISIBLE)
+                    setViewVisibility(R.id.widget_done_container, View.VISIBLE)
                 }
-
-                // Intent Asistente Midi
-                val midiUri = Uri.parse("meditime://midi_chat")
-                val midiIntent = HomeWidgetLaunchIntent.getActivity(
-                    context,
-                    MainActivity::class.java,
-                    midiUri
-                )
-                setOnClickPendingIntent(R.id.widget_header_midi_btn, midiIntent)
             }
 
             appWidgetManager.updateAppWidget(appWidgetId, views)
+            appWidgetManager.notifyAppWidgetViewDataChanged(appWidgetId, R.id.widget_doses_list)
         }
     }
 }

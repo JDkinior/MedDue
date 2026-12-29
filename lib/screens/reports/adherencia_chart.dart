@@ -54,7 +54,7 @@ class AdherenceBarChart extends StatelessWidget {
           rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
         ),
         barGroups: [
-          makeGroupData(0, tomadas, barColor: kPrimaryColor),
+          makeGroupData(0, tomadas, barColor: AppTheme.primaryColor),
           makeGroupData(1, omitidas, barColor: AppTheme.errorColor),
         ],
       ),

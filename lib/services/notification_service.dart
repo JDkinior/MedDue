@@ -19,6 +19,7 @@ import 'package:timezone/timezone.dart' as tz;
 import 'package:timezone/data/latest.dart' as tz;
 import 'package:meditime/services/preference_service.dart';
 import 'package:meditime/services/alarm_sound_service.dart';
+import 'package:meditime/services/system_settings_service.dart';
 import 'package:meditime/firebase_options.dart';
 
 import 'package:meditime/core/navigator_key.dart';
@@ -85,24 +86,51 @@ Future<void> handleNotificationActionBackground(
     // Si el usuario toca el cuerpo de la notificación (no los botones de acción)
     if (actionId == null) {
       debugPrint('🔥 DEEP LINKING: El usuario pulsó la notificación.');
-      
+
       final parts = payload.split('|');
-      
-      // Si es una alarma de pantalla completa, navegar a AlarmRingingPage
-      // (el sonido sigue activo, AlarmRingingPage lo detendrá cuando el usuario actúe)
-      if (isAlarmMode) {
-        NotificationService._navigateToAlarmScreen(
-          payload,
-          notificationId: notificationResponse.id,
-        );
-      } else if (parts.length >= 3) {
-        // Para notificaciones activas normales, ir a detalles
+      if (parts.length >= 3) {
         final userId = parts[1];
         final docId = parts[2];
         final dateTimeStr = parts.length >= 4 ? parts[3] : null;
-        final profileId = parts.length >= 5 && parts[4].isNotEmpty ? parts[4] : null;
-        
-        NotificationService._navigateToDetail(userId, docId, dateTimeStr, profileId);
+        final profileId = isAlarmMode
+            ? (parts.length >= 11 && parts[10].isNotEmpty ? parts[10] : null)
+            : (parts.length >= 5 && parts[4].isNotEmpty ? parts[4] : null);
+        final doseTime = dateTimeStr != null ? DateTime.tryParse(dateTimeStr) : null;
+
+        final allowed = await NotificationService.shouldAllowNotificationNavigation(
+          userId: userId,
+          docId: docId,
+          doseTime: doseTime,
+        );
+
+        if (!allowed) {
+          debugPrint(
+            '🔥 GUARD: Bloqueando navegación desde notificación antigua/revocada/otra cuenta ($userId|$docId)',
+          );
+          try {
+            await AlarmSoundService.stopAlarm();
+          } catch (_) {}
+          if (notificationResponse.id != null) {
+            await NotificationService.cancelFlutterLocalNotificationById(
+              notificationResponse.id!,
+            );
+          } else {
+            await NotificationService.cancelAllAlarmNotifications();
+          }
+          return;
+        }
+
+        // Si es una alarma de pantalla completa, navegar a AlarmRingingPage
+        // (el sonido sigue activo, AlarmRingingPage lo detendrá cuando el usuario actúe)
+        if (isAlarmMode) {
+          await NotificationService._navigateToAlarmScreen(
+            payload,
+            notificationId: notificationResponse.id,
+          );
+        } else {
+          // Para notificaciones activas normales, ir a detalles
+          NotificationService._navigateToDetail(userId, docId, dateTimeStr, profileId);
+        }
       }
       return;
     }
@@ -137,6 +165,56 @@ class NotificationService {
   static bool _isCoreInitialized = false;
 
   static bool _permissionsHaveBeenRequested = false;
+
+  static final Set<int> _triggeredOverdueFollowUps = <int>{};
+  static String? _lastHandledLaunchSignature;
+
+  @visibleForTesting
+  static void resetLaunchStateForTesting() {
+    _lastHandledLaunchSignature = null;
+  }
+
+  /// Valida si una notificación tocada (o el intent de lanzamiento) corresponde
+  /// al usuario actual, a un tratamiento no revocado y a una dosis que no haya
+  /// sido ya marcada localmente como tomada u omitida.
+  @visibleForTesting
+  static Future<bool> shouldAllowNotificationNavigation({
+    required String userId,
+    required String docId,
+    DateTime? doseTime,
+    PreferenceService? preferenceService,
+  }) async {
+    try {
+      final prefs = preferenceService ?? PreferenceService();
+      final currentUserId = await prefs.getCurrentUserId();
+      if (currentUserId == null || currentUserId != userId) {
+        return false;
+      }
+      final isRevoked = await prefs.isTreatmentRevoked(
+        userId,
+        docId,
+        reload: false,
+      );
+      if (isRevoked) {
+        return false;
+      }
+      if (doseTime != null) {
+        final localStatuses = await prefs.getLocalDoseStatuses(userId, docId);
+        for (final entry in localStatuses.entries) {
+          final status = entry.value;
+          if (status != 'tomada' && status != 'omitida') continue;
+          final dt = DateTime.tryParse(entry.key);
+          if (dt != null && dt.difference(doseTime).inMinutes.abs() <= 60) {
+            return false;
+          }
+        }
+      }
+      return true;
+    } catch (e) {
+      debugPrint('Error validando navegación de notificación: $e');
+      return false;
+    }
+  }
 
   /// Calcula un ID de notificación determinista basado en el documento y la dosis,
   /// permitiendo cancelar la notificación específica desde cualquier pantalla o widget.
@@ -907,6 +985,170 @@ class NotificationService {
     }
   }
 
+  /// Verifica si un tratamiento de un perfil gestionado tiene una dosis reciente
+  /// (ya vencida o en estado `notificada` dentro de las últimas 2 horas) que aún no
+  /// ha sido marcada como `tomada` ni `omitida`, y programa (o cancela) la alarma
+  /// de seguimiento `isMissedCheck` para `doseTime + delayMinutes`.
+  static Future<void> scheduleMissedDoseFollowUpIfNeeded({
+    required Tratamiento tratamiento,
+    required String userId,
+    required CaregiverProfile profile,
+    required int delayMinutes,
+  }) async {
+    try {
+      final now = DateTime.now();
+      final intervalHours = tratamiento.intervaloDosis.inHours > 0
+          ? tratamiento.intervaloDosis.inHours
+          : 8;
+      final toleranceMinutes = ((intervalHours * 60) ~/ 2).clamp(15, 180);
+
+      DateTime? recentDueDose;
+
+      // 1. Buscar primero una dosis marcada como `notificada` recientemente
+      for (final entry in tratamiento.doseStatus.entries) {
+        if (entry.value != DoseStatus.notificada) continue;
+        final dt = DateTime.tryParse(entry.key);
+        if (dt == null) continue;
+        if (!dt.isAfter(now.add(const Duration(minutes: 1))) &&
+            now.difference(dt) <= const Duration(hours: 2)) {
+          if (recentDueDose == null || dt.isAfter(recentDueDose)) {
+            recentDueDose = dt;
+          }
+        }
+      }
+
+      // 2. Si no apareció en doseStatus, recorrer la rejilla canónica reciente
+      if (recentDueDose == null) {
+        final step = tratamiento.intervaloDosis.inMinutes > 0
+            ? tratamiento.intervaloDosis
+            : Duration(hours: intervalHours);
+        DateTime cursor = DateTime(
+          tratamiento.fechaInicioTratamiento.year,
+          tratamiento.fechaInicioTratamiento.month,
+          tratamiento.fechaInicioTratamiento.day,
+          tratamiento.horaPrimeraDosis.hour,
+          tratamiento.horaPrimeraDosis.minute,
+        );
+        DateTime? lastCandidate;
+        while (!cursor.isAfter(now) &&
+            !cursor.isAfter(tratamiento.fechaFinTratamiento)) {
+          lastCandidate = cursor;
+          cursor = cursor.add(step);
+        }
+        if (lastCandidate != null &&
+            now.difference(lastCandidate) <= const Duration(hours: 2)) {
+          recentDueDose = lastCandidate;
+        }
+      }
+
+      if (recentDueDose == null) return;
+
+      final notifId = getNotificationIdForDose(tratamiento.id, recentDueDose);
+      final missedCheckAlarmId = (notifId ^ 0x4D495353) & 0x7FFFFFFF;
+
+      // Verificar si ya fue tomada u omitida en Firestore o localmente
+      bool alreadyResolved = false;
+      for (final entry in tratamiento.doseStatus.entries) {
+        final dt = DateTime.tryParse(entry.key);
+        if (dt != null &&
+            dt.difference(recentDueDose).inMinutes.abs() <= toleranceMinutes &&
+            (entry.value == DoseStatus.tomada ||
+                entry.value == DoseStatus.omitida)) {
+          alreadyResolved = true;
+          break;
+        }
+      }
+
+      if (!alreadyResolved) {
+        final localStatuses = await PreferenceService()
+            .getLocalDoseStatuses(userId, tratamiento.id);
+        for (final entry in localStatuses.entries) {
+          final dt = DateTime.tryParse(entry.key);
+          if (dt != null &&
+              dt.difference(recentDueDose).inMinutes.abs() <= toleranceMinutes &&
+              (entry.value == 'tomada' || entry.value == 'omitida')) {
+            alreadyResolved = true;
+            break;
+          }
+        }
+      }
+
+      if (alreadyResolved) {
+        await AndroidAlarmManager.cancel(missedCheckAlarmId);
+        _triggeredOverdueFollowUps.remove(missedCheckAlarmId);
+        return;
+      }
+
+      final safeDelay = delayMinutes > 0 ? delayMinutes : 15;
+      final targetTime = recentDueDose.add(Duration(minutes: safeDelay));
+      final baseParams = _buildAlarmParams(
+        nombreMedicamento: tratamiento.nombreMedicamento,
+        presentacion: tratamiento.presentacion,
+        intervaloHoras: intervalHours,
+        fechaInicioTratamiento: tratamiento.canonicalFirstDoseDateTime,
+        horaPrimeraDosis: tratamiento.horaPrimeraDosis,
+        fechaFinTratamiento: tratamiento.fechaFinTratamiento,
+        prescriptionAlarmId: tratamiento.prescriptionAlarmId,
+        userId: userId,
+        docId: tratamiento.id,
+        doseTime: recentDueDose,
+        canonicalDoseTime: recentDueDose,
+        profileId: profile.id,
+        pacienteNombre: profile.name,
+        habitacion: profile.roomNumber,
+        categoria: profile.category,
+        dosisPorToma: tratamiento.dosisPorToma,
+        isExternalUser: profile.isExternalUser,
+        linkedUid: profile.linkedUid,
+        isAnimal: profile.isAnimal,
+        isSnooze: false,
+      );
+      final missedParams = <String, dynamic>{
+        ...baseParams,
+        'isMissedCheck': true,
+        'missedDelayMinutes': safeDelay,
+        'isSnooze': false,
+      };
+
+      if (targetTime.isAfter(now)) {
+        await scheduleAlarmResilient(
+          scheduleTime: targetTime,
+          alarmId: missedCheckAlarmId,
+          params: missedParams,
+          rescheduleOnReboot: true,
+          fallbackTitle: '⚠️ Dosis pendiente para ${profile.name}',
+          fallbackBody:
+              'Revisa si ya se administró ${tratamiento.nombreMedicamento}.',
+          fallbackPayload:
+              'active_notification|$userId|${tratamiento.id}|${recentDueDose.toIso8601String()}|${profile.id}',
+        );
+        debugPrint(
+          "⏰ Seguimiento programado para '${tratamiento.nombreMedicamento}' (${profile.name}) a las $targetTime (ID: $missedCheckAlarmId)",
+        );
+      } else if (now.difference(targetTime) <= const Duration(minutes: 60) &&
+          _triggeredOverdueFollowUps.add(missedCheckAlarmId)) {
+        await scheduleAlarmResilient(
+          scheduleTime: now.add(const Duration(seconds: 3)),
+          alarmId: missedCheckAlarmId,
+          params: missedParams,
+          rescheduleOnReboot: false,
+          fallbackTitle: '⚠️ Dosis pendiente para ${profile.name}',
+          fallbackBody:
+              'Revisa si ya se administró ${tratamiento.nombreMedicamento}.',
+          fallbackPayload:
+              'active_notification|$userId|${tratamiento.id}|${recentDueDose.toIso8601String()}|${profile.id}',
+        );
+        debugPrint(
+          "⏰ Seguimiento inmediato (vencido hace ${now.difference(targetTime).inMinutes}m) para '${tratamiento.nombreMedicamento}' (${profile.name}) (ID: $missedCheckAlarmId)",
+        );
+      }
+    } catch (e) {
+      debugPrint(
+        "Aviso programando seguimiento de dosis reciente en '${tratamiento.nombreMedicamento}': $e",
+      );
+    }
+  }
+
   /// Aplaza una notificación por un número determinado de minutos.
   ///
   /// Utiliza un ID de alarma dedicado (`getSnoozeAlarmIdForDoc`) con `AndroidAlarmManager`
@@ -975,16 +1217,11 @@ class NotificationService {
           'isSnooze': true,
         };
 
-        scheduledViaAlarmManager = await AndroidAlarmManager.oneShotAt(
-          snoozeDateTime,
-          getSnoozeAlarmIdForDoc(docId),
-          alarmCallbackLogic,
-          exact: true,
-          wakeup: true,
-          alarmClock: true,
-          rescheduleOnReboot: true,
-          allowWhileIdle: true,
+        scheduledViaAlarmManager = await scheduleAlarmResilient(
+          scheduleTime: snoozeDateTime,
+          alarmId: getSnoozeAlarmIdForDoc(docId),
           params: snoozeParams,
+          rescheduleOnReboot: true,
         );
       } catch (e) {
         debugPrint("Aviso programando snooze vía AndroidAlarmManager: $e");
@@ -1241,16 +1478,17 @@ class NotificationService {
 
       await pref.saveTreatmentScheduleCache(completeParams);
 
-      await AndroidAlarmManager.oneShotAt(
-        primeraDosisDateTime,
-        prescriptionAlarmManagerId,
-        alarmCallbackLogic,
-        exact: true,
-        wakeup: true,
-        alarmClock: true,
-        rescheduleOnReboot: true,
-        allowWhileIdle: true,
+      await scheduleAlarmResilient(
+        scheduleTime: primeraDosisDateTime,
+        alarmId: prescriptionAlarmManagerId,
         params: completeParams,
+        rescheduleOnReboot: true,
+        fallbackTitle: 'Hora de tomar: $nombreMedicamento',
+        fallbackBody: profile != null
+            ? 'Suministrar ${dosisPorToma ?? 1} $presentacion a ${profile.name}.'
+            : 'Por favor, confirma si tomaste tu dosis.',
+        fallbackPayload:
+            'active_notification|$userId|$docId|${effectiveCanonical.toIso8601String()}|${profile?.id ?? ""}',
       );
     }
   }
@@ -1270,7 +1508,8 @@ class NotificationService {
     );
   }
 
-  /// Desactiva y cancela todas las alarmas de tratamientos de pacientes de Modo Cuidador.
+  /// Desactiva y cancela únicamente las alarmas y notificaciones de tratamientos de
+  /// pacientes de Modo Cuidador, sin afectar alarmas personales activas.
   static Future<void> deactivateCaregiverAlarms({
     required String userId,
     List<CaregiverProfile>? profiles,
@@ -1281,7 +1520,9 @@ class NotificationService {
     final prefs = PreferenceService();
 
     try {
-      final targetProfiles = profiles ?? await fs.getCaregiverProfiles(userId);
+      final targetProfiles = (profiles != null && profiles.isNotEmpty)
+          ? profiles
+          : await fs.getCaregiverProfiles(userId);
       for (final profile in targetProfiles.where((p) => !p.isAnimal)) {
         try {
           final treatments = await fs.getMedicamentos(userId, profile);
@@ -1300,6 +1541,34 @@ class NotificationService {
     }
 
     try {
+      final cachedSchedules = await prefs.getAllTreatmentScheduleCachesForUser(userId);
+      for (final cached in cachedSchedules) {
+        final profileId = cached['profileId'] as String?;
+        final isAnimal = cached['isAnimal'] as bool? ?? false;
+        if (profileId != null && profileId.isNotEmpty && !isAnimal) {
+          final alarmId = cached['prescriptionAlarmId'] as int?;
+          final docId = cached['docId'] as String?;
+          final doseTime = cached['doseTime'] != null
+              ? DateTime.tryParse(cached['doseTime'] as String)
+              : null;
+          if (alarmId != null && alarmId != 0) {
+            await cancelTreatmentAlarms(alarmId, docId: docId);
+          }
+          if (docId != null && docId.isNotEmpty) {
+            final notifId = (cached['currentNotificationId'] as int?) ??
+                getNotificationIdForDose(docId, doseTime);
+            await cancelFlutterLocalNotificationById(notifId);
+            final missedId = (notifId ^ 0x4D495353) & 0x7FFFFFFF;
+            await AndroidAlarmManager.cancel(missedId);
+            await cancelFlutterLocalNotificationById(missedId);
+          }
+        }
+      }
+    } catch (e) {
+      debugPrint("Error cancelando entradas cacheadas de cuidador: $e");
+    }
+
+    try {
       final cachedAlarmIds = await prefs.getCaregiverAlarmIds();
       for (final alarmId in cachedAlarmIds) {
         await cancelTreatmentAlarms(alarmId);
@@ -1309,9 +1578,7 @@ class NotificationService {
       debugPrint("Error cancelando alarmas cacheadas de cuidador: $e");
     }
 
-    await cancelAllAlarmNotifications();
-    await stopAlarmSound();
-    debugPrint("✅ Alarmas de Modo Cuidador desactivadas.");
+    debugPrint("✅ Alarmas de Modo Cuidador desactivadas (alarmas personales preservadas).");
   }
 
   /// Activa y reprograma las próximas dosis de todos los tratamientos de Modo Cuidador.
@@ -1325,9 +1592,11 @@ class NotificationService {
     final prefs = PreferenceService();
 
     try {
-      final targetProfiles = profiles ?? await fs.getCaregiverProfiles(userId);
+      final targetProfiles = (profiles != null && profiles.isNotEmpty)
+          ? profiles
+          : await fs.getCaregiverProfiles(userId);
       final now = DateTime.now();
-      final List<int> scheduledIds = [];
+      final Set<int> scheduledIds = (await prefs.getCaregiverAlarmIds()).toSet();
 
       for (final profile in targetProfiles.where((p) => !p.isAnimal)) {
         try {
@@ -1346,7 +1615,7 @@ class NotificationService {
       }
 
       if (scheduledIds.isNotEmpty) {
-        await prefs.saveCaregiverAlarmIds(scheduledIds);
+        await prefs.saveCaregiverAlarmIds(scheduledIds.toList());
       }
       debugPrint("✅ Alarmas de Modo Cuidador activadas (${scheduledIds.length} series).");
     } catch (e) {
@@ -1354,7 +1623,8 @@ class NotificationService {
     }
   }
 
-  /// Desactiva y cancela todas las alarmas de tratamientos de animales/mascotas de Modo Animales.
+  /// Desactiva y cancela únicamente las alarmas y notificaciones de tratamientos de
+  /// animales/mascotas de Modo Animales, sin afectar alarmas personales activas.
   static Future<void> deactivateAnimalAlarms({
     required String userId,
     List<CaregiverProfile>? profiles,
@@ -1365,7 +1635,9 @@ class NotificationService {
     final prefs = PreferenceService();
 
     try {
-      final targetProfiles = profiles ?? await fs.getCaregiverProfiles(userId);
+      final targetProfiles = (profiles != null && profiles.isNotEmpty)
+          ? profiles
+          : await fs.getCaregiverProfiles(userId);
       for (final profile in targetProfiles.where((p) => p.isAnimal)) {
         try {
           final treatments = await fs.getMedicamentos(userId, profile);
@@ -1384,6 +1656,34 @@ class NotificationService {
     }
 
     try {
+      final cachedSchedules = await prefs.getAllTreatmentScheduleCachesForUser(userId);
+      for (final cached in cachedSchedules) {
+        final profileId = cached['profileId'] as String?;
+        final isAnimal = cached['isAnimal'] as bool? ?? false;
+        if (profileId != null && profileId.isNotEmpty && isAnimal) {
+          final alarmId = cached['prescriptionAlarmId'] as int?;
+          final docId = cached['docId'] as String?;
+          final doseTime = cached['doseTime'] != null
+              ? DateTime.tryParse(cached['doseTime'] as String)
+              : null;
+          if (alarmId != null && alarmId != 0) {
+            await cancelTreatmentAlarms(alarmId, docId: docId);
+          }
+          if (docId != null && docId.isNotEmpty) {
+            final notifId = (cached['currentNotificationId'] as int?) ??
+                getNotificationIdForDose(docId, doseTime);
+            await cancelFlutterLocalNotificationById(notifId);
+            final missedId = (notifId ^ 0x4D495353) & 0x7FFFFFFF;
+            await AndroidAlarmManager.cancel(missedId);
+            await cancelFlutterLocalNotificationById(missedId);
+          }
+        }
+      }
+    } catch (e) {
+      debugPrint("Error cancelando entradas cacheadas de animales: $e");
+    }
+
+    try {
       final cachedAlarmIds = await prefs.getAnimalAlarmIds();
       for (final alarmId in cachedAlarmIds) {
         await cancelTreatmentAlarms(alarmId);
@@ -1393,9 +1693,7 @@ class NotificationService {
       debugPrint("Error cancelando alarmas cacheadas de animales: $e");
     }
 
-    await cancelAllAlarmNotifications();
-    await stopAlarmSound();
-    debugPrint("✅ Alarmas de Modo Animales desactivadas.");
+    debugPrint("✅ Alarmas de Modo Animales desactivadas (alarmas personales preservadas).");
   }
 
   /// Activa y reprograma las próximas dosis de todos los tratamientos de Modo Animales.
@@ -1409,9 +1707,11 @@ class NotificationService {
     final prefs = PreferenceService();
 
     try {
-      final targetProfiles = profiles ?? await fs.getCaregiverProfiles(userId);
+      final targetProfiles = (profiles != null && profiles.isNotEmpty)
+          ? profiles
+          : await fs.getCaregiverProfiles(userId);
       final now = DateTime.now();
-      final List<int> scheduledIds = [];
+      final Set<int> scheduledIds = (await prefs.getAnimalAlarmIds()).toSet();
 
       for (final profile in targetProfiles.where((p) => p.isAnimal)) {
         try {
@@ -1430,7 +1730,7 @@ class NotificationService {
       }
 
       if (scheduledIds.isNotEmpty) {
-        await prefs.saveAnimalAlarmIds(scheduledIds);
+        await prefs.saveAnimalAlarmIds(scheduledIds.toList());
       }
       debugPrint("✅ Alarmas de Modo Animales activadas (${scheduledIds.length} series).");
     } catch (e) {
@@ -1439,11 +1739,33 @@ class NotificationService {
   }
 
   /// Marca un tratamiento como revocado localmente (no se mostrarán notificaciones en callbacks offline)
+  /// y cancela únicamente sus propios snoozes y notificaciones sin afectar otros tratamientos.
   static Future<void> revokeTreatmentLocally(String userId, String docId) async {
     try {
-      await PreferenceService().addRevokedTreatment(userId, docId);
-      await cancelSnoozeForTreatment(docId: docId);
-      await cancelAllActiveAndroidNotifications();
+      final prefs = PreferenceService();
+      final cached = await prefs.getTreatmentScheduleCache(userId, docId);
+      final doseTime = cached?['doseTime'] != null
+          ? DateTime.tryParse(cached!['doseTime'] as String)
+          : null;
+      final alarmId = cached?['prescriptionAlarmId'] as int?;
+      final cachedNotifId = cached?['currentNotificationId'] as int?;
+
+      await prefs.addRevokedTreatment(userId, docId);
+      await cancelSnoozeForTreatment(
+        prescriptionAlarmId: alarmId,
+        docId: docId,
+        doseTime: doseTime,
+      );
+      if (alarmId != null && alarmId != 0) {
+        await AndroidAlarmManager.cancel(alarmId);
+      }
+      if (cachedNotifId != null) {
+        await cancelFlutterLocalNotificationById(cachedNotifId);
+        final missedId = (cachedNotifId ^ 0x4D495353) & 0x7FFFFFFF;
+        await AndroidAlarmManager.cancel(missedId);
+        await cancelFlutterLocalNotificationById(missedId);
+      }
+      await cancelFlutterLocalNotificationById(getNotificationIdForDose(docId));
     } catch (e) {
       debugPrint("Error revocando tratamiento localmente: $e");
     }
@@ -1493,23 +1815,47 @@ class NotificationService {
     final prefs = PreferenceService();
 
     try {
-      // 0. Sincronizar primero cualquier acción tomada/omitida/aplazada offline
+      // 0. Limpiar alarmas cacheadas huérfanas que pertenezcan a OTRAS cuentas
+      try {
+        final allCached = await prefs.getAllTreatmentScheduleCaches();
+        for (final cached in allCached) {
+          final cachedUserId = cached['userId'] as String?;
+          final cachedDocId = cached['docId'] as String?;
+          final cachedAlarmId = cached['prescriptionAlarmId'] as int?;
+          if (cachedUserId != null && cachedUserId != userId) {
+            if (cachedAlarmId != null && cachedAlarmId != 0) {
+              await cancelTreatmentAlarms(cachedAlarmId, docId: cachedDocId);
+            }
+            if (cachedDocId != null) {
+              await prefs.removeTreatmentScheduleCache(cachedUserId, cachedDocId);
+            }
+          }
+        }
+      } catch (e) {
+        debugPrint("Aviso limpiando alarmas cacheadas de otras cuentas: $e");
+      }
+
+      // 0.1 Sincronizar primero cualquier acción tomada/omitida/aplazada offline
       try {
         await firestoreService.syncPendingOfflineActions(userId);
       } catch (e) {
         debugPrint("Aviso sincronizando acciones offline previas: $e");
       }
 
-      int reactivatedCount = 0;
+      bool personalLoaded = false;
+      bool profilesLoaded = false;
+      final Set<String> activeDocIds = <String>{};
 
       // 1. Reactivar tratamientos personales del usuario (usando getMedicamentos con fallback a caché)
       try {
         final List<Tratamiento> todosLosTratamientos =
             await firestoreService.getMedicamentos(userId);
+        personalLoaded = true;
 
         for (var tratamiento in todosLosTratamientos) {
+          activeDocIds.add(tratamiento.id);
+          await prefs.removeRevokedTreatment(userId, tratamiento.id);
           await _reactivateSingleTreatment(tratamiento, userId, null);
-          reactivatedCount++;
         }
       } catch (e) {
         debugPrint("Aviso al reactivar tratamientos personales: $e");
@@ -1518,6 +1864,7 @@ class NotificationService {
       // 2. Reactivar tratamientos de perfiles asignados en Modo Cuidador / Animales
       try {
         final profiles = await firestoreService.getCaregiverProfiles(userId);
+        bool allProfilesOk = true;
 
         for (var profile in profiles) {
           try {
@@ -1525,19 +1872,42 @@ class NotificationService {
                 await firestoreService.getMedicamentos(userId, profile);
 
             for (var tratamiento in profileTreatments) {
+              activeDocIds.add(tratamiento.id);
+              await prefs.removeRevokedTreatment(userId, tratamiento.id);
               await _reactivateSingleTreatment(tratamiento, userId, profile);
-              reactivatedCount++;
             }
           } catch (pe) {
+            allProfilesOk = false;
             debugPrint("Aviso al reactivar tratamientos del perfil ${profile.name}: $pe");
           }
         }
+        profilesLoaded = allProfilesOk;
       } catch (ce) {
         debugPrint("Aviso al cargar perfiles de cuidador para reactivación: $ce");
       }
 
-      // 3. Respaldo 100% offline desde PreferenceService si la caché de Firestore estaba vacía
-      if (reactivatedCount == 0) {
+      // 2.1 Podar horarios cacheados de este usuario que ya NO existan en Firestore
+      if (personalLoaded && profilesLoaded) {
+        try {
+          final userCached = await prefs.getAllTreatmentScheduleCachesForUser(userId);
+          for (final params in userCached) {
+            final cachedDocId = params['docId'] as String?;
+            final cachedAlarmId = params['prescriptionAlarmId'] as int?;
+            if (cachedDocId != null && !activeDocIds.contains(cachedDocId)) {
+              if (cachedAlarmId != null && cachedAlarmId != 0) {
+                await cancelTreatmentAlarms(cachedAlarmId, docId: cachedDocId);
+              }
+              await prefs.addRevokedTreatment(userId, cachedDocId);
+              debugPrint("Reactivación: Alarma huérfana cancelada y revocada para docId=$cachedDocId");
+            }
+          }
+        } catch (e) {
+          debugPrint("Aviso podando alarmas huérfanas del usuario: $e");
+        }
+      }
+
+      // 3. Respaldo 100% offline desde PreferenceService solo si Firestore no cargó
+      if (!personalLoaded) {
         final cachedSchedules =
             await prefs.getAllTreatmentScheduleCachesForUser(userId);
         for (final params in cachedSchedules) {
@@ -1629,6 +1999,96 @@ class NotificationService {
     }
   }
 
+  /// Programa una alarma de Android con degradación progresiva ante revocación de
+  /// permisos (`SCHEDULE_EXACT_ALARM`), modo Doze o fallos del servicio nativo:
+  /// 1. `exact: true, alarmClock: true, allowWhileIdle: true, wakeup: true`
+  /// 2. `exact: true, alarmClock: false, allowWhileIdle: true, wakeup: true`
+  /// 3. `exact: false, alarmClock: false, allowWhileIdle: true, wakeup: true`
+  /// 4. Respaldo opcional con `flutter_local_notifications.zonedSchedule` (inexactAllowWhileIdle).
+  static Future<bool> scheduleAlarmResilient({
+    required DateTime scheduleTime,
+    required int alarmId,
+    required Map<String, dynamic> params,
+    bool rescheduleOnReboot = true,
+    String? fallbackTitle,
+    String? fallbackBody,
+    String? fallbackPayload,
+  }) async {
+    final attempts = <({bool exact, bool alarmClock, String label})>[
+      (exact: true, alarmClock: true, label: 'exact+alarmClock'),
+      (exact: true, alarmClock: false, label: 'exact+allowWhileIdle'),
+      (exact: false, alarmClock: false, label: 'inexact+allowWhileIdle'),
+    ];
+
+    for (final attempt in attempts) {
+      try {
+        final ok = await AndroidAlarmManager.oneShotAt(
+          scheduleTime,
+          alarmId,
+          alarmCallbackLogic,
+          exact: attempt.exact,
+          wakeup: true,
+          alarmClock: attempt.alarmClock,
+          rescheduleOnReboot: rescheduleOnReboot,
+          allowWhileIdle: true,
+          params: params,
+        );
+        if (ok) {
+          debugPrint(
+            'ALARM [${attempt.label}] programada para $scheduleTime (ID: $alarmId)',
+          );
+          return true;
+        }
+        debugPrint(
+          'ALARM [${attempt.label}] retornó false para ID $alarmId; intentando siguiente nivel...',
+        );
+      } catch (e) {
+        debugPrint(
+          'ALARM [${attempt.label}] falló para ID $alarmId ($e); intentando siguiente nivel...',
+        );
+      }
+    }
+
+    if (fallbackTitle != null && fallbackTitle.isNotEmpty) {
+      try {
+        final tzTime = tz.TZDateTime.from(scheduleTime, tz.local);
+        final safeTzTime = tzTime.isAfter(tz.TZDateTime.now(tz.local))
+            ? tzTime
+            : tz.TZDateTime.now(tz.local).add(const Duration(seconds: 5));
+        await _notificationsPlugin.zonedSchedule(
+          alarmId.abs() % 2147483647,
+          fallbackTitle,
+          fallbackBody ?? 'Hora de tomar tu medicamento.',
+          safeTzTime,
+          const NotificationDetails(
+            android: AndroidNotificationDetails(
+              'meditime_active_dosis_channel',
+              'MedDue Dosis Activas',
+              channelDescription:
+                  'Canal para notificaciones de dosis que requieren acción del usuario.',
+              importance: Importance.max,
+              priority: Priority.high,
+              playSound: true,
+              enableVibration: true,
+              fullScreenIntent: true,
+              category: AndroidNotificationCategory.alarm,
+            ),
+          ),
+          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+          payload: fallbackPayload,
+        );
+        debugPrint(
+          'ALARM [zonedSchedule fallback] programada para $safeTzTime (ID: $alarmId)',
+        );
+        return true;
+      } catch (zonedErr) {
+        debugPrint('ALARM [zonedSchedule fallback] también falló: $zonedErr');
+      }
+    }
+
+    return false;
+  }
+
   /// Programa una alarma que puede funcionar sin conexión a internet.
   ///
   /// Esto es posible porque todos los datos necesarios para la siguiente alarma
@@ -1640,20 +2100,26 @@ class NotificationService {
   }) async {
     try {
       await PreferenceService().saveTreatmentScheduleCache(params);
-      await AndroidAlarmManager.oneShotAt(
-        scheduleTime,
-        alarmId,
-        alarmCallbackLogic,
-        exact: true,
-        wakeup: true,
-        alarmClock: true,
-        rescheduleOnReboot: true,
-        allowWhileIdle: true,
+      final nombreMed = (params['nombreMedicamento'] as String?) ?? 'Medicamento';
+      final userId = (params['userId'] as String?) ?? '';
+      final docId = (params['docId'] as String?) ?? '';
+      final profileId = (params['profileId'] as String?) ?? '';
+      final paciente = params['pacienteNombre'] as String?;
+      final ok = await scheduleAlarmResilient(
+        scheduleTime: scheduleTime,
+        alarmId: alarmId,
         params: params,
+        rescheduleOnReboot: true,
+        fallbackTitle: 'Hora de tomar: $nombreMed',
+        fallbackBody: (paciente != null && paciente.isNotEmpty)
+            ? 'Suministrar dosis a $paciente.'
+            : 'Por favor, confirma si tomaste tu dosis.',
+        fallbackPayload:
+            'active_notification|$userId|$docId|${scheduleTime.toIso8601String()}|$profileId',
       );
-      debugPrint(
-        "Alarma offline programada para: $scheduleTime con ID: $alarmId",
-      );
+      if (!ok) {
+        debugPrint("ADVERTENCIA: Ningún nivel de programación pudo registrar la alarma offline ID: $alarmId");
+      }
     } catch (e) {
       debugPrint("ERROR programando alarma offline: $e");
     }
@@ -1714,6 +2180,7 @@ class NotificationService {
       'linkedUid': linkedUid,
       'isAnimal': isAnimal ?? false,
       'isSnooze': isSnooze ?? false,
+      'workspaceOwnerUid': FirestoreService.activeWorkspaceOwnerUid,
 
       // Metadatos adicionales
       'scheduledAt': DateTime.now().toIso8601String(),
@@ -1787,16 +2254,17 @@ class NotificationService {
 
     await pref.saveTreatmentScheduleCache(params);
 
-    await AndroidAlarmManager.oneShotAt(
-      scheduleTime,
-      tratamiento.prescriptionAlarmId,
-      alarmCallbackLogic,
-      exact: true,
-      wakeup: true,
-      alarmClock: true,
-      rescheduleOnReboot: true,
-      allowWhileIdle: true,
+    await scheduleAlarmResilient(
+      scheduleTime: scheduleTime,
+      alarmId: tratamiento.prescriptionAlarmId,
       params: params,
+      rescheduleOnReboot: true,
+      fallbackTitle: 'Hora de tomar: ${tratamiento.nombreMedicamento}',
+      fallbackBody: profile != null
+          ? 'Suministrar ${tratamiento.dosisPorToma} ${tratamiento.presentacion} a ${profile.name}.'
+          : 'Por favor, confirma si tomaste tu dosis.',
+      fallbackPayload:
+          'active_notification|$userId|${tratamiento.id}|${effectiveCanonical.toIso8601String()}|${profile?.id ?? ""}',
     );
     debugPrint("Alarma reprogramada para: $scheduleTime (canónica: $effectiveCanonical) (${profile?.name ?? 'Personal'})");
   }
@@ -2020,7 +2488,12 @@ class NotificationService {
       
       final userId = parts[1];
       final docId = parts[2];
-      final doseTime = DateTime.parse(parts[3]);
+      final parsedDoseTime = DateTime.tryParse(parts[3]);
+      if (parsedDoseTime == null) {
+        debugPrint('🔥 FECHA DE DOSIS INVÁLIDA EN PAYLOAD: ${parts[3]}');
+        return;
+      }
+      final doseTime = parsedDoseTime;
       final String? profileId = payload.startsWith('alarm_mode')
           ? (parts.length >= 11 && parts[10].isNotEmpty ? parts[10] : null)
           : (parts.length >= 5 && parts[4].isNotEmpty ? parts[4] : null);
@@ -2190,21 +2663,33 @@ class NotificationService {
   /// Verifica si la aplicación fue iniciada por el usuario al tocar una notificación.
   static Future<void> checkAppLaunchedFromNotification() async {
     try {
-      final NotificationAppLaunchDetails? launchDetails = 
+      final NotificationAppLaunchDetails? launchDetails =
           await _notificationsPlugin.getNotificationAppLaunchDetails();
-      
-      if (launchDetails != null && launchDetails.didNotificationLaunchApp) {
-        debugPrint('🚀 APP ABIERTA POR NOTIFICACIÓN');
-        if (launchDetails.notificationResponse != null) {
-          await handleNotificationActionBackground(launchDetails.notificationResponse!);
+
+      if (launchDetails != null &&
+          launchDetails.didNotificationLaunchApp &&
+          launchDetails.notificationResponse != null) {
+        final resp = launchDetails.notificationResponse!;
+        // Consumir inmediatamente los extras del Intent nativo en Android para evitar
+        // que se vuelva a disparar la misma alarma en futuros inicios de sesión.
+        await SystemSettingsService.clearLaunchNotificationIntent();
+
+        final signature = '${resp.id}|${resp.actionId}|${resp.payload}';
+        if (_lastHandledLaunchSignature == signature) {
+          debugPrint('🚀 Intent de lanzamiento de notificación ya procesado. Omitiendo.');
+          return;
         }
+        _lastHandledLaunchSignature = signature;
+
+        debugPrint('🚀 APP ABIERTA POR NOTIFICACIÓN');
+        await handleNotificationActionBackground(resp);
       }
     } catch (e) {
       debugPrint('ERROR verificando lanzamiento por notificación: $e');
     }
   }
 
-  static void _navigateToAlarmScreen(String payload, {int? notificationId}) {
+  static Future<void> _navigateToAlarmScreen(String payload, {int? notificationId}) async {
     try {
       final parts = payload.split('|');
       if (parts.length >= 4) {
@@ -2220,6 +2705,80 @@ class NotificationService {
         final resolvedNotificationId = notificationId ??
             (parts.length >= 10 ? int.tryParse(parts[9]) : null);
         final profileId = parts.length >= 11 && parts[10].isNotEmpty ? parts[10] : null;
+
+        // Validar que el tratamiento aún exista y la dosis no esté ya completada en Firestore
+        bool canOpen = true;
+        try {
+          final firebaseReady = await ensureFirebaseInitialized();
+          if (firebaseReady) {
+            final firestoreService = FirestoreService();
+            final resolved = await firestoreService.resolveMedicamentoWithProfile(
+              userId,
+              docId,
+              profileId: profileId,
+            );
+            final docRef = resolved?.docRef ??
+                firestoreService.getMedicamentoDocRef(userId, docId);
+            DocumentSnapshot doc;
+            try {
+              doc = await docRef.get().timeout(const Duration(seconds: 2));
+            } catch (_) {
+              doc = await docRef.get(const GetOptions(source: Source.cache));
+            }
+            if (!doc.exists) {
+              debugPrint('🚨 GUARD ALARMA: El tratamiento $docId ya no existe. Revocando y bloqueando.');
+              await revokeTreatmentLocally(userId, docId);
+              await AlarmSoundService.stopAlarm();
+              if (resolvedNotificationId != null) {
+                await cancelFlutterLocalNotificationById(resolvedNotificationId);
+              } else {
+                await cancelAllAlarmNotifications();
+              }
+              return;
+            }
+            final tratamiento = Tratamiento.fromFirestore(
+              doc as DocumentSnapshot<Map<String, dynamic>>,
+            );
+            final intervalHours = tratamiento.intervaloDosis.inHours > 0
+                ? tratamiento.intervaloDosis.inHours
+                : 8;
+            final toleranceMinutes = ((intervalHours * 60) ~/ 2).clamp(15, 180);
+            for (final entry in tratamiento.doseStatus.entries) {
+              if (entry.value != DoseStatus.tomada &&
+                  entry.value != DoseStatus.omitida) {
+                continue;
+              }
+              final dt = DateTime.tryParse(entry.key);
+              if (dt != null &&
+                  dt.difference(doseTime).inMinutes.abs() <= toleranceMinutes) {
+                debugPrint('🚨 GUARD ALARMA: La dosis de $doseTime ya fue registrada (${entry.value.value}).');
+                await AlarmSoundService.stopAlarm();
+                if (resolvedNotificationId != null) {
+                  await cancelFlutterLocalNotificationById(resolvedNotificationId);
+                } else {
+                  await cancelAllAlarmNotifications();
+                }
+                return;
+              }
+            }
+          } else {
+            canOpen = await PreferenceService().getTreatmentScheduleCache(userId, docId) != null;
+          }
+        } catch (e) {
+          debugPrint('Aviso verificando tratamiento antes de abrir AlarmRingingPage: $e');
+          canOpen = await PreferenceService().getTreatmentScheduleCache(userId, docId) != null;
+        }
+
+        if (!canOpen) {
+          debugPrint('🚨 GUARD ALARMA: Sin respaldo local ni remoto para $docId. Abortando pantalla de alarma.');
+          await AlarmSoundService.stopAlarm();
+          if (resolvedNotificationId != null) {
+            await cancelFlutterLocalNotificationById(resolvedNotificationId);
+          } else {
+            await cancelAllAlarmNotifications();
+          }
+          return;
+        }
 
         navigatorKey.currentState?.push(
           MaterialPageRoute(
@@ -2245,6 +2804,18 @@ class NotificationService {
 
   static void _navigateToDetail(String userId, String docId, String? dateTimeStr, [String? profileId]) async {
     try {
+      final date = dateTimeStr != null ? DateTime.tryParse(dateTimeStr) : null;
+      final allowed = await shouldAllowNotificationNavigation(
+        userId: userId,
+        docId: docId,
+        doseTime: date,
+      );
+      if (!allowed) {
+        debugPrint('GUARD DETALLE: Bloqueando navegación para tratamiento revocado/otra cuenta ($userId|$docId).');
+        await cancelAllAlarmNotifications();
+        return;
+      }
+
       final firestoreService = FirestoreService();
       final resolved = await firestoreService.resolveMedicamentoWithProfile(
         userId,
@@ -2260,17 +2831,19 @@ class NotificationService {
       }
       if (doc.exists) {
         final tratamiento = Tratamiento.fromFirestore(doc as DocumentSnapshot<Map<String, dynamic>>);
-        final date = dateTimeStr != null ? DateTime.tryParse(dateTimeStr) ?? DateTime.now() : DateTime.now();
+        final resolvedDate = date ?? DateTime.now();
         
         navigatorKey.currentState?.push(
           MaterialPageRoute(
             builder: (context) => DetalleRecetaPage(
               tratamiento: tratamiento,
-              horaDosis: date,
+              horaDosis: resolvedDate,
               profile: resolved?.profile,
             ),
           ),
         );
+      } else {
+        await revokeTreatmentLocally(userId, docId);
       }
     } catch (e) {
       debugPrint('Error en Deep Linking de notificación: $e');

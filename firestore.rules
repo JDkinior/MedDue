@@ -1,5 +1,32 @@
 rules_version = '2';
 
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Collection: /users/{userId}
+//   Existing user profile fields (including caregiverUid, caregivers,
+//   subscriptionInviteCode, subscriptionMaxSeats, subscriptionMembers).
+//   Subcollections: managed_profiles/{profileId}/userMedicamentos/{medicamentoId},
+//   chats/{chatId}.
+//
+// Collection: /medicamentos/{userId}
+//   Subcollection: userMedicamentos/{medicamentoId}.
+//
+// Collection: /subscription_invites/{code}
+// Document ID: invite code (e.g., MD-XXXX-XXXX)
+// Fields:
+//   - ownerUid: string (required, immutable, must match creator UID)
+//   - planId: string (required, max 64 chars)
+//   - tier: string (required, max 32 chars)
+//   - maxSeats: int (required, >= 2 and <= 1000)
+//   - organizationName: string or null (optional, max 120 chars)
+//   - expiresAt: string (ISO) or null (optional, max 64 chars)
+//   - active: bool (required)
+//   - createdAt: string (ISO) (required, immutable, max 64 chars)
+//
+// ===============================================================
+
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -20,9 +47,78 @@ service cloud.firestore {
         );
     }
 
+    // Check if the user document references an active subscription invite owned by ownerId
+    function hasActiveSubscriptionInvite(ownerId) {
+      let code = resource != null ? resource.data.get('subscriptionInviteCode', '') : '';
+      return isAuthenticated() &&
+        code is string &&
+        code.size() > 0 &&
+        exists(/databases/$(database)/documents/subscription_invites/$(code)) &&
+        get(/databases/$(database)/documents/subscription_invites/$(code)).data.active == true &&
+        get(/databases/$(database)/documents/subscription_invites/$(code)).data.ownerUid == ownerId;
+    }
+
+    // Check if the authenticated caller is an active premium member of ownerId's shared workspace
+    function isActiveWorkspaceMember(ownerId) {
+      return isAuthenticated() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('subscriptionOwnerUid', '') == ownerId &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('isPremium', false) == true;
+    }
+
+    function isValidSubscriptionInvite(data) {
+      return data.keys().hasOnly([
+          'ownerUid',
+          'planId',
+          'tier',
+          'maxSeats',
+          'organizationName',
+          'expiresAt',
+          'active',
+          'createdAt'
+        ]) &&
+        data.keys().hasAll([
+          'ownerUid',
+          'planId',
+          'tier',
+          'maxSeats',
+          'active',
+          'createdAt'
+        ]) &&
+        data.ownerUid is string && data.ownerUid.size() > 0 && data.ownerUid.size() <= 128 &&
+        data.planId is string && data.planId.size() > 0 && data.planId.size() <= 64 &&
+        data.tier is string && data.tier.size() > 0 && data.tier.size() <= 32 &&
+        data.maxSeats is int && data.maxSeats >= 2 && data.maxSeats <= 1000 &&
+        (!('organizationName' in data) || data.organizationName == null ||
+          (data.organizationName is string && data.organizationName.size() <= 120)) &&
+        (!('expiresAt' in data) || data.expiresAt == null ||
+          (data.expiresAt is string && data.expiresAt.size() <= 64)) &&
+        data.active is bool &&
+        data.createdAt is string && data.createdAt.size() > 0 && data.createdAt.size() <= 64;
+    }
+
+    match /subscription_invites/{code} {
+      // Permitir lectura puntual por código exacto a usuarios autenticados; prohibir enumeración
+      allow get: if isAuthenticated();
+      allow list: if false;
+
+      allow create: if isAuthenticated() &&
+        isValidSubscriptionInvite(request.resource.data) &&
+        request.resource.data.ownerUid == request.auth.uid;
+
+      allow update: if isAuthenticated() &&
+        resource.data.ownerUid == request.auth.uid &&
+        request.resource.data.ownerUid == resource.data.ownerUid &&
+        request.resource.data.createdAt == resource.data.createdAt &&
+        isValidSubscriptionInvite(request.resource.data);
+
+      allow delete: if isAuthenticated() &&
+        resource.data.ownerUid == request.auth.uid;
+    }
+
     match /users/{userId} {
-      // Bloquear acceso indiscriminado por ID: solo el dueño o el cuidador asignado pueden leer el perfil
-      allow get: if isOwner(userId) || isAssignedCaregiver(userId);
+      // Bloquear acceso indiscriminado por ID: dueño, cuidador asignado o usuario autenticado con invitación activa
+      allow get: if isOwner(userId) || isAssignedCaregiver(userId) || (isAuthenticated() && hasActiveSubscriptionInvite(userId));
       
       // Permitir búsqueda acotada a usuarios autenticados para vinculación de pacientes por email (máx. 5 resultados)
       allow list: if isAuthenticated() && request.query.limit <= 5;
@@ -37,15 +133,21 @@ service cloud.firestore {
            (resource.data.get('caregiverUid', '') == request.auth.uid ||
             ('caregivers' in resource.data && request.auth.uid in resource.data.caregivers)))
         )
+      ) || (
+        isAuthenticated() &&
+        hasActiveSubscriptionInvite(userId) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['subscriptionMembers']) &&
+        request.resource.data.subscriptionMembers is list &&
+        request.resource.data.subscriptionMembers.size() <= resource.data.get('subscriptionMaxSeats', 5)
       );
       
       allow delete: if isOwner(userId);
 
       match /managed_profiles/{profileId} {
-        allow read, write: if isOwner(userId);
+        allow read, write: if isOwner(userId) || isActiveWorkspaceMember(userId);
 
         match /userMedicamentos/{medicamentoId} {
-          allow read, write: if isOwner(userId);
+          allow read, write: if isOwner(userId) || isActiveWorkspaceMember(userId);
         }
       }
 

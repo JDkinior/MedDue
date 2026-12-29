@@ -94,9 +94,6 @@ class _AuthWrapperState extends State<AuthWrapper> {
     await NotificationService.checkAppLaunchedFromNotification();
     debugPrint("🔍 AuthWrapper: Verificación de lanzamiento por notificación completada");
 
-    // Limpiar lista de tratamientos revocados al iniciar sesión (evitar bloqueos antiguos)
-    await PreferenceService().clearRevokedTreatments();
-
     // Check mounted state after async operation
     if (!mounted) return;
 
@@ -190,7 +187,7 @@ class _AuthWrapperState extends State<AuthWrapper> {
         await prefService.saveTermsAccepted(
           user.uid,
           accepted: true,
-          version: data['termsAcceptedVersion'] as String? ?? '2.38.0',
+          version: data['termsAcceptedVersion'] as String? ?? '2.39.0',
         );
       }
     }

@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:meditime/notifiers/caregiver_notifier.dart';
 import 'package:meditime/notifiers/preference_notifier.dart';
+import 'package:meditime/notifiers/subscription_notifier.dart';
 import 'package:meditime/models/caregiver_profile.dart';
 import 'package:meditime/theme/app_theme.dart';
 import 'package:meditime/screens/caregiver/manage_caregiver_profiles_page.dart';
 import 'package:meditime/services/auth_service.dart';
+import 'package:meditime/core/app_icons.dart';
 
 class PatientSelectorDialog extends StatefulWidget {
   const PatientSelectorDialog({super.key});
@@ -47,7 +49,10 @@ class _PatientSelectorDialogState extends State<PatientSelectorDialog> {
   Widget build(BuildContext context) {
     final caregiverNotifier = context.watch<CaregiverNotifier>();
     final preferenceNotifier = context.watch<PreferenceNotifier>();
-    final isAnimalMode = preferenceNotifier.isAnimalMode || caregiverNotifier.modeType == CaregiverModeType.veterinario;
+    final subNotifier = context.watch<SubscriptionNotifier>();
+    final isAnimalMode = preferenceNotifier.isAnimalMode;
+    final showFamilyPetsSwitcher =
+        subNotifier.canUseCaregiverFamiliar && subNotifier.canUseAnimalHome;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final isClinico = caregiverNotifier.modeType == CaregiverModeType.clinico;
     final profiles = isAnimalMode
@@ -93,6 +98,70 @@ class _PatientSelectorDialogState extends State<PatientSelectorDialog> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              // 1-tap Familia / Mascotas switcher for Pro Familiar
+              if (showFamilyPetsSwitcher)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+                  child: Container(
+                    padding: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(
+                      color: searchBg,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: _WorkspaceSwitchPill(
+                            label: 'Familia',
+                            icon: HugeIcons.strokeRoundedUserGroup,
+                            selected: !isAnimalMode,
+                            accentColor: const Color(0xFF7C3AED),
+                            onTap: () async {
+                              if (!isAnimalMode) return;
+                              await preferenceNotifier.setAnimalMode(
+                                false,
+                                manageAlarms: false,
+                              );
+                              await caregiverNotifier
+                                  .setModeType(CaregiverModeType.familiar);
+                              await caregiverNotifier
+                                  .setCaregiverModeActive(true);
+                              caregiverNotifier.ensureActiveProfileForMode(
+                                isAnimalMode: false,
+                              );
+                            },
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: _WorkspaceSwitchPill(
+                            label: 'Mascotas',
+                            icon: HugeIcons.strokeRoundedPawPrint,
+                            selected: isAnimalMode,
+                            accentColor: const Color(0xFF389E6A),
+                            onTap: () async {
+                              if (isAnimalMode) return;
+                              await preferenceNotifier
+                                  .setAnimalModeType('individual');
+                              await preferenceNotifier.setAnimalMode(
+                                true,
+                                manageAlarms: false,
+                              );
+                              await caregiverNotifier
+                                  .setModeType(CaregiverModeType.veterinario);
+                              await caregiverNotifier.onAnimalModeToggled(true);
+                              caregiverNotifier.ensureActiveProfileForMode(
+                                isAnimalMode: true,
+                                animalModeType: 'individual',
+                              );
+                            },
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+
               // Search Header Section
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
@@ -105,7 +174,7 @@ class _PatientSelectorDialogState extends State<PatientSelectorDialog> {
                         decoration: InputDecoration(
                           hintText: isAnimalMode ? 'Buscar mascota, especie o box...' : 'Buscar paciente o habitación...',
                           hintStyle: TextStyle(color: AppTheme.secondaryTextColor.withValues(alpha: 0.6), fontSize: 13),
-                          prefixIcon: Icon(isAnimalMode ? Icons.pets_rounded : Icons.search_rounded, size: 20, color: AppTheme.primaryColor),
+                          prefixIcon: AppIcon(icon: isAnimalMode ? HugeIcons.strokeRoundedPawPrint : HugeIcons.strokeRoundedSearch01, size: 20, color: AppTheme.primaryColor),
                           filled: true,
                           fillColor: searchBg,
                           border: OutlineInputBorder(
@@ -132,11 +201,11 @@ class _PatientSelectorDialogState extends State<PatientSelectorDialog> {
                         border: isDark ? Border.all(color: Colors.white.withValues(alpha: 0.08)) : null,
                       ),
                       child: IconButton(
-                        icon: Icon(
-                          _isSortAscending ? Icons.sort_by_alpha_rounded : Icons.swap_vert_rounded,
-                          color: AppTheme.primaryColor,
-                          size: 20,
-                        ),
+                        icon: AppIcon(
+icon: _isSortAscending ? HugeIcons.strokeRoundedSortingAZ01 : HugeIcons.strokeRoundedArrowUpDown,
+color: AppTheme.primaryColor,
+size: 20,
+),
                         tooltip: _isSortAscending ? 'Orden: A-Z (Toca para Z-A)' : 'Orden: Z-A (Toca para A-Z)',
                         onPressed: () {
                           setState(() {
@@ -153,8 +222,8 @@ class _PatientSelectorDialogState extends State<PatientSelectorDialog> {
                 child: ListView(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   children: [
-                    // Mi Perfil (Mis Medicamentos) Option - Solo visible cuando NO está en modo animales
-                    if (!isAnimalMode) ...[
+                    // Mi Perfil (Mis Recetas) Option - Visible en todos los modos salvo que el usuario lo oculte
+                    if (!caregiverNotifier.hidePersonalProfile) ...[
                       InkWell(
                         onTap: () {
                           final userId = context.read<AuthService>().currentUser?.uid;
@@ -183,7 +252,7 @@ class _PatientSelectorDialogState extends State<PatientSelectorDialog> {
                                   color: AppTheme.primaryColor.withValues(alpha: isDark ? 0.3 : 0.15),
                                   borderRadius: BorderRadius.circular(14),
                                 ),
-                                child: Icon(Icons.person_pin_rounded, color: AppTheme.primaryColor, size: 22),
+                                child: AppIcon(icon: HugeIcons.strokeRoundedUserCircle, color: AppTheme.primaryColor, size: 22),
                               ),
                               const SizedBox(width: 12),
                               Expanded(
@@ -191,7 +260,7 @@ class _PatientSelectorDialogState extends State<PatientSelectorDialog> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      'Mi Perfil (Mis Medicamentos)',
+                                      'Mi Perfil (Mis Recetas)',
                                       style: TextStyle(
                                         fontSize: 15,
                                         fontWeight: FontWeight.bold,
@@ -212,7 +281,7 @@ class _PatientSelectorDialogState extends State<PatientSelectorDialog> {
                                 ),
                               ),
                               if (caregiverNotifier.activeProfileId == null)
-                                Icon(Icons.check_circle_rounded, color: AppTheme.primaryColor, size: 20),
+                                AppIcon(icon: HugeIcons.strokeRoundedCheckmarkCircle02, color: AppTheme.primaryColor, size: 20),
                             ],
                           ),
                         ),
@@ -249,11 +318,11 @@ class _PatientSelectorDialogState extends State<PatientSelectorDialog> {
                                 color: AppTheme.primaryColor.withValues(alpha: isDark ? 0.3 : 0.15),
                                 borderRadius: BorderRadius.circular(14),
                               ),
-                              child: Icon(
-                                isAnimalMode ? Icons.pets_rounded : Icons.grid_view_rounded,
-                                color: AppTheme.primaryColor,
-                                size: 22,
-                              ),
+                              child: AppIcon(
+icon: isAnimalMode ? HugeIcons.strokeRoundedPawPrint : HugeIcons.strokeRoundedGridView,
+color: AppTheme.primaryColor,
+size: 22,
+),
                             ),
                             const SizedBox(width: 12),
                             Expanded(
@@ -300,7 +369,7 @@ class _PatientSelectorDialogState extends State<PatientSelectorDialog> {
                             ),
                             if (caregiverNotifier.isGeneralMode) ...[
                               const SizedBox(width: 8),
-                              Icon(Icons.check_circle_rounded, color: AppTheme.primaryColor, size: 20),
+                              AppIcon(icon: HugeIcons.strokeRoundedCheckmarkCircle02, color: AppTheme.primaryColor, size: 20),
                             ],
                           ],
                         ),
@@ -387,13 +456,13 @@ class _PatientSelectorDialogState extends State<PatientSelectorDialog> {
                                               color: color.withValues(alpha: 0.12),
                                               borderRadius: BorderRadius.circular(14),
                                             ),
-                                            child: Icon(
-                                              (profile.isAnimal || isAnimalMode)
-                                                  ? Icons.pets_rounded
-                                                  : (isClinico ? Icons.hotel_rounded : Icons.person_rounded),
-                                              color: color,
-                                              size: 20,
-                                            ),
+                                            child: AppIcon(
+icon: (profile.isAnimal || isAnimalMode)
+                                                  ? HugeIcons.strokeRoundedPawPrint
+                                                  : (isClinico ? HugeIcons.strokeRoundedBed : HugeIcons.strokeRoundedUser),
+color: color,
+size: 20,
+),
                                           ),
                                           const SizedBox(width: 12),
                                           Expanded(
@@ -429,11 +498,11 @@ class _PatientSelectorDialogState extends State<PatientSelectorDialog> {
                                             ),
                                           ),
                                           if (isSelected)
-                                            Icon(
-                                              Icons.check_circle_rounded,
-                                              color: color,
-                                              size: 20,
-                                            )
+                                            AppIcon(
+icon: HugeIcons.strokeRoundedCheckmarkCircle02,
+color: color,
+size: 20,
+)
                                           else ...[
                                             Container(
                                               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -451,11 +520,11 @@ class _PatientSelectorDialogState extends State<PatientSelectorDialog> {
                                               ),
                                             ),
                                             const SizedBox(width: 6),
-                                            Icon(
-                                              Icons.chevron_right_rounded,
-                                              size: 18,
-                                              color: AppTheme.secondaryTextColor.withValues(alpha: 0.5),
-                                            ),
+                                            AppIcon(
+icon: HugeIcons.strokeRoundedArrowRight01,
+size: 18,
+color: AppTheme.secondaryTextColor.withValues(alpha: 0.5),
+),
                                           ],
                                         ],
                                       ),
@@ -500,11 +569,11 @@ class _PatientSelectorDialogState extends State<PatientSelectorDialog> {
                                 color: AppTheme.primaryColor.withValues(alpha: 0.1),
                                 borderRadius: BorderRadius.circular(14),
                               ),
-                              child: Icon(
-                                isAnimalMode ? Icons.pets_rounded : Icons.people_alt_rounded,
-                                color: AppTheme.primaryColor,
-                                size: 20,
-                              ),
+                              child: AppIcon(
+icon: isAnimalMode ? HugeIcons.strokeRoundedPawPrint : HugeIcons.strokeRoundedUserGroup,
+color: AppTheme.primaryColor,
+size: 20,
+),
                             ),
                             const SizedBox(width: 12),
                             Expanded(
@@ -532,17 +601,86 @@ class _PatientSelectorDialogState extends State<PatientSelectorDialog> {
                                 ],
                               ),
                             ),
-                            Icon(
-                              Icons.chevron_right_rounded,
-                              size: 18,
-                              color: AppTheme.secondaryTextColor.withValues(alpha: 0.5),
-                            ),
+                            AppIcon(
+icon: HugeIcons.strokeRoundedArrowRight01,
+size: 18,
+color: AppTheme.secondaryTextColor.withValues(alpha: 0.5),
+),
                           ],
                         ),
                       ),
                     ),
                     const SizedBox(height: 16),
                   ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _WorkspaceSwitchPill extends StatelessWidget {
+  final String label;
+  final AppIconData icon;
+  final bool selected;
+  final Color accentColor;
+  final VoidCallback onTap;
+
+  const _WorkspaceSwitchPill({
+    required this.label,
+    required this.icon,
+    required this.selected,
+    required this.accentColor,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(11),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          curve: Curves.easeOutCubic,
+          padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 10),
+          decoration: BoxDecoration(
+            color: selected
+                ? (isDark ? accentColor.withValues(alpha: 0.24) : Colors.white)
+                : Colors.transparent,
+            borderRadius: BorderRadius.circular(11),
+            boxShadow: selected
+                ? [
+                    BoxShadow(
+                      color: Colors.black.withValues(
+                        alpha: isDark ? 0.24 : 0.06,
+                      ),
+                      blurRadius: 8,
+                      offset: const Offset(0, 2),
+                    ),
+                  ]
+                : null,
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              AppIcon(
+                icon: icon,
+                size: 16,
+                color: selected ? accentColor : AppTheme.secondaryTextColor,
+              ),
+              const SizedBox(width: 6),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                  color: selected ? accentColor : AppTheme.secondaryTextColor,
                 ),
               ),
             ],

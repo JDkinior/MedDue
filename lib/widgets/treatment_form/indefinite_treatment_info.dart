@@ -1,6 +1,7 @@
 // lib/widgets/treatment_form/indefinite_treatment_info.dart
 import 'package:flutter/material.dart';
 import 'package:meditime/theme/app_theme.dart';
+import 'package:meditime/core/app_icons.dart';
 
 /// Widget informativo para tratamientos indefinidos
 class IndefiniteTreatmentInfo extends StatelessWidget {
@@ -8,14 +9,15 @@ class IndefiniteTreatmentInfo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = AppTheme.of(context);
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppTheme.primaryColor.withValues(alpha: 0.08),
+        color: palette.primaryColor.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: AppTheme.primaryColor.withValues(alpha: 0.2),
+          color: palette.primaryColor.withValues(alpha: 0.2),
         ),
       ),
       child: Column(
@@ -24,11 +26,11 @@ class IndefiniteTreatmentInfo extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(
-                Icons.info_outline,
-                color: AppTheme.primaryColor,
-                size: 20,
-              ),
+              AppIcon(
+icon: HugeIcons.strokeRoundedInformationCircle,
+color: palette.primaryColor,
+size: 20,
+),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -37,7 +39,7 @@ class IndefiniteTreatmentInfo extends StatelessWidget {
                     Text(
                       'Tratamiento Indefinido',
                       style: TextStyle(
-                        color: AppTheme.primaryColor,
+                        color: palette.primaryColor,
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
                       ),
@@ -46,7 +48,7 @@ class IndefiniteTreatmentInfo extends StatelessWidget {
                     Text(
                       'Este tratamiento se ejecutará de forma continua hasta que lo marques como completado o lo elimines.',
                       style: TextStyle(
-                        color: AppTheme.primaryTextColor,
+                        color: palette.primaryTextColor,
                         fontSize: 14,
                       ),
                     ),
@@ -56,7 +58,7 @@ class IndefiniteTreatmentInfo extends StatelessWidget {
                       '• Puedes pausar o detener el tratamiento en cualquier momento\n'
                       '• El calendario mostrará las dosis mes a mes para mejor rendimiento',
                       style: TextStyle(
-                        color: AppTheme.secondaryTextColor,
+                        color: palette.secondaryTextColor,
                         fontSize: 13,
                       ),
                     ),

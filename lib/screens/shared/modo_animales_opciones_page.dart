@@ -1,14 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:meditime/notifiers/caregiver_notifier.dart';
 import 'package:meditime/notifiers/preference_notifier.dart';
+import 'package:meditime/notifiers/subscription_notifier.dart';
 import 'package:meditime/models/caregiver_profile.dart';
 import 'package:meditime/theme/app_theme.dart';
 import 'package:meditime/screens/caregiver/manage_caregiver_profiles_page.dart';
+import 'package:meditime/screens/tutorial/tutorial_guide_viewer_page.dart';
+import 'package:meditime/screens/tutorial/tutorial_models.dart';
 import 'package:meditime/core/subscription_guard.dart';
 import 'package:meditime/widgets/modern_app_bar.dart';
 import 'package:meditime/widgets/modern_content_fade.dart';
 import 'package:meditime/widgets/settings/settings_widgets.dart';
+import 'package:meditime/core/app_icons.dart';
 
 class ModoAnimalesOpcionesPage extends StatefulWidget {
   const ModoAnimalesOpcionesPage({super.key});
@@ -32,8 +37,15 @@ class _ModoAnimalesOpcionesPageState extends State<ModoAnimalesOpcionesPage> {
       if (!canProceed || !context.mounted) return;
 
       final hadCaregiverMode = caregiverNotifier.isCaregiverModeActive;
+      final subNotifier = context.read<SubscriptionNotifier>();
       if (hadCaregiverMode) {
         await caregiverNotifier.setCaregiverModeActive(false);
+      }
+
+      final effectiveAnimalModeType =
+          subNotifier.canUseAnimalClinic ? 'veterinaria' : 'individual';
+      if (animalModeType != effectiveAnimalModeType) {
+        await preferenceNotifier.setAnimalModeType(effectiveAnimalModeType);
       }
 
       // manageAlarms: false porque caregiverNotifier.onAnimalModeToggled(true)
@@ -42,7 +54,7 @@ class _ModoAnimalesOpcionesPageState extends State<ModoAnimalesOpcionesPage> {
       await caregiverNotifier.setModeType(CaregiverModeType.veterinario);
       caregiverNotifier.ensureActiveProfileForMode(
         isAnimalMode: true,
-        animalModeType: animalModeType,
+        animalModeType: effectiveAnimalModeType,
       );
       await caregiverNotifier.onAnimalModeToggled(true);
 
@@ -82,8 +94,10 @@ class _ModoAnimalesOpcionesPageState extends State<ModoAnimalesOpcionesPage> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = AppTheme.of(context);
     final preferenceNotifier = context.watch<PreferenceNotifier>();
     final caregiverNotifier = context.watch<CaregiverNotifier>();
+    final subNotifier = context.watch<SubscriptionNotifier>();
     final isAnimalActive = preferenceNotifier.isAnimalMode;
     final animalModeType = preferenceNotifier.animalModeType;
 
@@ -92,14 +106,30 @@ class _ModoAnimalesOpcionesPageState extends State<ModoAnimalesOpcionesPage> {
         caregiverNotifier.managedProfiles.where((p) => p.isAnimal).length;
 
     return Scaffold(
-      backgroundColor: AppTheme.backgroundColor,
+      backgroundColor: palette.backgroundColor,
       appBar: ModernAppBar(
         child: AppBar(
           title: const Text('Modo Animales (Veterinaria)'),
           centerTitle: true,
           elevation: 0,
           backgroundColor: Colors.transparent,
-          foregroundColor: AppTheme.primaryTextColor,
+          foregroundColor: palette.primaryTextColor,
+          actions: [
+            IconButton(
+              tooltip: 'Guía de Modo Animales',
+              icon: const AppIcon(icon: HugeIcons.strokeRoundedGraduationCap),
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => TutorialGuideViewerPage(
+                      module: TutorialCatalog.byId(TutorialModuleId.animals),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ],
         ),
       ),
       body: ModernContentFade(
@@ -110,7 +140,7 @@ class _ModoAnimalesOpcionesPageState extends State<ModoAnimalesOpcionesPage> {
               title: 'Activar Modo Animales (Veterinaria)',
               description:
                   'Adapta la interfaz, recordatorios y fichas para mascotas del hogar o pacientes veterinarios.',
-              icon: Icons.pets_rounded,
+              icon: HugeIcons.strokeRoundedPawPrint,
               activeColor: _animalAccent,
               value: isAnimalActive,
               onChanged: (val) => _toggleAnimalMode(
@@ -125,6 +155,7 @@ class _ModoAnimalesOpcionesPageState extends State<ModoAnimalesOpcionesPage> {
             if (!isAnimalActive)
               _buildInactiveFeatureOverview(
                 context,
+                palette,
                 preferenceNotifier,
                 caregiverNotifier,
                 animalModeType,
@@ -139,7 +170,7 @@ class _ModoAnimalesOpcionesPageState extends State<ModoAnimalesOpcionesPage> {
                 title: 'Mascota Individual / Hogar',
                 subtitle:
                     'Para tutores de mascotas en tratamiento doméstico (ficha simplificada con especie, raza y peso).',
-                icon: Icons.home_rounded,
+                icon: HugeIcons.strokeRoundedHome01,
                 color: _animalAccent,
                 isSelected: animalModeType == 'individual',
                 onTap: () async {
@@ -154,10 +185,19 @@ class _ModoAnimalesOpcionesPageState extends State<ModoAnimalesOpcionesPage> {
                 title: 'Clínica Veterinaria / Multi-Animales',
                 subtitle:
                     'Para veterinarias, hospitalización o refugios con múltiples animales, jaulas/boxes y microchip.',
-                icon: Icons.local_hospital_rounded,
+                icon: HugeIcons.strokeRoundedHospital01,
                 color: _animalAccent,
                 isSelected: animalModeType == 'veterinaria',
+                isLocked: !subNotifier.canUseAnimalClinic,
+                badgeText: subNotifier.canUseAnimalClinic
+                    ? null
+                    : 'Plan Veterinarias',
                 onTap: () async {
+                  if (!subNotifier.canUseAnimalClinic) {
+                    final allowed =
+                        await SubscriptionGuard.canSelectAnimalClinic(context);
+                    if (!allowed || !context.mounted) return;
+                  }
                   await preferenceNotifier.setAnimalModeType('veterinaria');
                   caregiverNotifier.ensureActiveProfileForMode(
                     isAnimalMode: true,
@@ -175,7 +215,7 @@ class _ModoAnimalesOpcionesPageState extends State<ModoAnimalesOpcionesPage> {
                 description:
                     'Recibir alarmas y recordatorios programados para las tomas de tus mascotas o pacientes veterinarios.',
                 value: caregiverNotifier.notifyPatientDoses,
-                icon: Icons.notifications_active_rounded,
+                icon: HugeIcons.strokeRoundedNotification01,
                 activeColor: _animalAccent,
                 onChanged: (val) => caregiverNotifier.setNotifyPatientDoses(val),
               ),
@@ -185,14 +225,114 @@ class _ModoAnimalesOpcionesPageState extends State<ModoAnimalesOpcionesPage> {
                     'Muestra la ubicación (jaula, canil, box) o la especie del animal directamente en la notificación.',
                 value: caregiverNotifier.includeLocationInNotifications,
                 enabled: caregiverNotifier.notifyPatientDoses,
-                icon: Icons.meeting_room_rounded,
+                icon: HugeIcons.strokeRoundedDoor01,
                 activeColor: _animalAccent,
                 onChanged: (val) => caregiverNotifier.setIncludeLocationInNotifications(val),
+              ),
+              SettingsSwitchTileCard(
+                title: 'Avisarme si no se administró la dosis',
+                description:
+                    'Si nadie marca la toma de una mascota o paciente a tiempo, recibirás una alerta para confirmar o aplicarla.',
+                value: caregiverNotifier.alertOnMissedDose,
+                enabled: caregiverNotifier.notifyPatientDoses,
+                icon: HugeIcons.strokeRoundedAlert02,
+                activeColor: _animalAccent,
+                onChanged: (val) {
+                  HapticFeedback.lightImpact();
+                  caregiverNotifier.setAlertOnMissedDose(val);
+                },
+              ),
+              AnimatedSize(
+                duration: const Duration(milliseconds: 220),
+                curve: Curves.easeOutCubic,
+                child: (caregiverNotifier.notifyPatientDoses &&
+                        caregiverNotifier.alertOnMissedDose)
+                    ? Padding(
+                        padding: const EdgeInsets.fromLTRB(4, 2, 4, 8),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 12,
+                          ),
+                          decoration: BoxDecoration(
+                            color: _animalAccent.withValues(alpha: 0.08),
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(
+                              color: _animalAccent.withValues(alpha: 0.22),
+                            ),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Avisarme después de:',
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: palette.primaryTextColor,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 8,
+                                children: const [5, 15, 30, 45, 60].map((mins) {
+                                  final selected =
+                                      caregiverNotifier.missedDoseDelayMinutes ==
+                                          mins;
+                                  return ChoiceChip(
+                                    label: Text('$mins min'),
+                                    selected: selected,
+                                    onSelected: (_) {
+                                      HapticFeedback.selectionClick();
+                                      caregiverNotifier
+                                          .setMissedDoseDelayMinutes(mins);
+                                    },
+                                    selectedColor:
+                                        _animalAccent.withValues(alpha: 0.18),
+                                    labelStyle: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: selected
+                                          ? FontWeight.w800
+                                          : FontWeight.w600,
+                                      color: selected
+                                          ? _animalAccent
+                                          : palette.secondaryTextColor,
+                                    ),
+                                    side: BorderSide(
+                                      color: selected
+                                          ? _animalAccent
+                                          : palette.secondaryTextColor
+                                              .withValues(alpha: 0.25),
+                                    ),
+                                  );
+                                }).toList(),
+                              ),
+                            ],
+                          ),
+                        ),
+                      )
+                    : const SizedBox.shrink(),
               ),
 
               const SettingsSectionHeader(
                 title: 'Fichas de Mascotas y Pacientes',
                 topPadding: 12,
+              ),
+              SettingsSwitchTileCard(
+                title: 'Ocultar "Mi Perfil" (solo mascotas/pacientes)',
+                description:
+                    'Desactivado por defecto para mantener siempre tus recetas personales accesibles. Actívalo si prefieres usar la app exclusivamente en modo veterinario.',
+                value: caregiverNotifier.hidePersonalProfile,
+                icon: HugeIcons.strokeRoundedUserCircle,
+                activeColor: _animalAccent,
+                onChanged: (val) {
+                  HapticFeedback.lightImpact();
+                  caregiverNotifier.setHidePersonalProfile(
+                    val,
+                    isAnimalMode: true,
+                  );
+                },
               ),
               SettingsActionTileCard(
                 title: animalModeType == 'individual'
@@ -205,7 +345,7 @@ class _ModoAnimalesOpcionesPageState extends State<ModoAnimalesOpcionesPage> {
                     : (animalProfilesCount == 1
                         ? '1 animal registrado en tu directorio veterinario.'
                         : '$animalProfilesCount animales registrados en tu directorio veterinario.'),
-                icon: Icons.pets_rounded,
+                icon: HugeIcons.strokeRoundedPawPrint,
                 iconColor: _animalAccent,
                 onTap: () {
                   Navigator.push(
@@ -226,6 +366,7 @@ class _ModoAnimalesOpcionesPageState extends State<ModoAnimalesOpcionesPage> {
 
   Widget _buildInactiveFeatureOverview(
     BuildContext context,
+    AppThemePalette palette,
     PreferenceNotifier preferenceNotifier,
     CaregiverNotifier caregiverNotifier,
     String animalModeType,
@@ -236,19 +377,22 @@ class _ModoAnimalesOpcionesPageState extends State<ModoAnimalesOpcionesPage> {
       child: Column(
         children: [
           _buildFeatureBullet(
-            icon: Icons.pets_rounded,
+            palette: palette,
+            icon: HugeIcons.strokeRoundedPawPrint,
             title: 'Fichas adaptadas por especie, raza y peso',
             subtitle: 'Registra perros, gatos, aves, exóticos y lleva el control exacto de sus dosis por peso.',
           ),
           const SizedBox(height: 12),
           _buildFeatureBullet(
-            icon: Icons.palette_outlined,
+            palette: palette,
+            icon: HugeIcons.strokeRoundedPalette,
             title: 'Tema visual verde veterinario',
             subtitle: 'La interfaz se transforma con iconografía y acentos verdes para distinguirla al instante.',
           ),
           const SizedBox(height: 12),
           _buildFeatureBullet(
-            icon: Icons.local_hospital_outlined,
+            palette: palette,
+            icon: HugeIcons.strokeRoundedHospital01,
             title: 'Modo Hogar o Clínica Veterinaria',
             subtitle: 'Elige entre una vista simple para tu mascota o gestión multi-animal con jaulas y boxes.',
           ),
@@ -263,7 +407,7 @@ class _ModoAnimalesOpcionesPageState extends State<ModoAnimalesOpcionesPage> {
                 true,
                 animalModeType,
               ),
-              icon: const Icon(Icons.pets_rounded, size: 20),
+              icon: const AppIcon(icon: HugeIcons.strokeRoundedPawPrint, size: 20),
               label: const Text(
                 'Activar Modo Animales',
                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
@@ -284,7 +428,8 @@ class _ModoAnimalesOpcionesPageState extends State<ModoAnimalesOpcionesPage> {
   }
 
   Widget _buildFeatureBullet({
-    required IconData icon,
+    required AppThemePalette palette,
+    required AppIconData icon,
     required String title,
     required String subtitle,
   }) {
@@ -297,7 +442,7 @@ class _ModoAnimalesOpcionesPageState extends State<ModoAnimalesOpcionesPage> {
             color: _animalAccent.withValues(alpha: 0.12),
             shape: BoxShape.circle,
           ),
-          child: Icon(icon, color: _animalAccent, size: 18),
+          child: AppIcon(icon: icon, color: _animalAccent, size: 18),
         ),
         const SizedBox(width: 12),
         Expanded(
@@ -309,7 +454,7 @@ class _ModoAnimalesOpcionesPageState extends State<ModoAnimalesOpcionesPage> {
                 style: TextStyle(
                   fontSize: 13.5,
                   fontWeight: FontWeight.bold,
-                  color: AppTheme.primaryTextColor,
+                  color: palette.primaryTextColor,
                 ),
               ),
               const SizedBox(height: 2),
@@ -317,7 +462,7 @@ class _ModoAnimalesOpcionesPageState extends State<ModoAnimalesOpcionesPage> {
                 subtitle,
                 style: TextStyle(
                   fontSize: 12,
-                  color: AppTheme.secondaryTextColor,
+                  color: palette.secondaryTextColor,
                   height: 1.3,
                 ),
               ),

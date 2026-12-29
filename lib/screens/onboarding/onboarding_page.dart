@@ -1,83 +1,39 @@
-import 'dart:io';
-import 'package:flutter/material.dart';
+﻿import 'dart:io';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:provider/provider.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:meditime/models/caregiver_profile.dart';
-import 'package:meditime/notifiers/preference_notifier.dart';
-import 'package:meditime/notifiers/caregiver_notifier.dart';
-import 'package:meditime/notifiers/profile_notifier.dart';
-import 'package:meditime/services/preference_service.dart';
-import 'package:meditime/services/firestore_service.dart';
-import 'package:meditime/services/storage_service.dart';
-import 'package:meditime/services/profile_cache_service.dart';
-import 'package:meditime/services/notification_service.dart';
-import 'package:meditime/theme/app_theme.dart';
-import 'package:meditime/widgets/primary_button.dart';
-import 'package:meditime/widgets/styled_text_field.dart';
-import 'package:meditime/core/subscription_guard.dart';
-import 'package:meditime/notifiers/subscription_notifier.dart';
+import 'package:provider/provider.dart';
+import 'package:meditime/core/app_icons.dart';
 import 'package:meditime/core/legal_content.dart';
+import 'package:meditime/core/subscription_guard.dart';
+import 'package:meditime/models/caregiver_profile.dart';
+import 'package:meditime/notifiers/caregiver_notifier.dart';
+import 'package:meditime/notifiers/preference_notifier.dart';
+import 'package:meditime/notifiers/profile_notifier.dart';
+import 'package:meditime/notifiers/subscription_notifier.dart';
+import 'package:meditime/screens/onboarding/onboarding_widgets.dart';
 import 'package:meditime/screens/shared/legal_document_page.dart';
+import 'package:meditime/services/firestore_service.dart';
+import 'package:meditime/services/notification_service.dart';
+import 'package:meditime/services/preference_service.dart';
+import 'package:meditime/services/profile_cache_service.dart';
+import 'package:meditime/services/storage_service.dart';
+import 'package:meditime/services/system_settings_service.dart';
+import 'package:meditime/theme/app_theme.dart';
+import 'package:meditime/widgets/midi_blinking_icon.dart';
 
-/// Widget de animación de desvanecimiento y deslizamiento hacia arriba
-/// con retraso escalonado (staggered animation) para cada tarjeta.
-class FadeSlideCard extends StatefulWidget {
-  final Widget child;
-  final int delayMs;
-  final Duration duration;
-
-  const FadeSlideCard({
-    super.key,
-    required this.child,
-    this.delayMs = 0,
-    this.duration = const Duration(milliseconds: 400),
-  });
-
-  @override
-  State<FadeSlideCard> createState() => _FadeSlideCardState();
-}
-
-class _FadeSlideCardState extends State<FadeSlideCard> with SingleTickerProviderStateMixin {
-  late AnimationController _controller;
-  late Animation<double> _fadeAnimation;
-  late Animation<Offset> _slideAnimation;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(vsync: this, duration: widget.duration);
-    _fadeAnimation = CurvedAnimation(parent: _controller, curve: Curves.easeOut);
-    _slideAnimation = Tween<Offset>(
-      begin: const Offset(0, 0.12),
-      end: Offset.zero,
-    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic));
-
-    if (widget.delayMs > 0) {
-      Future.delayed(Duration(milliseconds: widget.delayMs), () {
-        if (mounted) _controller.forward();
-      });
-    } else {
-      _controller.forward();
-    }
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return FadeTransition(
-      opacity: _fadeAnimation,
-      child: SlideTransition(
-        position: _slideAnimation,
-        child: widget.child,
-      ),
-    );
-  }
+enum _OnboardingStep {
+  welcome,
+  profile,
+  purpose,
+  interfaceStyle,
+  calendarView,
+  themeMode,
+  reminders,
+  permissions,
+  summary,
 }
 
 class OnboardingPage extends StatefulWidget {
@@ -96,35 +52,158 @@ class OnboardingPage extends StatefulWidget {
   State<OnboardingPage> createState() => _OnboardingPageState();
 }
 
-class _OnboardingPageState extends State<OnboardingPage> {
-  int _currentPage = 0;
-  static const int _totalPages = 6;
+class _OnboardingPageState extends State<OnboardingPage>
+    with WidgetsBindingObserver, SingleTickerProviderStateMixin {
+  static const Color _brandBlue = Color(0xFF004AC6);
 
-  // Step 0: Términos
+  late final List<_OnboardingStep> _steps;
+  late final AnimationController _waveController;
+  bool _animationsDisabled = false;
+
+  int _currentIndex = 0;
+  int _navigationDirection = 1; // 1 = adelante, -1 = atrás
+
+  // Paso: Bienvenida / Términos
   bool _acceptedTerms = false;
 
-  // Step 1: Perfil
+  // Paso: Perfil
   late final TextEditingController _nameController;
   File? _profileImage;
   bool _hasPickedNewImage = false;
+  bool _removedPhoto = false;
   String? _photoUrl;
   final ImagePicker _picker = ImagePicker();
 
-  // Step 2: Propósito de uso
-  String _selectedPurpose = 'personal'; // 'personal', 'cuidador', 'animales'
+  // Paso: Propósito y sub-modo
+  String _selectedPurpose = 'personal'; // 'personal' | 'cuidador' | 'animales'
+  CaregiverModeType _selectedCaregiverType = CaregiverModeType.familiar;
+  String _selectedAnimalModeType = 'individual'; // 'individual' | 'clinica'
 
-  // Step 3: Estilo de interfaz
-  String _selectedInterfaceStyle = 'modern'; // 'modern', 'classic', 'simplified'
+  // Paso: Apariencia y comodidad (3 pantallas separadas)
+  String _selectedThemeMode = 'system'; // 'system' | 'light' | 'dark'
+  String _selectedInterfaceStyle = 'modern'; // 'modern' | 'classic' | 'simplified'
+  String _selectedCalendarFormat = 'weekly'; // 'weekly' | 'biweekly' | 'monthly'
 
-  // Step 4: Modo de recordatorio
+  // Paso: Alertas, privacidad y permisos
   DoseReminderMode _selectedReminderMode = DoseReminderMode.alarm;
+  int _selectedSnoozeDuration = 10;
+  List<int> _snoozeChoices = const [5, 10, 15, 30];
+  bool _hideMedicineNameOnLockScreen = false;
 
-  // Step 5: Guardado
+  // Permisos del sistema (no bloqueante)
+  bool _notificationsEnabled = true;
+  bool _canScheduleExact = true;
+  bool _isIgnoringBattery = true;
+  bool _canUseFullScreen = true;
+  bool _isRequestingPermissions = false;
+
+  // Guardado
   bool _isSaving = false;
+
+  _OnboardingStep get _currentStep => _steps[_currentIndex];
+
+  bool get _isAndroid => !kIsWeb && Platform.isAndroid;
+
+  bool get _hasMissingAlertPermissions {
+    if (!_isAndroid) return false;
+    final needsFullScreen = _selectedReminderMode == DoseReminderMode.alarm;
+    return !_notificationsEnabled ||
+        !_canScheduleExact ||
+        !_isIgnoringBattery ||
+        (needsFullScreen && !_canUseFullScreen);
+  }
+
+  // --- Paleta de superficies legibles sobre el fondo azul con ondas ---
+  Color _surfaceColor(bool isDark) => isDark
+      ? const Color(0xFF0F172A).withValues(alpha: 0.92)
+      : Colors.white.withValues(alpha: 0.96);
+
+  Color _cardTitleColor(bool isDark) =>
+      isDark ? const Color(0xFFF1F5F9) : const Color(0xFF0B1C30);
+
+  Color _cardSubtitleColor(bool isDark) =>
+      isDark ? const Color(0xFF94A3B8) : const Color(0xFF475569);
+
+  Color _cardDividerColor(bool isDark) =>
+      isDark ? Colors.white.withValues(alpha: 0.10) : const Color(0xFFE2E8F0);
+
+  List<BoxShadow> _cardShadow(bool isDark) => [
+        BoxShadow(
+          color: Colors.black.withValues(alpha: isDark ? 0.34 : 0.16),
+          blurRadius: 16,
+          offset: const Offset(0, 6),
+        ),
+      ];
+
+  Color get _purposeStrongColor {
+    switch (_selectedPurpose) {
+      case 'cuidador':
+        return const Color(0xFF6D42C2);
+      case 'animales':
+        return const Color(0xFF227A4E);
+      default:
+        return _brandBlue;
+    }
+  }
+
+  LinearGradient _backgroundGradient(bool isDark) {
+    final List<Color> colors;
+    switch (_selectedPurpose) {
+      case 'cuidador':
+        colors = isDark
+            ? const [Color(0xFF4C2B8F), Color(0xFF6B46B8)]
+            : const [Color(0xFF6D42C2), Color(0xFF8B62D4)];
+        break;
+      case 'animales':
+        colors = isDark
+            ? const [Color(0xFF165736), Color(0xFF26784F)]
+            : const [Color(0xFF227A4E), Color(0xFF389E6A)];
+        break;
+      default:
+        colors = isDark
+            ? const [Color(0xFF00328C), Color(0xFF1945B5)]
+            : const [Color(0xFF004AC6), Color(0xFF2563EB)];
+        break;
+    }
+    return LinearGradient(
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+      colors: colors,
+    );
+  }
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _waveController = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 6),
+    )..repeat();
+
+    _steps = widget.isReconfiguring
+        ? const [
+            _OnboardingStep.profile,
+            _OnboardingStep.purpose,
+            _OnboardingStep.interfaceStyle,
+            _OnboardingStep.calendarView,
+            _OnboardingStep.themeMode,
+            _OnboardingStep.reminders,
+            _OnboardingStep.permissions,
+            _OnboardingStep.summary,
+          ]
+        : const [
+            _OnboardingStep.welcome,
+            _OnboardingStep.profile,
+            _OnboardingStep.purpose,
+            _OnboardingStep.interfaceStyle,
+            _OnboardingStep.calendarView,
+            _OnboardingStep.themeMode,
+            _OnboardingStep.reminders,
+            _OnboardingStep.permissions,
+            _OnboardingStep.summary,
+          ];
+
     _acceptedTerms = widget.isReconfiguring;
     _nameController = TextEditingController(text: widget.user.displayName ?? '');
     _photoUrl = widget.user.photoURL;
@@ -132,7 +211,86 @@ class _OnboardingPageState extends State<OnboardingPage> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _loadExistingConfiguration();
+      _checkSystemPermissions();
     });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final disabled = MediaQuery.disableAnimationsOf(context);
+    if (disabled != _animationsDisabled) {
+      _animationsDisabled = disabled;
+      if (disabled) {
+        _waveController.stop();
+      } else if (!_waveController.isAnimating) {
+        _waveController.repeat();
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _waveController.dispose();
+    _nameController.dispose();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      if (!_animationsDisabled && !_waveController.isAnimating) {
+        _waveController.repeat();
+      }
+      _checkSystemPermissions();
+    } else if (_waveController.isAnimating) {
+      _waveController.stop();
+    }
+  }
+
+  Future<void> _requestSystemPermissions() async {
+    if (_isRequestingPermissions) return;
+    setState(() => _isRequestingPermissions = true);
+    try {
+      await NotificationService.requestAllNecessaryPermissions();
+      await _checkSystemPermissions();
+    } catch (_) {
+      // Fallback silencioso en entornos sin canal nativo
+    } finally {
+      if (mounted) {
+        setState(() => _isRequestingPermissions = false);
+      }
+    }
+  }
+
+  Future<void> _handleEnableNotifications() async {
+    await _requestSystemPermissions();
+    if (!_isAndroid || !mounted) return;
+    if (!_notificationsEnabled) {
+      await SystemSettingsService.openNotificationSettings();
+    }
+  }
+
+  Future<void> _checkSystemPermissions() async {
+    if (!_isAndroid) return;
+    try {
+      final results = await Future.wait<bool>([
+        SystemSettingsService.areNotificationsEnabled(),
+        SystemSettingsService.canScheduleExactAlarms(),
+        SystemSettingsService.isIgnoringBatteryOptimizations(),
+        SystemSettingsService.canUseFullScreenIntent(),
+      ]);
+      if (!mounted) return;
+      setState(() {
+        _notificationsEnabled = results[0];
+        _canScheduleExact = results[1];
+        _isIgnoringBattery = results[2];
+        _canUseFullScreen = results[3];
+      });
+    } catch (_) {
+      // Silencioso en entornos sin canal nativo (tests / desktop)
+    }
   }
 
   void _loadExistingConfiguration() {
@@ -158,8 +316,24 @@ class _OnboardingPageState extends State<OnboardingPage> {
       }
     }
 
-    if (widget.isReconfiguring) {
-      setState(() {
+    final existingSnooze = prefNotifier.snoozeDuration;
+    final baseChoices = <int>{5, 10, 15, 30, existingSnooze}.toList()..sort();
+
+    setState(() {
+      _snoozeChoices = baseChoices;
+      _selectedSnoozeDuration = existingSnooze;
+      _selectedThemeMode = prefNotifier.themeMode;
+      _selectedCalendarFormat = prefNotifier.calendarFormat;
+      _hideMedicineNameOnLockScreen = prefNotifier.hideMedicineNameOnLockScreen;
+      _selectedAnimalModeType = prefNotifier.animalModeType == 'clinica'
+          ? 'clinica'
+          : 'individual';
+      _selectedCaregiverType =
+          caregiverNotifier.modeType == CaregiverModeType.clinico
+              ? CaregiverModeType.clinico
+              : CaregiverModeType.familiar;
+
+      if (widget.isReconfiguring) {
         _acceptedTerms = true;
         if (prefNotifier.isAnimalMode) {
           _selectedPurpose = 'animales';
@@ -176,74 +350,188 @@ class _OnboardingPageState extends State<OnboardingPage> {
         }
 
         _selectedReminderMode = prefNotifier.reminderMode;
-      });
-    } else {
-      setState(() {});
+      } else {
+        // Primer inicio: valores modernos recomendados por defecto
+        _selectedInterfaceStyle = 'modern';
+        _selectedReminderMode = DoseReminderMode.alarm;
+      }
+    });
+  }
+
+  Color _accentColorFor(String purpose, bool isDark) {
+    switch (purpose) {
+      case 'cuidador':
+        return isDark ? const Color(0xFFBCA2F3) : const Color(0xFF7C3AED);
+      case 'animales':
+        return isDark ? const Color(0xFF65C895) : const Color(0xFF2E8B57);
+      default:
+        return isDark ? const Color(0xFF60A5FA) : _brandBlue;
     }
   }
 
-  @override
-  void dispose() {
-    _nameController.dispose();
-    super.dispose();
-  }
-
-  void _nextPage() {
-    if (_currentPage < _totalPages - 1) {
+  void _nextStep() {
+    FocusScope.of(context).unfocus();
+    if (_currentIndex < _steps.length - 1) {
       setState(() {
-        _currentPage++;
+        _navigationDirection = 1;
+        _currentIndex++;
       });
     }
   }
 
-  void _previousPage() {
-    if (_currentPage > 0) {
+  void _previousStep() {
+    FocusScope.of(context).unfocus();
+    if (_currentIndex > 0) {
       setState(() {
-        _currentPage--;
+        _navigationDirection = -1;
+        _currentIndex--;
       });
     }
+  }
+
+  void _goToStep(_OnboardingStep step) {
+    FocusScope.of(context).unfocus();
+    final targetIndex = _steps.indexOf(step);
+    if (targetIndex == -1 || targetIndex == _currentIndex) return;
+    setState(() {
+      _navigationDirection = targetIndex > _currentIndex ? 1 : -1;
+      _currentIndex = targetIndex;
+    });
   }
 
   Future<void> _pickImage(ImageSource source) async {
     try {
-      final picked = await _picker.pickImage(source: source, maxWidth: 600, maxHeight: 600, imageQuality: 80);
-      if (picked != null) {
+      final picked = await _picker.pickImage(
+        source: source,
+        maxWidth: 600,
+        maxHeight: 600,
+        imageQuality: 80,
+      );
+      if (picked != null && mounted) {
         setState(() {
           _profileImage = File(picked.path);
           _hasPickedNewImage = true;
+          _removedPhoto = false;
         });
       }
     } catch (e) {
-      debugPrint("Error seleccionando imagen: $e");
+      debugPrint('Error seleccionando imagen: $e');
     }
   }
 
   void _showImageSourceDialog() {
+    final isDark = _effectiveIsDark(context);
+    final accent = _accentColorFor(_selectedPurpose, isDark);
+
     showModalBottomSheet(
       context: context,
+      backgroundColor: Theme.of(context).cardColor,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (ctx) => SafeArea(
-        child: Wrap(
-          children: [
-            ListTile(
-              leading: Icon(Icons.camera_alt_rounded, color: AppTheme.primaryColor),
-              title: const Text('Tomar foto con la cámara'),
-              onTap: () {
-                Navigator.pop(ctx);
-                _pickImage(ImageSource.camera);
-              },
-            ),
-            ListTile(
-              leading: Icon(Icons.photo_library_rounded, color: AppTheme.primaryColor),
-              title: const Text('Elegir de la galería'),
-              onTap: () {
-                Navigator.pop(ctx);
-                _pickImage(ImageSource.gallery);
-              },
-            ),
-          ],
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 38,
+                height: 4,
+                margin: const EdgeInsets.only(bottom: 12),
+                decoration: BoxDecoration(
+                  color: AppTheme.secondaryTextColor.withValues(alpha: 0.25),
+                  borderRadius: BorderRadius.circular(99),
+                ),
+              ),
+              ListTile(
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                leading: Container(
+                  padding: const EdgeInsets.all(9),
+                  decoration: BoxDecoration(
+                    color: accent.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: AppIcon(
+                    icon: HugeIcons.strokeRoundedCamera01,
+                    color: accent,
+                    size: 20,
+                  ),
+                ),
+                title: const Text(
+                  'Tomar foto con la cámara',
+                  style: TextStyle(fontWeight: FontWeight.w600),
+                ),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _pickImage(ImageSource.camera);
+                },
+              ),
+              ListTile(
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                leading: Container(
+                  padding: const EdgeInsets.all(9),
+                  decoration: BoxDecoration(
+                    color: accent.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: AppIcon(
+                    icon: HugeIcons.strokeRoundedImage01,
+                    color: accent,
+                    size: 20,
+                  ),
+                ),
+                title: const Text(
+                  'Elegir de la galería',
+                  style: TextStyle(fontWeight: FontWeight.w600),
+                ),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _pickImage(ImageSource.gallery);
+                },
+              ),
+              if (_hasPickedNewImage ||
+                  (_profileImage != null) ||
+                  (_photoUrl != null && _photoUrl!.isNotEmpty))
+                ListTile(
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  leading: Container(
+                    padding: const EdgeInsets.all(9),
+                    decoration: BoxDecoration(
+                      color: AppTheme.errorColor.withValues(alpha: 0.10),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const AppIcon(
+                      icon: HugeIcons.strokeRoundedDelete02,
+                      color: AppTheme.errorColor,
+                      size: 20,
+                    ),
+                  ),
+                  title: const Text(
+                    'Quitar foto',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      color: AppTheme.errorColor,
+                    ),
+                  ),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    setState(() {
+                      _profileImage = null;
+                      _hasPickedNewImage = false;
+                      _photoUrl = null;
+                      _removedPhoto = true;
+                    });
+                  },
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -256,12 +544,22 @@ class _OnboardingPageState extends State<OnboardingPage> {
       showAcceptButton: true,
     );
     if (accepted == true && mounted) {
+      HapticFeedback.selectionClick();
       setState(() => _acceptedTerms = true);
     }
   }
 
   Future<void> _completeOnboarding() async {
     if (_isSaving) return;
+    final storageService = context.read<StorageService>();
+    final firestoreService = context.read<FirestoreService>();
+    final profileNotifier = context.read<ProfileNotifier>();
+    final caregiverNotifier = context.read<CaregiverNotifier>();
+    final preferenceNotifier = context.read<PreferenceNotifier>();
+    final subscriptionNotifier = context.read<SubscriptionNotifier>();
+    final messenger = ScaffoldMessenger.of(context);
+    final previousReminderMode = preferenceNotifier.reminderMode;
+
     setState(() => _isSaving = true);
 
     try {
@@ -269,25 +567,26 @@ class _OnboardingPageState extends State<OnboardingPage> {
       final enteredName = _nameController.text.trim();
       final effectiveName = enteredName.isNotEmpty
           ? enteredName
-          : (widget.user.displayName?.isNotEmpty == true ? widget.user.displayName! : 'Usuario');
-
-      final storageService = context.read<StorageService>();
-      final firestoreService = context.read<FirestoreService>();
-      final profileNotifier = context.read<ProfileNotifier>();
-      final previousReminderMode = context.read<PreferenceNotifier>().reminderMode;
+          : (widget.user.displayName?.isNotEmpty == true
+              ? widget.user.displayName!
+              : 'Usuario');
 
       // 1. Subir imagen si se tomó una foto nueva
-      String? finalImageUrl = _photoUrl;
-      String? localCachedPath = _profileImage?.path;
+      String? finalImageUrl = _removedPhoto ? null : _photoUrl;
+      String? localCachedPath = _removedPhoto ? null : _profileImage?.path;
       if (_hasPickedNewImage && _profileImage != null) {
         try {
-          final cached = await ProfileCacheService().saveLocalImage(userId, _profileImage!);
+          final cached =
+              await ProfileCacheService().saveLocalImage(userId, _profileImage!);
           if (cached != null) {
             localCachedPath = cached.path;
           }
-          finalImageUrl = await storageService.uploadProfileImage(userId, _profileImage!);
+          finalImageUrl =
+              await storageService.uploadProfileImage(userId, _profileImage!);
         } catch (e) {
-          debugPrint("Advertencia: No se pudo subir imagen a Cloudinary en onboarding: $e");
+          debugPrint(
+            'Advertencia: No se pudo subir imagen a Cloudinary en onboarding: $e',
+          );
         }
       }
 
@@ -295,7 +594,10 @@ class _OnboardingPageState extends State<OnboardingPage> {
       final nowIso = DateTime.now().toIso8601String();
       await firestoreService.saveUserProfile(userId, {
         'name': effectiveName,
-        if (finalImageUrl != null && finalImageUrl.isNotEmpty) 'profileImage': finalImageUrl,
+        if (finalImageUrl != null && finalImageUrl.isNotEmpty)
+          'profileImage': finalImageUrl
+        else if (_removedPhoto)
+          'profileImage': '',
         'onboardingCompleted': true,
         'termsAccepted': true,
         'termsAcceptedAt': nowIso,
@@ -318,42 +620,56 @@ class _OnboardingPageState extends State<OnboardingPage> {
       final isCaregiver = _selectedPurpose == 'cuidador';
       final isAnimal = _selectedPurpose == 'animales';
 
-      if (mounted) {
-        final caregiverNotifier = context.read<CaregiverNotifier>();
-        final preferenceNotifier = context.read<PreferenceNotifier>();
-        final subscriptionNotifier = context.read<SubscriptionNotifier>();
-
-        if (isCaregiver && subscriptionNotifier.isPremium) {
-          await preferenceNotifier.setAnimalMode(false);
-          await caregiverNotifier.setCaregiverModeActive(true);
-          caregiverNotifier.ensureActiveProfileForMode(isAnimalMode: false);
-        } else if (isAnimal && subscriptionNotifier.isPremium) {
-          await caregiverNotifier.setCaregiverModeActive(false);
-          await preferenceNotifier.setAnimalMode(true);
-          await caregiverNotifier.setModeType(CaregiverModeType.veterinario);
-          caregiverNotifier.ensureActiveProfileForMode(isAnimalMode: true);
-        } else {
-          // Personal
-          await caregiverNotifier.setCaregiverModeActive(false);
-          await preferenceNotifier.setAnimalMode(false);
-          caregiverNotifier.clearActiveProfile();
+      if (isCaregiver && subscriptionNotifier.canUseCaregiverMode) {
+        if (preferenceNotifier.isAnimalMode) {
+          await preferenceNotifier.setAnimalMode(false, manageAlarms: false);
         }
+        final effectiveCaregiverType = subscriptionNotifier.canUseCaregiverClinical
+            ? _selectedCaregiverType
+            : CaregiverModeType.familiar;
+        await caregiverNotifier.setModeType(effectiveCaregiverType);
+        await caregiverNotifier.setCaregiverModeActive(true);
+        caregiverNotifier.ensureActiveProfileForMode(isAnimalMode: false);
+      } else if (isAnimal && subscriptionNotifier.canUseAnimalMode) {
+        await caregiverNotifier.setCaregiverModeActive(false);
+        final effectiveAnimalType = subscriptionNotifier.canUseAnimalClinic
+            ? _selectedAnimalModeType
+            : 'individual';
+        await preferenceNotifier.setAnimalModeType(effectiveAnimalType);
+        await preferenceNotifier.setAnimalMode(true, manageAlarms: false);
+        await caregiverNotifier.setModeType(CaregiverModeType.veterinario);
+        caregiverNotifier.ensureActiveProfileForMode(
+          isAnimalMode: true,
+          animalModeType: effectiveAnimalType,
+        );
+        await caregiverNotifier.onAnimalModeToggled(true);
+      } else {
+        // Personal (o sin suscripción activa para modos Pro)
+        await caregiverNotifier.setCaregiverModeActive(false);
+        await preferenceNotifier.setAnimalMode(false);
+        if (caregiverNotifier.modeType == CaregiverModeType.veterinario) {
+          await caregiverNotifier.setModeType(CaregiverModeType.familiar);
+        }
+        caregiverNotifier.clearActiveProfile();
       }
 
-      // 5. Configurar Preferencias de Interfaz y Recordatorios
+      // 5. Configurar Preferencias de Interfaz, Tema, Calendario y Recordatorios
       final isSimplified = _selectedInterfaceStyle == 'simplified';
       final styleToSave = isSimplified ? 'classic' : _selectedInterfaceStyle;
 
-      if (mounted) {
-        await context.read<PreferenceNotifier>().applyOnboardingSettings(
-          reminderMode: _selectedReminderMode,
-          interfaceStyle: styleToSave,
-          simplifiedInterface: isSimplified,
-          largeText: isSimplified,
-          largeButtons: isSimplified,
-          highContrast: isSimplified,
-        );
-      }
+      await preferenceNotifier.applyOnboardingSettings(
+        reminderMode: _selectedReminderMode,
+        interfaceStyle: styleToSave,
+        simplifiedInterface: isSimplified,
+        largeText: isSimplified,
+        largeButtons: isSimplified,
+        highContrast: isSimplified,
+        themeMode: _selectedThemeMode,
+        calendarFormat: _selectedCalendarFormat,
+        snoozeDuration: _selectedSnoozeDuration,
+        hideMedicineNameOnLockScreen: _hideMedicineNameOnLockScreen,
+        animalModeType: _selectedAnimalModeType,
+      );
 
       // Si cambió el modo de recordatorio y ya tenía medicamentos activos, reprogramar alarmas
       if (previousReminderMode != _selectedReminderMode && userId.isNotEmpty) {
@@ -369,276 +685,288 @@ class _OnboardingPageState extends State<OnboardingPage> {
         version: LegalContent.version,
       );
 
-      // 7. Notificar finalización para navegación a HomePage
-      widget.onCompleted();
+      // 7. Feedback háptico de éxito
+      HapticFeedback.mediumImpact();
     } catch (e) {
-      debugPrint("Error completando onboarding: $e");
+      debugPrint('Error completando onboarding: $e');
       if (mounted) {
         setState(() => _isSaving = false);
-        ScaffoldMessenger.of(context).showSnackBar(
+        messenger.showSnackBar(
           SnackBar(
             content: Text('Error al guardar configuración: $e'),
             backgroundColor: AppTheme.errorColor,
           ),
         );
       }
+      return;
     }
+
+    // 8. Navegar fuera del try/catch de guardado para evitar falsos errores
+    try {
+      widget.onCompleted();
+    } catch (e) {
+      debugPrint('Error en onCompleted de onboarding: $e');
+      if (mounted) {
+        setState(() => _isSaving = false);
+        if (widget.isReconfiguring) {
+          Navigator.of(context).maybePop();
+        }
+      }
+    }
+  }
+
+  bool _effectiveIsDark(BuildContext context) {
+    if (_selectedThemeMode == 'dark') return true;
+    if (_selectedThemeMode == 'light') return false;
+    return MediaQuery.platformBrightnessOf(context) == Brightness.dark;
   }
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isDark = _effectiveIsDark(context);
+    final targetAccent = _accentColorFor(_selectedPurpose, isDark);
+    final disableAnimations = MediaQuery.disableAnimationsOf(context);
+    final effectiveTheme = isDark
+        ? AppTheme.getDarkTheme().copyWith(brightness: Brightness.dark)
+        : AppTheme.getLightTheme().copyWith(brightness: Brightness.light);
 
     return PopScope(
       canPop: widget.isReconfiguring && !_isSaving,
-      child: Scaffold(
-        backgroundColor: AppTheme.backgroundColor,
-        body: SafeArea(
-          child: Column(
-            children: [
-              // Barra superior de navegación y progreso
-              _buildTopBar(isDark),
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle.light,
+        child: AnimatedTheme(
+          duration: disableAnimations
+              ? Duration.zero
+              : const Duration(milliseconds: 240),
+          curve: Curves.easeOutCubic,
+          data: effectiveTheme,
+          child: TweenAnimationBuilder<Color?>(
+          tween: ColorTween(end: targetAccent),
+          duration: disableAnimations
+              ? Duration.zero
+              : const Duration(milliseconds: 240),
+          curve: Curves.easeOutCubic,
+          builder: (context, animatedColor, _) {
+            final accentColor = animatedColor ?? targetAccent;
 
-              // Contenido con transición de desvanecimiento y deslizamiento entre pasos
-              Expanded(
-                child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 320),
-                  switchInCurve: Curves.easeOutCubic,
-                  switchOutCurve: Curves.easeInCubic,
-                  transitionBuilder: (Widget child, Animation<double> animation) {
-                    return FadeTransition(
-                      opacity: animation,
-                      child: SlideTransition(
-                        position: Tween<Offset>(
-                          begin: const Offset(0.04, 0),
-                          end: Offset.zero,
-                        ).animate(animation),
-                        child: child,
-                      ),
-                    );
-                  },
-                  child: KeyedSubtree(
-                    key: ValueKey<int>(_currentPage),
-                    child: _buildCurrentStep(isDark),
-                  ),
-                ),
+            return AnimatedContainer(
+              duration: disableAnimations
+                  ? Duration.zero
+                  : const Duration(milliseconds: 360),
+              curve: Curves.easeOutCubic,
+              decoration: BoxDecoration(
+                gradient: _backgroundGradient(isDark),
               ),
-
-              // Barra inferior con botón siguiente / finalizar
-              _buildBottomControls(isDark),
-            ],
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: RepaintBoundary(
+                      child: AnimatedBuilder(
+                        animation: _waveController,
+                        builder: (context, _) {
+                          return CustomPaint(
+                            painter: OnboardingWavesPainter(
+                              animationValue: _waveController.value,
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+                  Scaffold(
+                    backgroundColor: Colors.transparent,
+                    body: SafeArea(
+                      child: Column(
+                        children: [
+                          OnboardingProgressHeader(
+                            currentIndex: _currentIndex,
+                            totalSteps: _steps.length,
+                            accentColor: accentColor,
+                            onDarkBackground: true,
+                            showBackButton: _currentIndex > 0,
+                            showCloseButton:
+                                widget.isReconfiguring && _currentIndex == 0,
+                            allowStepJump: widget.isReconfiguring,
+                            isBusy: _isSaving,
+                            onBack: _previousStep,
+                            onClose: () => Navigator.of(context).maybePop(),
+                            onStepSelected: (index) {
+                              if (index >= 0 && index < _steps.length) {
+                                _goToStep(_steps[index]);
+                              }
+                            },
+                          ),
+                          Expanded(
+                            child: RepaintBoundary(
+                              child: AnimatedSwitcher(
+                                duration: disableAnimations
+                                    ? const Duration(milliseconds: 140)
+                                    : const Duration(milliseconds: 300),
+                                switchInCurve: Curves.linear,
+                                switchOutCurve: Curves.linear,
+                                transitionBuilder: (
+                                  Widget child,
+                                  Animation<double> animation,
+                                ) {
+                                  final Object stepKey =
+                                      _isPreviewStep(_currentStep)
+                                          ? 'preview_stage'
+                                          : _currentStep;
+                                  return _buildSequentialTransition(
+                                    child: child,
+                                    animation: animation,
+                                    activeKey: ValueKey<Object>(stepKey),
+                                    disableAnimations: disableAnimations,
+                                    slideDistance: 0.06,
+                                  );
+                                },
+                                child: KeyedSubtree(
+                                  key: ValueKey<Object>(
+                                    _isPreviewStep(_currentStep)
+                                        ? 'preview_stage'
+                                        : _currentStep,
+                                  ),
+                                  child:
+                                      _buildCurrentStep(isDark, accentColor),
+                                ),
+                              ),
+                            ),
+                          ),
+                          _buildBottomControls(isDark, accentColor),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
           ),
         ),
       ),
     );
   }
 
-  Widget _buildCurrentStep(bool isDark) {
-    switch (_currentPage) {
-      case 0:
-        return _buildWelcomeStep(isDark);
-      case 1:
-        return _buildProfileStep(isDark);
-      case 2:
-        return _buildPurposeStep(isDark);
-      case 3:
-        return _buildInterfaceStep(isDark);
-      case 4:
-        return _buildReminderStep(isDark);
-      case 5:
-        return _buildSummaryStep(isDark);
+  bool _isPreviewStep(_OnboardingStep step) {
+    return step == _OnboardingStep.interfaceStyle ||
+        step == _OnboardingStep.calendarView ||
+        step == _OnboardingStep.themeMode ||
+        step == _OnboardingStep.reminders;
+  }
+
+  OnboardingPreviewScreen _previewScreenFor(_OnboardingStep step) {
+    switch (step) {
+      case _OnboardingStep.calendarView:
+        return OnboardingPreviewScreen.calendar;
+      case _OnboardingStep.themeMode:
+        return OnboardingPreviewScreen.adherence;
+      case _OnboardingStep.reminders:
+        return OnboardingPreviewScreen.reminders;
       default:
-        return const SizedBox.shrink();
+        return OnboardingPreviewScreen.recipes;
     }
   }
 
-  Widget _buildTopBar(bool isDark) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          // Botón atrás (visible desde el paso 1, o en paso 0 cuando se reconfigura desde Opciones)
-          if (_currentPage > 0)
-            IconButton(
-              icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
-              color: AppTheme.primaryTextColor,
-              tooltip: 'Paso anterior',
-              onPressed: _isSaving ? null : _previousPage,
-            )
-          else if (widget.isReconfiguring)
-            IconButton(
-              icon: const Icon(Icons.close_rounded, size: 22),
-              color: AppTheme.primaryTextColor,
-              tooltip: 'Cerrar asistente',
-              onPressed: _isSaving ? null : () => Navigator.of(context).maybePop(),
-            )
-          else
-            const SizedBox(width: 40),
-
-          // Indicador de pasos (puntos animados)
-          Row(
-            children: List.generate(_totalPages, (index) {
-              final isCurrent = index == _currentPage;
-              final isDone = index < _currentPage;
-              return AnimatedContainer(
-                duration: const Duration(milliseconds: 250),
-                margin: const EdgeInsets.symmetric(horizontal: 4),
-                width: isCurrent ? 24 : 8,
-                height: 8,
-                decoration: BoxDecoration(
-                  color: isCurrent
-                      ? AppTheme.primaryColor
-                      : (isDone
-                          ? AppTheme.primaryColor.withValues(alpha: 0.4)
-                          : AppTheme.borderColor),
-                  borderRadius: BorderRadius.circular(4),
-                ),
-              );
-            }),
-          ),
-
-          // Etiqueta de paso (ej. 1/6)
-          Text(
-            '${_currentPage + 1}/$_totalPages',
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.bold,
-              color: AppTheme.secondaryTextColor,
-            ),
-          ),
-        ],
-      ),
-    );
+  Widget _buildCurrentStep(bool isDark, Color accentColor) {
+    if (_isPreviewStep(_currentStep)) {
+      return _buildPersistentPreviewStage(isDark, accentColor);
+    }
+    switch (_currentStep) {
+      case _OnboardingStep.welcome:
+        return _buildWelcomeStep(isDark, accentColor);
+      case _OnboardingStep.profile:
+        return _buildProfileStep(isDark, accentColor);
+      case _OnboardingStep.purpose:
+        return _buildPurposeStep(isDark, accentColor);
+      case _OnboardingStep.permissions:
+        return _buildPermissionsStep(isDark, accentColor);
+      case _OnboardingStep.summary:
+        return _buildSummaryStep(isDark, accentColor);
+      default:
+        return _buildPersistentPreviewStage(isDark, accentColor);
+    }
   }
 
-  // --- PASO 0: BIENVENIDA Y TÉRMINOS ---
-  Widget _buildWelcomeStep(bool isDark) {
+  // --- PASO: BIENVENIDA Y TÉRMINOS ---
+  Widget _buildWelcomeStep(bool isDark, Color accentColor) {
     return SingleChildScrollView(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+      padding: const EdgeInsets.fromLTRB(24, 12, 24, 20),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          const SizedBox(height: 10),
-          FadeSlideCard(
+          FadeSlideEntrance(
             delayMs: 0,
             child: Container(
-              width: 110,
-              height: 110,
+              width: 108,
+              height: 108,
               decoration: BoxDecoration(
-                color: AppTheme.primaryColor.withValues(alpha: 0.12),
                 shape: BoxShape.circle,
+                gradient: RadialGradient(
+                  colors: [
+                    Colors.white.withValues(alpha: 0.24),
+                    Colors.white.withValues(alpha: 0.04),
+                  ],
+                ),
                 boxShadow: [
                   BoxShadow(
-                    color: AppTheme.primaryColor.withValues(alpha: 0.15),
-                    blurRadius: 20,
+                    color: const Color(0xFF001E5A).withValues(alpha: 0.25),
+                    blurRadius: 24,
                     offset: const Offset(0, 8),
                   ),
                 ],
               ),
-              child: Center(
-                child: Image.asset(
-                  'assets/chatbot/midi_open.png',
-                  width: 75,
-                  height: 75,
-                  errorBuilder: (_, __, ___) => Icon(
-                    Icons.favorite_rounded,
-                    size: 55,
-                    color: AppTheme.primaryColor,
-                  ),
-                ),
-              ),
+              child: const Center(child: MidiBlinkingIcon(size: 72)),
+            ),
+          ),
+          const SizedBox(height: 18),
+          FadeSlideEntrance(
+            delayMs: 40,
+            child: OnboardingStepHeader(
+              accentColor: accentColor,
+              onDarkBackground: true,
+              title: 'Bienvenido a MedDue',
+              subtitle:
+                  'Tu asistente inteligente para no olvidar ninguna toma y cuidar de los tuyos.',
             ),
           ),
           const SizedBox(height: 22),
-          FadeSlideCard(
-            delayMs: 60,
-            child: Text(
-              widget.isReconfiguring
-                  ? 'Asistente de Personalización'
-                  : '¡Te damos la bienvenida a MedDue!',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
-                color: AppTheme.primaryTextColor,
-                height: 1.2,
-              ),
-            ),
-          ),
-          const SizedBox(height: 10),
-          FadeSlideCard(
-            delayMs: 120,
-            child: Text(
-              widget.isReconfiguring
-                  ? 'Revisa o ajusta paso a paso tu perfil, propósito de uso, estilo visual y modo de recordatorios.'
-                  : 'Tu asistente inteligente para no olvidar ninguna toma de medicamentos y cuidar de los tuyos.',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 14,
-                color: AppTheme.secondaryTextColor,
-                height: 1.4,
-              ),
-            ),
-          ),
-          const SizedBox(height: 24),
 
-          // Tarjetas con desvanecimiento escalonado
-          FadeSlideCard(
-            delayMs: 180,
-            child: _buildPillarTile(
-              icon: Icons.alarm_on_rounded,
-              color: Colors.indigo,
-              title: 'Puntualidad Segura',
-              subtitle: 'Alarmas exactas que suenan incluso sin internet ni señal.',
-            ),
-          ),
-          const SizedBox(height: 12),
-          FadeSlideCard(
-            delayMs: 240,
-            child: _buildPillarTile(
-              icon: Icons.shield_rounded,
-              color: AppTheme.successColor,
-              title: 'Privacidad Médica Blindada',
-              subtitle: 'Tus tratamientos y recetas están protegidos y aislados.',
-            ),
-          ),
-          const SizedBox(height: 12),
-          FadeSlideCard(
-            delayMs: 300,
-            child: _buildPillarTile(
-              icon: Icons.supervised_user_circle_rounded,
-              color: Colors.teal,
-              title: 'Modo Cuidador y Pacientes',
-              subtitle: 'Organiza tomas para tus padres, hijos o pacientes en una sola app.',
-            ),
-          ),
-
-          const SizedBox(height: 16),
-
-          FadeSlideCard(
-            delayMs: 330,
+          // 3 pilares en tarjeta limpia de alto contraste
+          FadeSlideEntrance(
+            delayMs: 80,
             child: Container(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
               decoration: BoxDecoration(
-                color: Colors.amber.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: Colors.amber.withValues(alpha: 0.3)),
+                color: _surfaceColor(isDark),
+                borderRadius: BorderRadius.circular(22),
+                boxShadow: _cardShadow(isDark),
               ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              child: Column(
                 children: [
-                  const Icon(Icons.medical_information_outlined, color: Colors.amber, size: 20),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      'Aviso Médico: MedDue es una herramienta de recordatorio y registro. NO es un dispositivo médico ni sustituye la consulta o el criterio de su médico tratante ante urgencias.',
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        color: AppTheme.primaryTextColor,
-                        height: 1.35,
-                      ),
-                    ),
+                  _buildCompactPillarRow(
+                    isDark: isDark,
+                    icon: HugeIcons.strokeRoundedAlarmClockCheck,
+                    color: isDark ? const Color(0xFF818CF8) : Colors.indigo,
+                    title: 'Puntualidad sin internet',
+                    subtitle:
+                        'Alarmas exactas incluso sin señal o en modo avión.',
+                  ),
+                  Divider(height: 1, color: _cardDividerColor(isDark)),
+                  _buildCompactPillarRow(
+                    isDark: isDark,
+                    icon: HugeIcons.strokeRoundedShield01,
+                    color: AppTheme.successColor,
+                    title: 'Privacidad médica blindada',
+                    subtitle:
+                        'Tus tratamientos y recetas están protegidos y aislados.',
+                  ),
+                  Divider(height: 1, color: _cardDividerColor(isDark)),
+                  _buildCompactPillarRow(
+                    isDark: isDark,
+                    icon: HugeIcons.strokeRoundedUserGroup,
+                    color: isDark ? const Color(0xFF2DD4BF) : Colors.teal,
+                    title: 'Personal, cuidador y mascotas',
+                    subtitle:
+                        'Gestiona tus tomas o las de tus seres queridos en un solo lugar.',
                   ),
                 ],
               ),
@@ -647,116 +975,41 @@ class _OnboardingPageState extends State<OnboardingPage> {
 
           const SizedBox(height: 14),
 
-          // Botones interactivos para consultar documentos legales completos
-          FadeSlideCard(
-            delayMs: 350,
-            child: Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                      side: BorderSide(color: AppTheme.primaryColor.withValues(alpha: 0.5)),
-                    ),
-                    icon: const Icon(Icons.description_outlined, size: 16),
-                    label: const Text(
-                      'Términos de Uso',
-                      style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold),
-                    ),
-                    onPressed: () => _openLegalSheet(0),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                      side: BorderSide(color: AppTheme.successColor.withValues(alpha: 0.5)),
-                    ),
-                    icon: const Icon(Icons.shield_outlined, size: 16),
-                    label: const Text(
-                      'Privacidad',
-                      style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold),
-                    ),
-                    onPressed: () => _openLegalSheet(1),
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          const SizedBox(height: 12),
-
-          FadeSlideCard(
-            delayMs: 380,
+          // Aviso médico cálido de alto contraste
+          FadeSlideEntrance(
+            delayMs: 120,
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: Theme.of(context).cardColor,
+                color: isDark
+                    ? const Color(0xFF2B2110)
+                    : const Color(0xFFFFFBEB),
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(
-                  color: _acceptedTerms
-                      ? AppTheme.primaryColor
-                      : AppTheme.borderColor,
-                  width: _acceptedTerms ? 1.5 : 1,
+                  color: Colors.amber.withValues(alpha: isDark ? 0.35 : 0.50),
                 ),
               ),
               child: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Checkbox(
-                    value: _acceptedTerms,
-                    activeColor: AppTheme.primaryColor,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
-                    onChanged: (val) => setState(() => _acceptedTerms = val ?? false),
+                  AppIcon(
+                    icon: HugeIcons.strokeRoundedMedicalFile,
+                    color: isDark
+                        ? const Color(0xFFFCD34D)
+                        : Colors.amber.shade800,
+                    size: 19,
                   ),
+                  const SizedBox(width: 10),
                   Expanded(
-                    child: RichText(
-                      text: TextSpan(
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: AppTheme.primaryTextColor,
-                          height: 1.35,
-                        ),
-                        children: [
-                          const TextSpan(text: 'He leído y acepto los '),
-                          WidgetSpan(
-                            alignment: PlaceholderAlignment.baseline,
-                            baseline: TextBaseline.alphabetic,
-                            child: GestureDetector(
-                              onTap: () => _openLegalSheet(0),
-                              child: Text(
-                                'Términos de Servicio',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.bold,
-                                  color: AppTheme.primaryColor,
-                                  decoration: TextDecoration.underline,
-                                ),
-                              ),
-                            ),
-                          ),
-                          const TextSpan(text: ' y la '),
-                          WidgetSpan(
-                            alignment: PlaceholderAlignment.baseline,
-                            baseline: TextBaseline.alphabetic,
-                            child: GestureDetector(
-                              onTap: () => _openLegalSheet(1),
-                              child: Text(
-                                'Política de Privacidad',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.bold,
-                                  color: AppTheme.primaryColor,
-                                  decoration: TextDecoration.underline,
-                                ),
-                              ),
-                            ),
-                          ),
-                          const TextSpan(text: ' de Salud de MedDue.'),
-                        ],
+                    child: Text(
+                      'Aviso médico: MedDue es una herramienta de recordatorio y registro. No es un dispositivo médico ni sustituye el criterio de tu médico tratante.',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        color: isDark
+                            ? const Color(0xFFFDE68A)
+                            : const Color(0xFF78350F),
+                        height: 1.35,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
                   ),
@@ -765,26 +1018,230 @@ class _OnboardingPageState extends State<OnboardingPage> {
             ),
           ),
 
-          const SizedBox(height: 8),
+          const SizedBox(height: 12),
 
-          FadeSlideCard(
-            delayMs: 410,
-            child: Center(
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.lock_outline, size: 13, color: AppTheme.secondaryTextColor),
-                  const SizedBox(width: 4),
-                  Text(
-                    'Directivas Google Play • RGPD • Sin venta de datos médicos',
+          // Enlaces a documentos legales en pills translúcidos blancos
+          FadeSlideEntrance(
+            delayMs: 160,
+            child: Row(
+              children: [
+                Expanded(
+                  child: TactilePressable(
+                    onTap: () => _openLegalSheet(0),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 11,
+                        horizontal: 10,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.16),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.34),
+                        ),
+                      ),
+                      child: const Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          AppIcon(
+                            icon: HugeIcons.strokeRoundedFile02,
+                            size: 15,
+                            color: Colors.white,
+                          ),
+                          SizedBox(width: 6),
+                          Flexible(
+                            child: Text(
+                              'Términos de Uso',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: TactilePressable(
+                    onTap: () => _openLegalSheet(1),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 11,
+                        horizontal: 10,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.16),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.34),
+                        ),
+                      ),
+                      child: const Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          AppIcon(
+                            icon: HugeIcons.strokeRoundedShield01,
+                            size: 15,
+                            color: Colors.white,
+                          ),
+                          SizedBox(width: 6),
+                          Flexible(
+                            child: Text(
+                              'Privacidad',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 12),
+
+          // Tarjeta de aceptación táctil
+          FadeSlideEntrance(
+            delayMs: 200,
+            child: TactilePressable(
+              onTap: () => setState(() => _acceptedTerms = !_acceptedTerms),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                curve: Curves.easeOutCubic,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                decoration: BoxDecoration(
+                  color: _surfaceColor(isDark),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: _acceptedTerms
+                        ? accentColor
+                        : (isDark
+                            ? Colors.white.withValues(alpha: 0.14)
+                            : Colors.white.withValues(alpha: 0.7)),
+                    width: _acceptedTerms ? 2.0 : 1.0,
+                  ),
+                  boxShadow: _cardShadow(isDark),
+                ),
+                child: Row(
+                  children: [
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 180),
+                      width: 24,
+                      height: 24,
+                      decoration: BoxDecoration(
+                        color:
+                            _acceptedTerms ? accentColor : Colors.transparent,
+                        borderRadius: BorderRadius.circular(7),
+                        border: Border.all(
+                          color: _acceptedTerms
+                              ? accentColor
+                              : const Color(0xFF94A3B8),
+                          width: 2,
+                        ),
+                      ),
+                      child: _acceptedTerms
+                          ? const AppIcon(
+                              icon: HugeIcons.strokeRoundedTick02,
+                              size: 14,
+                              color: Colors.white,
+                            )
+                          : null,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: RichText(
+                        text: TextSpan(
+                          style: TextStyle(
+                            fontSize: 12.2,
+                            color: _cardTitleColor(isDark),
+                            height: 1.35,
+                          ),
+                          children: [
+                            const TextSpan(text: 'He leído y acepto los '),
+                            WidgetSpan(
+                              alignment: PlaceholderAlignment.baseline,
+                              baseline: TextBaseline.alphabetic,
+                              child: GestureDetector(
+                                onTap: () => _openLegalSheet(0),
+                                child: Text(
+                                  'Términos de Servicio',
+                                  style: TextStyle(
+                                    fontSize: 12.2,
+                                    fontWeight: FontWeight.w700,
+                                    color: accentColor,
+                                    decoration: TextDecoration.underline,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const TextSpan(text: ' y la '),
+                            WidgetSpan(
+                              alignment: PlaceholderAlignment.baseline,
+                              baseline: TextBaseline.alphabetic,
+                              child: GestureDetector(
+                                onTap: () => _openLegalSheet(1),
+                                child: Text(
+                                  'Política de Privacidad',
+                                  style: TextStyle(
+                                    fontSize: 12.2,
+                                    fontWeight: FontWeight.w700,
+                                    color: accentColor,
+                                    decoration: TextDecoration.underline,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const TextSpan(text: ' de MedDue.'),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+
+          const SizedBox(height: 12),
+          FadeSlideEntrance(
+            delayMs: 240,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                AppIcon(
+                  icon: HugeIcons.strokeRoundedSquareLock02,
+                  size: 13,
+                  color: Colors.white.withValues(alpha: 0.80),
+                ),
+                const SizedBox(width: 5),
+                Flexible(
+                  child: Text(
+                    'Google Play • RGPD • Sin venta de datos médicos',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 10.5,
-                      color: AppTheme.secondaryTextColor,
+                      color: Colors.white.withValues(alpha: 0.80),
                       fontWeight: FontWeight.w500,
                     ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ],
@@ -792,28 +1249,26 @@ class _OnboardingPageState extends State<OnboardingPage> {
     );
   }
 
-  Widget _buildPillarTile({
-    required IconData icon,
+  Widget _buildCompactPillarRow({
+    required bool isDark,
+    required AppIconData icon,
     required Color color,
     required String title,
     required String subtitle,
   }) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppTheme.borderColor.withValues(alpha: 0.6)),
-      ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 12),
       child: Row(
         children: [
           Container(
-            padding: const EdgeInsets.all(8),
+            width: 40,
+            height: 40,
+            alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.12),
+              color: color.withValues(alpha: isDark ? 0.18 : 0.12),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: Icon(icon, color: color, size: 22),
+            child: AppIcon(icon: icon, color: color, size: 20),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -823,18 +1278,18 @@ class _OnboardingPageState extends State<OnboardingPage> {
                 Text(
                   title,
                   style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.bold,
-                    color: AppTheme.primaryTextColor,
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                    color: _cardTitleColor(isDark),
                   ),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   subtitle,
                   style: TextStyle(
-                    fontSize: 11,
-                    color: AppTheme.secondaryTextColor,
-                    height: 1.2,
+                    fontSize: 12,
+                    color: _cardSubtitleColor(isDark),
+                    height: 1.3,
                   ),
                 ),
               ],
@@ -845,112 +1300,179 @@ class _OnboardingPageState extends State<OnboardingPage> {
     );
   }
 
-  // --- PASO 1: IDENTIDAD (NOMBRE Y FOTO) ---
-  Widget _buildProfileStep(bool isDark) {
+  // --- PASO: IDENTIDAD (NOMBRE Y FOTO) ---
+  Widget _buildProfileStep(bool isDark, Color accentColor) {
     return SingleChildScrollView(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
       child: Column(
         children: [
-          FadeSlideCard(
+          FadeSlideEntrance(
             delayMs: 0,
-            child: Text(
-              '¿Cómo te gustaría que te llamemos?',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.bold,
-                color: AppTheme.primaryTextColor,
-              ),
+            child: OnboardingStepHeader(
+              accentColor: accentColor,
+              onDarkBackground: true,
+              title: '¿Cómo te gustaría que te llamemos?',
+              subtitle:
+                  'Personalizaremos tus recordatorios, reportes y los saludos de tu asistente.',
             ),
           ),
-          const SizedBox(height: 8),
-          FadeSlideCard(
-            delayMs: 60,
-            child: Text(
-              'Personalizaremos tus recordatorios, reportes y la voz de tu asistente.',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 13,
-                color: AppTheme.secondaryTextColor,
-              ),
-            ),
-          ),
-          const SizedBox(height: 32),
+          const SizedBox(height: 28),
 
-          FadeSlideCard(
-            delayMs: 120,
+          FadeSlideEntrance(
+            delayMs: 40,
             child: Column(
               children: [
-                Stack(
-                  alignment: Alignment.bottomRight,
-                  children: [
-                    Container(
-                      width: 120,
-                      height: 120,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: AppTheme.primaryColor.withValues(alpha: 0.1),
-                        border: Border.all(color: AppTheme.primaryColor, width: 2.5),
-                        image: _profileImage != null
-                            ? DecorationImage(image: FileImage(_profileImage!), fit: BoxFit.cover)
-                            : (_photoUrl != null && _photoUrl!.isNotEmpty
-                                ? DecorationImage(image: NetworkImage(_photoUrl!), fit: BoxFit.cover)
-                                : null),
+                TactilePressable(
+                  onTap: _showImageSourceDialog,
+                  pressedScale: 0.96,
+                  child: Stack(
+                    alignment: Alignment.bottomRight,
+                    children: [
+                      _buildUserAvatarWidget(
+                        size: 116,
+                        borderWidth: 3.0,
                       ),
-                      child: (_profileImage == null && (_photoUrl == null || _photoUrl!.isEmpty))
-                          ? Icon(Icons.person_rounded, size: 65, color: AppTheme.primaryColor)
-                          : null,
-                    ),
-                    GestureDetector(
-                      onTap: _showImageSourceDialog,
-                      child: Container(
-                        padding: const EdgeInsets.all(8),
+                      Container(
+                        width: 38,
+                        height: 38,
+                        alignment: Alignment.center,
                         decoration: BoxDecoration(
-                          color: AppTheme.primaryColor,
+                          color: Colors.white,
                           shape: BoxShape.circle,
-                          boxShadow: const [
+                          border: Border.all(
+                            color: _purposeStrongColor,
+                            width: 2.5,
+                          ),
+                          boxShadow: [
                             BoxShadow(
-                              color: Colors.black26,
-                              blurRadius: 6,
-                              offset: Offset(0, 2),
+                              color: Colors.black.withValues(alpha: 0.24),
+                              blurRadius: 10,
+                              offset: const Offset(0, 3),
                             ),
                           ],
                         ),
-                        child: const Icon(Icons.camera_alt_rounded, size: 18, color: Colors.white),
+                        child: AppIcon(
+                          icon: HugeIcons.strokeRoundedCamera01,
+                          size: 17,
+                          color: _purposeStrongColor,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-                const SizedBox(height: 10),
-                TextButton.icon(
-                  onPressed: _showImageSourceDialog,
-                  icon: const Icon(Icons.photo_camera_outlined, size: 16),
-                  label: Text(_profileImage != null || _photoUrl != null ? 'Cambiar foto' : 'Subir foto'),
-                  style: TextButton.styleFrom(foregroundColor: AppTheme.primaryColor),
+                const SizedBox(height: 12),
+                ValueListenableBuilder<TextEditingValue>(
+                  valueListenable: _nameController,
+                  builder: (context, value, _) {
+                    final trimmed = value.text.trim();
+                    final greeting = trimmed.isEmpty
+                        ? 'Tu perfil en MedDue'
+                        : 'Hola, $trimmed';
+                    return AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 180),
+                      child: Container(
+                        key: ValueKey(greeting),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 6,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.18),
+                          borderRadius: BorderRadius.circular(99),
+                        ),
+                        child: Text(
+                          greeting,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    );
+                  },
                 ),
               ],
             ),
           ),
 
-          const SizedBox(height: 24),
+          const SizedBox(height: 28),
 
-          FadeSlideCard(
-            delayMs: 180,
-            child: StyledTextField(
-              controller: _nameController,
-              labelText: 'Nombre o apodo',
-              hintText: 'Ej. Juan Pérez',
+          FadeSlideEntrance(
+            delayMs: 80,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Padding(
+                  padding: EdgeInsets.only(left: 4, bottom: 8),
+                  child: Text(
+                    'Nombre o apodo',
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+                TextFormField(
+                  controller: _nameController,
+                  textInputAction: TextInputAction.done,
+                  style: TextStyle(
+                    color: _cardTitleColor(isDark),
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                  ),
+                  decoration: InputDecoration(
+                    hintText: 'Ej. Juan Pérez',
+                    hintStyle: TextStyle(
+                      color: _cardSubtitleColor(isDark).withValues(alpha: 0.7),
+                      fontWeight: FontWeight.w500,
+                    ),
+                    filled: true,
+                    fillColor: _surfaceColor(isDark),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 18,
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(20),
+                      borderSide: BorderSide.none,
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(20),
+                      borderSide: BorderSide(
+                        color: Colors.white.withValues(
+                          alpha: isDark ? 0.12 : 0.70,
+                        ),
+                        width: 1.2,
+                      ),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(20),
+                      borderSide: const BorderSide(
+                        color: Colors.white,
+                        width: 2.2,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: 12),
-          FadeSlideCard(
-            delayMs: 240,
-            child: Text(
-              'Si iniciaste con Google, tu nombre se ha precargado automáticamente.',
-              style: TextStyle(
-                fontSize: 11,
-                color: AppTheme.secondaryTextColor,
-                fontStyle: FontStyle.italic,
+          const SizedBox(height: 10),
+          FadeSlideEntrance(
+            delayMs: 120,
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                'Si iniciaste con Google, precargamos tu nombre automáticamente.',
+                style: TextStyle(
+                  fontSize: 11.5,
+                  color: Colors.white.withValues(alpha: 0.80),
+                ),
               ),
             ),
           ),
@@ -959,83 +1481,166 @@ class _OnboardingPageState extends State<OnboardingPage> {
     );
   }
 
-  // --- PASO 2: PROPÓSITO DE USO (MODO DE LA APP) ---
-  Widget _buildPurposeStep(bool isDark) {
+  Widget _buildUserAvatarWidget({
+    required double size,
+    double borderWidth = 2.8,
+  }) {
+    final hasFile = _profileImage != null && !_removedPhoto;
+    final hasUrl = _photoUrl != null && _photoUrl!.isNotEmpty && !_removedPhoto;
+
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: Colors.white.withValues(alpha: 0.16),
+        border: Border.all(color: Colors.white, width: borderWidth),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF001E5A).withValues(alpha: 0.28),
+            blurRadius: 18,
+            offset: const Offset(0, 6),
+          ),
+        ],
+        image: hasFile
+            ? DecorationImage(
+                image: FileImage(_profileImage!),
+                fit: BoxFit.cover,
+              )
+            : (hasUrl
+                ? DecorationImage(
+                    image: NetworkImage(_photoUrl!),
+                    fit: BoxFit.cover,
+                  )
+                : null),
+      ),
+      child: (!hasFile && !hasUrl)
+          ? AppIcon(
+              icon: HugeIcons.strokeRoundedUser,
+              size: size * 0.48,
+              color: Colors.white,
+            )
+          : null,
+    );
+  }
+
+  // --- PASO: PROPÓSITO Y SUB-MODO ---
+  Widget _buildPurposeStep(bool isDark, Color accentColor) {
+    final personalColor =
+        isDark ? const Color(0xFF60A5FA) : _brandBlue;
+    final caregiverColor =
+        isDark ? const Color(0xFFBCA2F3) : const Color(0xFF7C3AED);
+    final animalColor =
+        isDark ? const Color(0xFF65C895) : const Color(0xFF2E8B57);
+
     return SingleChildScrollView(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+      padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
       child: Column(
         children: [
-          FadeSlideCard(
+          FadeSlideEntrance(
             delayMs: 0,
-            child: Text(
-              '¿Para qué usarás MedDue?',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.bold,
-                color: AppTheme.primaryTextColor,
-              ),
-            ),
-          ),
-          const SizedBox(height: 8),
-          FadeSlideCard(
-            delayMs: 60,
-            child: Text(
-              'Adaptaremos la pantalla principal y las opciones a tu necesidad.',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 13,
-                color: AppTheme.secondaryTextColor,
-              ),
+            child: OnboardingStepHeader(
+              accentColor: accentColor,
+              onDarkBackground: true,
+              title: '¿Para qué usarás MedDue?',
+              subtitle:
+                  'Adaptaremos los colores, la pantalla principal y las funciones a tu día a día.',
             ),
           ),
           const SizedBox(height: 24),
 
-          FadeSlideCard(
-            delayMs: 120,
-            child: _buildSelectionCard(
+          FadeSlideEntrance(
+            delayMs: 40,
+            child: OnboardingOptionCard(
               isSelected: _selectedPurpose == 'personal',
               onTap: () => setState(() => _selectedPurpose = 'personal'),
-              icon: Icons.person_rounded,
-              color: isDark ? const Color(0xFF60A5FA) : const Color(0xFF004AC6),
+              icon: HugeIcons.strokeRoundedUser,
+              color: personalColor,
               title: 'Para mí (Uso Personal)',
-              subtitle: 'Registrar mis propios medicamentos, recetas y seguir mi adherencia diaria.',
+              subtitle:
+                  'Registra tus propios medicamentos, recetas y sigue tu adherencia diaria.',
             ),
           ),
-          const SizedBox(height: 14),
-          FadeSlideCard(
-            delayMs: 200,
-            child: _buildSelectionCard(
+          const SizedBox(height: 12),
+
+          FadeSlideEntrance(
+            delayMs: 80,
+            child: OnboardingOptionCard(
               isSelected: _selectedPurpose == 'cuidador',
               isPro: true,
               onTap: () async {
-                final canProceed = await SubscriptionGuard.canActivateCaregiverMode(context);
+                final canProceed =
+                    await SubscriptionGuard.canActivateCaregiverMode(context);
                 if (canProceed && mounted) {
                   setState(() => _selectedPurpose = 'cuidador');
                 }
               },
-              icon: Icons.health_and_safety_rounded,
-              color: isDark ? const Color(0xFFBCA2F3) : const Color(0xFF8B62D4),
+              icon: HugeIcons.strokeRoundedShield01,
+              color: caregiverColor,
               title: 'Soy Cuidador / Familiar',
-              subtitle: 'Gestionar las tomas de mis padres, hijos, pacientes u otros familiares a mi cargo.',
+              subtitle:
+                  'Gestiona las tomas de tus padres, hijos o pacientes en perfiles separados.',
+              footerWidget: _buildSubModeSelector<CaregiverModeType>(
+                isDark: isDark,
+                label: 'Tipo de cuidado',
+                accentColor: caregiverColor,
+                selected: _selectedCaregiverType,
+                options: const [
+                  _SubModeOption(
+                    value: CaregiverModeType.familiar,
+                    label: 'Familiar',
+                    icon: HugeIcons.strokeRoundedHome01,
+                  ),
+                  _SubModeOption(
+                    value: CaregiverModeType.clinico,
+                    label: 'Clínico',
+                    icon: HugeIcons.strokeRoundedHospital01,
+                  ),
+                ],
+                onChanged: (val) =>
+                    setState(() => _selectedCaregiverType = val),
+              ),
             ),
           ),
-          const SizedBox(height: 14),
-          FadeSlideCard(
-            delayMs: 280,
-            child: _buildSelectionCard(
+          const SizedBox(height: 12),
+
+          FadeSlideEntrance(
+            delayMs: 120,
+            child: OnboardingOptionCard(
               isSelected: _selectedPurpose == 'animales',
               isPro: true,
               onTap: () async {
-                final canProceed = await SubscriptionGuard.canActivateAnimalMode(context);
+                final canProceed =
+                    await SubscriptionGuard.canActivateAnimalMode(context);
                 if (canProceed && mounted) {
                   setState(() => _selectedPurpose = 'animales');
                 }
               },
-              icon: Icons.pets_rounded,
-              color: isDark ? const Color(0xFF65C895) : const Color(0xFF389E6A),
-              title: 'Mascotas y Animales (Veterinaria)',
-              subtitle: 'Gestionar tratamientos, dosis y recordatorios para mascotas o en clínica veterinaria.',
+              icon: HugeIcons.strokeRoundedPawPrint,
+              color: animalColor,
+              title: 'Mascotas y Animales',
+              subtitle:
+                  'Controla dosis, vacunas y tratamientos veterinarios de forma dedicada.',
+              footerWidget: _buildSubModeSelector<String>(
+                isDark: isDark,
+                label: 'Modalidad',
+                accentColor: animalColor,
+                selected: _selectedAnimalModeType,
+                options: const [
+                  _SubModeOption(
+                    value: 'individual',
+                    label: 'Hogar',
+                    icon: HugeIcons.strokeRoundedPawPrint,
+                  ),
+                  _SubModeOption(
+                    value: 'clinica',
+                    label: 'Veterinaria',
+                    icon: HugeIcons.strokeRoundedClinic,
+                  ),
+                ],
+                onChanged: (val) =>
+                    setState(() => _selectedAnimalModeType = val),
+              ),
             ),
           ),
         ],
@@ -1043,388 +1648,1430 @@ class _OnboardingPageState extends State<OnboardingPage> {
     );
   }
 
-  // --- PASO 3: ESTILO DE INTERFAZ ---
-  Widget _buildInterfaceStep(bool isDark) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-      child: Column(
-        children: [
-          FadeSlideCard(
-            delayMs: 0,
-            child: Text(
-              '¿Qué estilo visual prefieres?',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.bold,
-                color: AppTheme.primaryTextColor,
-              ),
-            ),
+  Widget _buildSubModeSelector<T>({
+    required bool isDark,
+    required String label,
+    required Color accentColor,
+    required T selected,
+    required List<_SubModeOption<T>> options,
+    required ValueChanged<T> onChanged,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Divider(
+          height: 1,
+          color: accentColor.withValues(alpha: 0.22),
+        ),
+        const SizedBox(height: 10),
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w700,
+            color: _cardSubtitleColor(isDark),
           ),
-          const SizedBox(height: 8),
-          FadeSlideCard(
-            delayMs: 60,
-            child: Text(
-              'Puedes cambiar esto en cualquier momento desde Opciones.',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 13,
-                color: AppTheme.secondaryTextColor,
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: options.map((opt) {
+            final isActive = opt.value == selected;
+            return Expanded(
+              child: Padding(
+                padding: EdgeInsets.only(
+                  right: opt == options.last ? 0 : 8,
+                ),
+                child: TactilePressable(
+                  onTap: () => onChanged(opt.value),
+                  pressedScale: 0.96,
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 180),
+                    curve: Curves.easeOutCubic,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 9,
+                    ),
+                    decoration: BoxDecoration(
+                      color: isActive
+                          ? accentColor
+                          : (isDark
+                              ? Colors.white.withValues(alpha: 0.08)
+                              : Colors.black.withValues(alpha: 0.05)),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        if (opt.icon != null) ...[
+                          AppIcon(
+                            icon: opt.icon!,
+                            size: 15,
+                            color: isActive
+                                ? Colors.white
+                                : _cardTitleColor(isDark),
+                          ),
+                          const SizedBox(width: 6),
+                        ],
+                        Flexible(
+                          child: Text(
+                            opt.label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w700,
+                              color: isActive
+                                  ? Colors.white
+                                  : _cardTitleColor(isDark),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
               ),
-            ),
-          ),
-          const SizedBox(height: 24),
+            );
+          }).toList(),
+        ),
+      ],
+    );
+  }
 
-          FadeSlideCard(
-            delayMs: 120,
-            child: _buildSelectionCard(
-              isSelected: _selectedInterfaceStyle == 'modern',
-              onTap: () => setState(() => _selectedInterfaceStyle = 'modern'),
-              icon: Icons.auto_awesome_rounded,
+  // --- ESCENARIO PERSISTENTE CON TELÉFONO FIJO (ESTILO / CALENDARIO / TEMA / ALERTAS) ---
+  // --- ESCENARIO PERSISTENTE: CABECERA + TELÉFONO + 3 BOTONES FIJOS ---
+  /// Transición estrictamente secuencial: el elemento saliente desaparece por
+  /// completo (0% opacidad) antes de que el entrante comience a aparecer.
+  Widget _buildSequentialTransition({
+    required Widget child,
+    required Animation<double> animation,
+    required Key activeKey,
+    required bool disableAnimations,
+    double slideDistance = 0.16,
+  }) {
+    if (disableAnimations) {
+      return FadeTransition(opacity: animation, child: child);
+    }
+    final isIncoming = child.key == activeKey;
+    final fadeAnim = CurvedAnimation(
+      parent: animation,
+      curve: isIncoming
+          ? const Interval(0.50, 1.0, curve: Curves.easeOut)
+          : const Interval(0.60, 1.0, curve: Curves.easeIn),
+    );
+    final slideTween = Tween<Offset>(
+      begin: isIncoming
+          ? Offset(slideDistance * _navigationDirection, 0)
+          : Offset(-slideDistance * _navigationDirection, 0),
+      end: Offset.zero,
+    );
+    return FadeTransition(
+      opacity: fadeAnim,
+      child: SlideTransition(
+        position: slideTween.animate(
+          CurvedAnimation(parent: animation, curve: Curves.easeOutCubic),
+        ),
+        child: child,
+      ),
+    );
+  }
+
+  Widget _buildSlideFadeTextTransition({
+    required Widget child,
+    required Animation<double> animation,
+    required Key activeKey,
+    required bool disableAnimations,
+  }) {
+    return _buildSequentialTransition(
+      child: child,
+      animation: animation,
+      activeKey: activeKey,
+      disableAnimations: disableAnimations,
+      slideDistance: 0.18,
+    );
+  }
+
+  Widget _buildPersistentPreviewStage(bool isDark, Color accentColor) {
+    final disableAnimations = MediaQuery.disableAnimationsOf(context);
+    final headerData = _previewHeaderFor(_currentStep);
+    final activeStepKey = ValueKey(_currentStep);
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final minHeight =
+            (constraints.maxHeight - 16).clamp(0.0, double.infinity);
+        return SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(24, 8, 24, 8),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: minHeight),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                // 1. Cabecera fija en altura con desplazamiento y fade sin solapamiento
+                SizedBox(
+                  height: 82,
+                  width: double.infinity,
+                  child: Align(
+                    alignment: Alignment.topCenter,
+                    child: AnimatedSwitcher(
+                      duration: disableAnimations
+                          ? Duration.zero
+                          : const Duration(milliseconds: 260),
+                      switchInCurve: Curves.linear,
+                      switchOutCurve: Curves.linear,
+                      transitionBuilder: (child, animation) =>
+                          _buildSlideFadeTextTransition(
+                        child: child,
+                        animation: animation,
+                        activeKey: activeStepKey,
+                        disableAnimations: disableAnimations,
+                      ),
+                      layoutBuilder: (currentChild, previousChildren) => Stack(
+                        alignment: Alignment.topCenter,
+                        children: [
+                          ...previousChildren,
+                          if (currentChild != null) currentChild,
+                        ],
+                      ),
+                      child: KeyedSubtree(
+                        key: activeStepKey,
+                        child: OnboardingStepHeader(
+                          accentColor: accentColor,
+                          onDarkBackground: true,
+                          title: headerData.$1,
+                          subtitle: headerData.$2,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+
+                // 2. Teléfono persistente: siempre en la misma posición y tamaño
+                LiveInterfacePreviewCard(
+                  screen: _previewScreenFor(_currentStep),
+                  themeMode: _selectedThemeMode,
+                  interfaceStyle: _selectedInterfaceStyle,
+                  calendarFormat: _selectedCalendarFormat,
+                  accentColor: accentColor,
+                  userName: _nameController.text.trim(),
+                  reminderMode: _selectedReminderMode,
+                  snoozeDuration: _selectedSnoozeDuration,
+                  hideMedicineNameOnLockScreen: _hideMedicineNameOnLockScreen,
+                ),
+                const SizedBox(height: 22),
+
+                // 3. 3 botones persistentes: permanecen fijos, solo cambian iconos y etiquetas
+                _buildPersistentChoiceRow(isDark, accentColor),
+                const SizedBox(height: 12),
+
+                // 4. Descripción / controles extra debajo con altura mínima fija y transición limpia
+                ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 112),
+                  child: Align(
+                    alignment: Alignment.topCenter,
+                    child: AnimatedSwitcher(
+                      duration: disableAnimations
+                          ? Duration.zero
+                          : const Duration(milliseconds: 260),
+                      switchInCurve: Curves.linear,
+                      switchOutCurve: Curves.linear,
+                      transitionBuilder: (child, animation) =>
+                          _buildSlideFadeTextTransition(
+                        child: child,
+                        animation: animation,
+                        activeKey: activeStepKey,
+                        disableAnimations: disableAnimations,
+                      ),
+                      layoutBuilder: (currentChild, previousChildren) => Stack(
+                        alignment: Alignment.topCenter,
+                        children: [
+                          ...previousChildren,
+                          if (currentChild != null) currentChild,
+                        ],
+                      ),
+                      child: KeyedSubtree(
+                        key: activeStepKey,
+                        child: _buildPreviewDetailsFor(
+                          _currentStep,
+                          isDark,
+                          accentColor,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildPersistentChoiceRow(bool isDark, Color accentColor) {
+    switch (_currentStep) {
+      case _OnboardingStep.calendarView:
+        return _buildCompactChoiceRow<String>(
+          isDark: isDark,
+          selected: _selectedCalendarFormat,
+          options: [
+            _CompactChoiceOption(
+              value: 'weekly',
+              label: 'Semanal',
+              icon: HugeIcons.strokeRoundedCalendar04,
+              color: accentColor,
+            ),
+            _CompactChoiceOption(
+              value: 'biweekly',
+              label: 'Quincenal',
+              icon: HugeIcons.strokeRoundedCalendar04,
+              color: isDark ? const Color(0xFF60A5FA) : Colors.indigo,
+            ),
+            _CompactChoiceOption(
+              value: 'monthly',
+              label: 'Mensual',
+              icon: HugeIcons.strokeRoundedCalendar04,
+              color: isDark ? const Color(0xFF2DD4BF) : Colors.teal,
+            ),
+          ],
+          onChanged: (val) => setState(() => _selectedCalendarFormat = val),
+        );
+      case _OnboardingStep.themeMode:
+        return _buildCompactChoiceRow<String>(
+          isDark: isDark,
+          selected: _selectedThemeMode,
+          options: [
+            _CompactChoiceOption(
+              value: 'light',
+              label: 'Claro',
+              icon: HugeIcons.strokeRoundedSun03,
               color: Colors.amber.shade800,
-              title: 'Moderna (Recomendada)',
-              subtitle: 'Diseño visual con tarjetas flotantes, degradados suaves y barra de cápsula.',
             ),
-          ),
-          const SizedBox(height: 14),
-          FadeSlideCard(
-            delayMs: 200,
-            child: _buildSelectionCard(
-              isSelected: _selectedInterfaceStyle == 'classic',
-              onTap: () => setState(() => _selectedInterfaceStyle = 'classic'),
-              icon: Icons.dashboard_outlined,
-              color: AppTheme.primaryColor,
-              title: 'Clásica',
-              subtitle: 'Diseño limpio, directo y tradicional enfocado en la máxima simplicidad.',
+            _CompactChoiceOption(
+              value: 'dark',
+              label: 'Oscuro',
+              icon: HugeIcons.strokeRoundedMoon02,
+              color: isDark ? const Color(0xFF818CF8) : Colors.indigo,
             ),
-          ),
-          const SizedBox(height: 14),
-          FadeSlideCard(
-            delayMs: 280,
-            child: _buildSelectionCard(
-              isSelected: _selectedInterfaceStyle == 'simplified',
-              onTap: () => setState(() => _selectedInterfaceStyle = 'simplified'),
-              icon: Icons.accessibility_new_rounded,
-              color: Colors.green.shade700,
-              title: 'Accesible / Simplificada',
-              subtitle: 'Botones grandes, tipografía de alta visibilidad y alto contraste (ideal para adultos mayores).',
+            _CompactChoiceOption(
+              value: 'system',
+              label: 'Sistema',
+              icon: HugeIcons.strokeRoundedSunCloud01,
+              color: accentColor,
             ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // --- PASO 4: TIPO DE RECORDATORIO ---
-  Widget _buildReminderStep(bool isDark) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-      child: Column(
-        children: [
-          FadeSlideCard(
-            delayMs: 0,
-            child: Text(
-              '¿Cómo prefieres que te avisemos?',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.bold,
-                color: AppTheme.primaryTextColor,
-              ),
-            ),
-          ),
-          const SizedBox(height: 8),
-          FadeSlideCard(
-            delayMs: 60,
-            child: Text(
-              'Elige la intensidad de aviso para tus tomas de medicamento.',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 13,
-                color: AppTheme.secondaryTextColor,
-              ),
-            ),
-          ),
-          const SizedBox(height: 24),
-
-          FadeSlideCard(
-            delayMs: 120,
-            child: _buildSelectionCard(
-              isSelected: _selectedReminderMode == DoseReminderMode.alarm,
-              onTap: () => setState(() => _selectedReminderMode = DoseReminderMode.alarm),
-              icon: Icons.alarm_on_rounded,
+          ],
+          onChanged: (val) => setState(() => _selectedThemeMode = val),
+        );
+      case _OnboardingStep.reminders:
+        return _buildCompactChoiceRow<DoseReminderMode>(
+          isDark: isDark,
+          selected: _selectedReminderMode,
+          options: [
+            _CompactChoiceOption(
+              value: DoseReminderMode.alarm,
+              label: 'Alarma',
+              icon: HugeIcons.strokeRoundedAlarmClockCheck,
               color: AppTheme.errorColor,
-              title: 'Modo Alarma (Recomendado)',
-              subtitle: 'Suena de forma continua en bucle como un despertador y enciende la pantalla hasta que interactúes.',
             ),
-          ),
-          const SizedBox(height: 14),
-          FadeSlideCard(
-            delayMs: 200,
-            child: _buildSelectionCard(
-              isSelected: _selectedReminderMode == DoseReminderMode.active,
-              onTap: () => setState(() => _selectedReminderMode = DoseReminderMode.active),
-              icon: Icons.notifications_active_outlined,
-              color: Colors.blue,
-              title: 'Modo Activo',
-              subtitle: 'Notificación interactiva con botones rápidos para Tomar, Omitir o Aplazar.',
+            _CompactChoiceOption(
+              value: DoseReminderMode.active,
+              label: 'Activo',
+              icon: HugeIcons.strokeRoundedNotification01,
+              color: isDark ? const Color(0xFF60A5FA) : Colors.blue,
             ),
-          ),
-          const SizedBox(height: 14),
-          FadeSlideCard(
-            delayMs: 280,
-            child: _buildSelectionCard(
-              isSelected: _selectedReminderMode == DoseReminderMode.automatic,
-              onTap: () => setState(() => _selectedReminderMode = DoseReminderMode.automatic),
-              icon: Icons.info_outline_rounded,
-              color: Colors.teal,
-              title: 'Modo Informativo',
-              subtitle: 'Aviso discreto. Ideal si ya tienes una rutina fija y solo quieres una referencia.',
+            _CompactChoiceOption(
+              value: DoseReminderMode.automatic,
+              label: 'Informativo',
+              icon: HugeIcons.strokeRoundedInformationCircle,
+              color: isDark ? const Color(0xFF2DD4BF) : Colors.teal,
             ),
-          ),
-        ],
-      ),
-    );
+          ],
+          onChanged: (val) => setState(() => _selectedReminderMode = val),
+        );
+      default:
+        return _buildCompactChoiceRow<String>(
+          isDark: isDark,
+          selected: _selectedInterfaceStyle,
+          options: [
+            _CompactChoiceOption(
+              value: 'modern',
+              label: 'Moderna',
+              icon: HugeIcons.strokeRoundedSparkles,
+              color: Colors.amber.shade800,
+            ),
+            _CompactChoiceOption(
+              value: 'classic',
+              label: 'Clásica',
+              icon: HugeIcons.strokeRoundedDashboardSquare01,
+              color: accentColor,
+            ),
+            _CompactChoiceOption(
+              value: 'simplified',
+              label: 'Accesible',
+              icon: HugeIcons.strokeRoundedAccessibility,
+              color: isDark ? const Color(0xFF4ADE80) : Colors.green.shade700,
+            ),
+          ],
+          onChanged: (val) => setState(() => _selectedInterfaceStyle = val),
+        );
+    }
   }
 
-  // --- PASO 5: RESUMEN Y FINALIZACIÓN ---
-  Widget _buildSummaryStep(bool isDark) {
-    final name = _nameController.text.trim().isNotEmpty ? _nameController.text.trim() : 'Amigo';
+  (String, String) _previewHeaderFor(_OnboardingStep step) {
+    switch (step) {
+      case _OnboardingStep.calendarView:
+        return (
+          'Vista de calendario',
+          'Elige cuántos días ver a la vez en tu calendario de tomas.',
+        );
+      case _OnboardingStep.themeMode:
+        return (
+          'Tema de pantalla',
+          'Ajusta el brillo de MedDue según tu preferencia o la hora del día.',
+        );
+      case _OnboardingStep.reminders:
+        return (
+          '¿Cómo quieres tus avisos?',
+          'Elige la intensidad de alerta para tus tomas.',
+        );
+      default:
+        return (
+          'Elige tu estilo visual',
+          'Así se verá tu pantalla de Recetas y la barra de navegación.',
+        );
+    }
+  }
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-      child: Column(
-        children: [
-          const SizedBox(height: 10),
-          FadeSlideCard(
-            delayMs: 0,
-            child: Container(
-              width: 90,
-              height: 90,
-              decoration: BoxDecoration(
-                color: AppTheme.successColor.withValues(alpha: 0.12),
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(
-                Icons.check_circle_outline_rounded,
-                size: 55,
-                color: AppTheme.successColor,
-              ),
-            ),
-          ),
-          const SizedBox(height: 20),
-          FadeSlideCard(
-            delayMs: 80,
-            child: Text(
-              '¡Todo listo, $name!',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
-                color: AppTheme.primaryTextColor,
-              ),
-            ),
-          ),
-          const SizedBox(height: 8),
-          FadeSlideCard(
-            delayMs: 140,
-            child: Text(
-              'Hemos configurado MedDue a tu medida. Aquí tienes un resumen de tu perfil:',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 13,
-                color: AppTheme.secondaryTextColor,
-              ),
-            ),
-          ),
-          const SizedBox(height: 24),
-
-          FadeSlideCard(
-            delayMs: 200,
-            child: Container(
-              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                color: Theme.of(context).cardColor,
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: AppTheme.borderColor),
+  Widget _buildPreviewDetailsFor(
+    _OnboardingStep step,
+    bool isDark,
+    Color accentColor,
+  ) {
+    final disableAnimations = MediaQuery.disableAnimationsOf(context);
+    switch (step) {
+      case _OnboardingStep.calendarView:
+        final desc = _selectedCalendarFormat == 'weekly'
+            ? 'Muestra 1 semana y deja más espacio para tus dosis.'
+            : (_selectedCalendarFormat == 'biweekly'
+                ? 'Muestra 2 semanas seguidas para planificar mejor.'
+                : 'Vista completa del mes con estados por cada día.');
+        return _buildAnimatedDescription(
+          activeKey: ValueKey('cal_$_selectedCalendarFormat'),
+          text: desc,
+          disableAnimations: disableAnimations,
+        );
+      case _OnboardingStep.themeMode:
+        final desc = _selectedThemeMode == 'light'
+            ? 'Superficies luminosas y frescas para usar de día.'
+            : (_selectedThemeMode == 'dark'
+                ? 'Descansa la vista en ambientes con poca luz.'
+                : 'Sigue el modo claro u oscuro configurado en tu móvil.');
+        return _buildAnimatedDescription(
+          activeKey: ValueKey('theme_$_selectedThemeMode'),
+          text: desc,
+          disableAnimations: disableAnimations,
+        );
+      case _OnboardingStep.reminders:
+        return _buildRemindersDetails(isDark, accentColor, disableAnimations);
+      default:
+        final desc = _selectedInterfaceStyle == 'modern'
+            ? 'Barra flotante tipo cápsula y botón + integrado.'
+            : (_selectedInterfaceStyle == 'classic'
+                ? 'Barra inferior sólida y botón + sobre la derecha.'
+                : 'Máxima legibilidad y confort táctil para uso diario sencillo.');
+        return SizedBox(
+          height: 60,
+          width: double.infinity,
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: AnimatedSwitcher(
+              duration: disableAnimations
+                  ? Duration.zero
+                  : const Duration(milliseconds: 200),
+              layoutBuilder: (currentChild, previousChildren) => Stack(
+                alignment: Alignment.topCenter,
+                children: [
+                  ...previousChildren,
+                  if (currentChild != null) currentChild,
+                ],
               ),
               child: Column(
+                key: ValueKey('style_$_selectedInterfaceStyle'),
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  _buildSummaryRow(
-                    icon: Icons.person_outline_rounded,
-                    label: 'Usuario',
-                    value: name,
+                  Text(
+                    desc,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 12.2,
+                      color: Colors.white.withValues(alpha: 0.88),
+                      height: 1.35,
+                    ),
                   ),
-                  const Divider(height: 24),
-                  _buildSummaryRow(
-                    icon: _selectedPurpose == 'animales'
-                        ? Icons.pets_rounded
-                        : (_selectedPurpose == 'cuidador' ? Icons.health_and_safety_outlined : Icons.person_outline_rounded),
-                    label: 'Propósito',
-                    value: _selectedPurpose == 'personal'
-                        ? 'Uso Personal'
-                        : (_selectedPurpose == 'cuidador' ? 'Modo Cuidador' : 'Modo Animales'),
-                  ),
-                  const Divider(height: 24),
-                  _buildSummaryRow(
-                    icon: Icons.palette_outlined,
-                    label: 'Estilo Visual',
-                    value: _selectedInterfaceStyle == 'modern'
-                        ? 'Moderna'
-                        : (_selectedInterfaceStyle == 'classic' ? 'Clásica' : 'Accesible / Simplificada'),
-                  ),
-                  const Divider(height: 24),
-                  _buildSummaryRow(
-                    icon: Icons.alarm_outlined,
-                    label: 'Recordatorios',
-                    value: _selectedReminderMode == DoseReminderMode.alarm
-                        ? 'Alarma Despertador'
-                        : (_selectedReminderMode == DoseReminderMode.active ? 'Modo Activo' : 'Informativo'),
-                  ),
+                  if (_selectedInterfaceStyle == 'simplified') ...[
+                    const SizedBox(height: 8),
+                    Wrap(
+                      alignment: WrapAlignment.center,
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        _buildMiniTag('Texto grande', Colors.white, true),
+                        _buildMiniTag('Botones amplios', Colors.white, true),
+                        _buildMiniTag('Alto contraste', Colors.white, true),
+                      ],
+                    ),
+                  ],
                 ],
               ),
             ),
           ),
-        ],
+        );
+    }
+  }
+
+  Widget _buildAnimatedDescription({
+    required Key activeKey,
+    required String text,
+    required bool disableAnimations,
+  }) {
+    return SizedBox(
+      height: 44,
+      width: double.infinity,
+      child: Align(
+        alignment: Alignment.topCenter,
+        child: AnimatedSwitcher(
+          duration: disableAnimations
+              ? Duration.zero
+              : const Duration(milliseconds: 200),
+          layoutBuilder: (currentChild, previousChildren) => Stack(
+            alignment: Alignment.topCenter,
+            children: [
+              ...previousChildren,
+              if (currentChild != null) currentChild,
+            ],
+          ),
+          child: Text(
+            text,
+            key: activeKey,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 12.2,
+              color: Colors.white.withValues(alpha: 0.88),
+              height: 1.35,
+            ),
+          ),
+        ),
       ),
     );
   }
 
-  Widget _buildSummaryRow({
-    required IconData icon,
-    required String label,
-    required String value,
-  }) {
-    return Row(
+  Widget _buildRemindersDetails(
+    bool isDark,
+    Color accentColor,
+    bool disableAnimations,
+  ) {
+    final reminderDescription = _selectedReminderMode == DoseReminderMode.alarm
+        ? 'Suena en bucle como despertador y enciende la pantalla.'
+        : (_selectedReminderMode == DoseReminderMode.active
+            ? 'Notificación interactiva para Tomar, Omitir o Aplazar.'
+            : 'Aviso discreto ideal si ya tienes una rutina fija diaria.');
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 20, color: AppTheme.primaryColor),
-        const SizedBox(width: 12),
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 13,
-            color: AppTheme.secondaryTextColor,
+        SizedBox(
+          height: 28,
+          width: double.infinity,
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: AnimatedSwitcher(
+              duration: disableAnimations
+                  ? Duration.zero
+                  : const Duration(milliseconds: 180),
+              layoutBuilder: (currentChild, previousChildren) => Stack(
+                alignment: Alignment.topCenter,
+                children: [
+                  ...previousChildren,
+                  if (currentChild != null) currentChild,
+                ],
+              ),
+              child: Text(
+                reminderDescription,
+                key: ValueKey('rem_$_selectedReminderMode'),
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 12,
+                  color: Colors.white.withValues(alpha: 0.88),
+                  height: 1.25,
+                ),
+              ),
+            ),
           ),
         ),
-        const Spacer(),
-        Text(
-          value,
-          style: TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.bold,
-            color: AppTheme.primaryTextColor,
+        const SizedBox(height: 6),
+        Row(
+          children: [
+            const AppIcon(
+              icon: HugeIcons.strokeRoundedTimer01,
+              size: 14,
+              color: Colors.white,
+            ),
+            const SizedBox(width: 6),
+            const Text(
+              'Aplazar:',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: Colors.white,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: _snoozeChoices.map((minutes) {
+                    final isSelected = _selectedSnoozeDuration == minutes;
+                    return Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: TactilePressable(
+                        onTap: () =>
+                            setState(() => _selectedSnoozeDuration = minutes),
+                        pressedScale: 0.94,
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 180),
+                          curve: Curves.easeOutCubic,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 11,
+                            vertical: 5.5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: isSelected
+                                ? (isDark
+                                    ? const Color(0xFF0F172A)
+                                    : Colors.white)
+                                : (isDark
+                                    ? Colors.black.withValues(alpha: 0.24)
+                                    : Colors.white.withValues(alpha: 0.16)),
+                            borderRadius: BorderRadius.circular(99),
+                            border: Border.all(
+                              color: isSelected
+                                  ? (isDark ? accentColor : Colors.white)
+                                  : Colors.white
+                                      .withValues(alpha: isDark ? 0.16 : 0.28),
+                            ),
+                          ),
+                          child: Text(
+                            '${minutes}m',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                              color: isSelected
+                                  ? (isDark
+                                      ? const Color(0xFFF8FAFC)
+                                      : _purposeStrongColor)
+                                  : (isDark
+                                      ? const Color(0xFFE2E8F0)
+                                      : Colors.white),
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          decoration: BoxDecoration(
+            color: _surfaceColor(isDark),
+            borderRadius: BorderRadius.circular(16),
+            boxShadow: _cardShadow(isDark),
+          ),
+          child: Row(
+            children: [
+              AppIcon(
+                icon: _hideMedicineNameOnLockScreen
+                    ? HugeIcons.strokeRoundedEyeOff
+                    : HugeIcons.strokeRoundedPhoneLock,
+                size: 18,
+                color: accentColor,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'Ocultar nombres en bloqueo',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    color: _cardTitleColor(isDark),
+                  ),
+                ),
+              ),
+              Switch.adaptive(
+                value: _hideMedicineNameOnLockScreen,
+                activeTrackColor: accentColor,
+                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                onChanged: (val) {
+                  HapticFeedback.selectionClick();
+                  setState(() => _hideMedicineNameOnLockScreen = val);
+                },
+              ),
+            ],
           ),
         ),
       ],
     );
   }
 
-  Widget _buildSelectionCard({
-    required bool isSelected,
-    required VoidCallback onTap,
-    required IconData icon,
-    required Color color,
-    required String title,
-    required String subtitle,
-    bool isPro = false,
+  Widget _buildCompactChoiceRow<T>({
+    required bool isDark,
+    required T selected,
+    required List<_CompactChoiceOption<T>> options,
+    required ValueChanged<T> onChanged,
   }) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(18),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 220),
-        curve: Curves.easeOut,
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? color.withValues(alpha: 0.08)
-              : Theme.of(context).cardColor,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(
-            color: isSelected ? color : AppTheme.borderColor,
-            width: isSelected ? 2 : 1,
-          ),
-          boxShadow: [
-            if (isSelected)
-              BoxShadow(
-                color: color.withValues(alpha: 0.15),
-                blurRadius: 10,
-                offset: const Offset(0, 4),
+    final disableAnimations = MediaQuery.disableAnimationsOf(context);
+
+    return Row(
+      children: options.asMap().entries.map((entry) {
+        final index = entry.key;
+        final opt = entry.value;
+        final isSelected = opt.value == selected;
+        final isLast = index == options.length - 1;
+        final cardBg = isSelected
+            ? (isDark ? const Color(0xFF0F172A) : Colors.white)
+            : (isDark
+                ? Colors.black.withValues(alpha: 0.24)
+                : Colors.white.withValues(alpha: 0.18));
+        final titleColor = isSelected
+            ? (isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0B1C30))
+            : (isDark ? const Color(0xFFE2E8F0) : Colors.white);
+        final iconBg = isSelected
+            ? opt.color.withValues(alpha: isDark ? 0.26 : 0.14)
+            : (isDark
+                ? Colors.white.withValues(alpha: 0.08)
+                : Colors.white.withValues(alpha: 0.16));
+        final iconColor = isSelected
+            ? opt.color
+            : (isDark ? const Color(0xFFE2E8F0) : Colors.white);
+
+        return Expanded(
+          key: ValueKey('choice_slot_$index'),
+          child: Padding(
+            padding: EdgeInsets.only(right: isLast ? 0 : 10),
+            child: TactilePressable(
+              onTap: () => onChanged(opt.value),
+              pressedScale: 0.96,
+              child: AnimatedContainer(
+                duration: disableAnimations
+                    ? Duration.zero
+                    : const Duration(milliseconds: 200),
+                curve: Curves.easeOutCubic,
+                height: 86,
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+                decoration: BoxDecoration(
+                  color: cardBg,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(
+                    color: isSelected
+                        ? (isDark ? opt.color : Colors.white)
+                        : Colors.white.withValues(alpha: 0.24),
+                    width: isSelected ? 2.0 : 1.0,
+                  ),
+                  boxShadow: isSelected
+                      ? [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.20),
+                            blurRadius: 14,
+                            offset: const Offset(0, 5),
+                          ),
+                        ]
+                      : null,
+                ),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    AnimatedContainer(
+                      duration: disableAnimations
+                          ? Duration.zero
+                          : const Duration(milliseconds: 200),
+                      width: 34,
+                      height: 34,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: iconBg,
+                        borderRadius: BorderRadius.circular(11),
+                      ),
+                      child: AnimatedSwitcher(
+                        duration: disableAnimations
+                            ? Duration.zero
+                            : const Duration(milliseconds: 220),
+                        switchInCurve: Curves.linear,
+                        switchOutCurve: Curves.linear,
+                        transitionBuilder: (child, animation) {
+                          final activeIconKey =
+                              ValueKey('${_currentStep.name}_${index}_icon');
+                          final isIncoming = child.key == activeIconKey;
+                          final fadeAnim = CurvedAnimation(
+                            parent: animation,
+                            curve: isIncoming
+                                ? const Interval(0.50, 1.0, curve: Curves.easeOut)
+                                : const Interval(0.60, 1.0, curve: Curves.easeIn),
+                          );
+                          return FadeTransition(
+                            opacity: fadeAnim,
+                            child: ScaleTransition(
+                              scale: Tween<double>(begin: 0.84, end: 1.0)
+                                  .animate(
+                                CurvedAnimation(
+                                  parent: fadeAnim,
+                                  curve: Curves.easeOut,
+                                ),
+                              ),
+                              child: child,
+                            ),
+                          );
+                        },
+                        child: AppIcon(
+                          key: ValueKey('${_currentStep.name}_${index}_icon'),
+                          icon: opt.icon,
+                          size: 18,
+                          color: iconColor,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 7),
+                    AnimatedSwitcher(
+                      duration: disableAnimations
+                          ? Duration.zero
+                          : const Duration(milliseconds: 220),
+                      switchInCurve: Curves.linear,
+                      switchOutCurve: Curves.linear,
+                      transitionBuilder: (child, animation) {
+                        final activeTextKey =
+                            ValueKey('${opt.label}_$isSelected');
+                        final isIncoming = child.key == activeTextKey;
+                        final fadeAnim = CurvedAnimation(
+                          parent: animation,
+                          curve: isIncoming
+                              ? const Interval(0.50, 1.0, curve: Curves.easeOut)
+                              : const Interval(0.60, 1.0, curve: Curves.easeIn),
+                        );
+                        return FadeTransition(opacity: fadeAnim, child: child);
+                      },
+                      child: Text(
+                        opt.label,
+                        key: ValueKey('${opt.label}_$isSelected'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 12.2,
+                          fontWeight:
+                              isSelected ? FontWeight.w800 : FontWeight.w600,
+                          color: titleColor,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-          ],
+            ),
+          ),
+        );
+      }).toList(),
+    );
+  }
+
+  Widget _buildMiniTag(String text, Color color, bool isDark) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: isDark ? 0.22 : 0.12),
+        borderRadius: BorderRadius.circular(99),
+      ),
+      child: Text(
+        text,
+        style: TextStyle(
+          fontSize: 10.5,
+          fontWeight: FontWeight.w700,
+          color: color,
         ),
+      ),
+    );
+  }
+
+
+  // --- PASO: ALERTAS, PRIVACIDAD Y PERMISOS ---
+
+  Widget _buildPermissionsStep(bool isDark, Color accentColor) {
+    final allGranted = !_hasMissingAlertPermissions;
+    final needsFullScreen = _selectedReminderMode == DoseReminderMode.alarm;
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(24, 14, 24, 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          FadeSlideEntrance(
+            delayMs: 0,
+            child: OnboardingStepHeader(
+              accentColor: accentColor,
+              onDarkBackground: true,
+              title: 'Activa los permisos clave',
+              subtitle:
+                  'Para que tus recordatorios suenen puntuales incluso con el teléfono bloqueado.',
+            ),
+          ),
+          const SizedBox(height: 20),
+
+          // Tarjeta de estado general / solicitud rápida
+          FadeSlideEntrance(
+            delayMs: 40,
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: _surfaceColor(isDark),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(
+                  color: allGranted
+                      ? AppTheme.successColor.withValues(alpha: 0.45)
+                      : Colors.white.withValues(alpha: isDark ? 0.14 : 0.7),
+                ),
+                boxShadow: _cardShadow(isDark),
+              ),
+              child: allGranted
+                  ? Row(
+                      children: [
+                        Container(
+                          width: 42,
+                          height: 42,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color:
+                                AppTheme.successColor.withValues(alpha: 0.14),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const AppIcon(
+                            icon: HugeIcons.strokeRoundedCheckmarkCircle01,
+                            size: 22,
+                            color: AppTheme.successColor,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Todo listo para avisarte a tiempo',
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w700,
+                                  color: _cardTitleColor(isDark),
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                'Tus notificaciones y alarmas están configuradas correctamente.',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: _cardSubtitleColor(isDark),
+                                  height: 1.3,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    )
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Container(
+                              width: 40,
+                              height: 40,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: accentColor.withValues(alpha: 0.12),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: AppIcon(
+                                icon: HugeIcons.strokeRoundedShield01,
+                                size: 20,
+                                color: accentColor,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Configuración rápida',
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w700,
+                                      color: _cardTitleColor(isDark),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    'Concede los avisos básicos en un toque antes de ajustar opciones del sistema.',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: _cardSubtitleColor(isDark),
+                                      height: 1.3,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        TactilePressable(
+                          onTap: _isRequestingPermissions
+                              ? null
+                              : _requestSystemPermissions,
+                          pressedScale: 0.97,
+                          child: Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: accentColor,
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: _isRequestingPermissions
+                                ? const SizedBox(
+                                    width: 18,
+                                    height: 18,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2.2,
+                                      color: Colors.white,
+                                    ),
+                                  )
+                                : const Text(
+                                    'Solicitar permisos del sistema',
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w700,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                          ),
+                        ),
+                      ],
+                    ),
+            ),
+          ),
+
+          const SizedBox(height: 14),
+
+          if (_isAndroid) ...[
+            FadeSlideEntrance(
+              delayMs: 80,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: _surfaceColor(isDark),
+                  borderRadius: BorderRadius.circular(20),
+                  boxShadow: _cardShadow(isDark),
+                ),
+                child: Column(
+                  children: [
+                    PermissionStatusPill(
+                      icon: HugeIcons.strokeRoundedNotification01,
+                      title: 'Notificaciones',
+                      subtitle:
+                          'Recibe avisos puntuales y botones rápidos para tus tomas.',
+                      isGranted: _notificationsEnabled,
+                      accentColor: accentColor,
+                      onEnable: _handleEnableNotifications,
+                    ),
+                    Divider(height: 1, color: _cardDividerColor(isDark)),
+                    PermissionStatusPill(
+                      icon: HugeIcons.strokeRoundedAlarmClock,
+                      title: 'Alarmas exactas',
+                      subtitle:
+                          'Suena en el minuto exacto sin retrasos del sistema.',
+                      isGranted: _canScheduleExact,
+                      accentColor: accentColor,
+                      onEnable: SystemSettingsService.openExactAlarmSettings,
+                    ),
+                    Divider(height: 1, color: _cardDividerColor(isDark)),
+                    PermissionStatusPill(
+                      icon: HugeIcons.strokeRoundedBatteryCharging01,
+                      title: 'Batería sin restricciones',
+                      subtitle:
+                          'Evita que el teléfono silencie MedDue en segundo plano.',
+                      isGranted: _isIgnoringBattery,
+                      accentColor: accentColor,
+                      onEnable:
+                          SystemSettingsService.openBatteryOptimizationSettings,
+                    ),
+                    if (needsFullScreen || !_canUseFullScreen) ...[
+                      Divider(height: 1, color: _cardDividerColor(isDark)),
+                      PermissionStatusPill(
+                        icon: HugeIcons.strokeRoundedFullscreen,
+                        title: 'Avisos a pantalla completa',
+                        subtitle:
+                            'Enciende la pantalla como un despertador cuando llega una toma.',
+                        isGranted: _canUseFullScreen,
+                        accentColor: accentColor,
+                        onEnable:
+                            SystemSettingsService.openFullScreenIntentSettings,
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ] else ...[
+            FadeSlideEntrance(
+              delayMs: 80,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 8,
+                ),
+                decoration: BoxDecoration(
+                  color: _surfaceColor(isDark),
+                  borderRadius: BorderRadius.circular(20),
+                  boxShadow: _cardShadow(isDark),
+                ),
+                child: PermissionStatusPill(
+                  icon: HugeIcons.strokeRoundedNotification01,
+                  title: 'Notificaciones',
+                  subtitle:
+                      'Recibe avisos puntuales y recordatorios de tus medicamentos.',
+                  isGranted: _notificationsEnabled,
+                  accentColor: accentColor,
+                  onEnable: _requestSystemPermissions,
+                ),
+              ),
+            ),
+          ],
+
+          const SizedBox(height: 14),
+          FadeSlideEntrance(
+            delayMs: 120,
+            child: Center(
+              child: Text(
+                'Puedes continuar y ajustarlos más tarde desde Opciones.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 11.5,
+                  color: Colors.white.withValues(alpha: 0.80),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // --- PASO: RESUMEN INTERACTIVO ---
+  Widget _buildSummaryStep(bool isDark, Color accentColor) {
+    final entered = _nameController.text.trim();
+    final displayName = entered.isNotEmpty
+        ? entered
+        : (widget.user.displayName?.isNotEmpty == true
+            ? widget.user.displayName!
+            : 'Amigo');
+
+    final purposeLabel = _selectedPurpose == 'personal'
+        ? 'Uso Personal'
+        : (_selectedPurpose == 'cuidador'
+            ? 'Cuidador • ${_selectedCaregiverType == CaregiverModeType.clinico ? 'Clínico' : 'Familiar'}'
+            : 'Animales • ${_selectedAnimalModeType == 'clinica' ? 'Veterinaria' : 'Hogar'}');
+
+    final themeLabel = _selectedThemeMode == 'light'
+        ? 'Claro'
+        : (_selectedThemeMode == 'dark' ? 'Oscuro' : 'Sistema');
+    final styleLabel = _selectedInterfaceStyle == 'modern'
+        ? 'Moderna'
+        : (_selectedInterfaceStyle == 'classic' ? 'Clásica' : 'Accesible');
+    final calendarLabel = _selectedCalendarFormat == 'weekly'
+        ? 'Semanal'
+        : (_selectedCalendarFormat == 'biweekly' ? 'Quincenal' : 'Mensual');
+
+    final reminderLabel = _selectedReminderMode == DoseReminderMode.alarm
+        ? 'Alarma'
+        : (_selectedReminderMode == DoseReminderMode.active
+            ? 'Activo'
+            : 'Informativo');
+    final privacyLabel =
+        _hideMedicineNameOnLockScreen ? 'Privado' : 'Visible';
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(24, 14, 24, 24),
+      child: Column(
+        children: [
+          FadeSlideEntrance(
+            delayMs: 0,
+            child: Column(
+              children: [
+                Stack(
+                  alignment: Alignment.bottomRight,
+                  children: [
+                    _buildUserAvatarWidget(
+                      size: 88,
+                      borderWidth: 2.8,
+                    ),
+                    Container(
+                      width: 28,
+                      height: 28,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: AppTheme.successColor,
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: _purposeStrongColor,
+                          width: 2.5,
+                        ),
+                      ),
+                      child: const AppIcon(
+                        icon: HugeIcons.strokeRoundedTick02,
+                        size: 14,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                OnboardingStepHeader(
+                  accentColor: accentColor,
+                  onDarkBackground: true,
+                  title: '¡Todo listo, $displayName!',
+                  subtitle:
+                      'Toca cualquier fila si quieres ajustar un detalle antes de guardar.',
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 22),
+
+          FadeSlideEntrance(
+            delayMs: 60,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+              decoration: BoxDecoration(
+                color: _surfaceColor(isDark),
+                borderRadius: BorderRadius.circular(22),
+                boxShadow: _cardShadow(isDark),
+              ),
+              child: Column(
+                children: [
+                  _buildSummaryActionRow(
+                    isDark: isDark,
+                    accentColor: accentColor,
+                    icon: HugeIcons.strokeRoundedUser,
+                    label: 'Perfil',
+                    value: displayName,
+                    onTap: () => _goToStep(_OnboardingStep.profile),
+                  ),
+                  Divider(height: 1, color: _cardDividerColor(isDark)),
+                  _buildSummaryActionRow(
+                    isDark: isDark,
+                    accentColor: accentColor,
+                    icon: _selectedPurpose == 'animales'
+                        ? HugeIcons.strokeRoundedPawPrint
+                        : (_selectedPurpose == 'cuidador'
+                            ? HugeIcons.strokeRoundedShield01
+                            : HugeIcons.strokeRoundedUser),
+                    label: 'Propósito',
+                    value: purposeLabel,
+                    onTap: () => _goToStep(_OnboardingStep.purpose),
+                  ),
+                  Divider(height: 1, color: _cardDividerColor(isDark)),
+                  _buildSummaryActionRow(
+                    isDark: isDark,
+                    accentColor: accentColor,
+                    icon: HugeIcons.strokeRoundedDashboardSquare01,
+                    label: 'Estilo',
+                    value: styleLabel,
+                    onTap: () => _goToStep(_OnboardingStep.interfaceStyle),
+                  ),
+                  Divider(height: 1, color: _cardDividerColor(isDark)),
+                  _buildSummaryActionRow(
+                    isDark: isDark,
+                    accentColor: accentColor,
+                    icon: HugeIcons.strokeRoundedCalendar04,
+                    label: 'Calendario',
+                    value: calendarLabel,
+                    onTap: () => _goToStep(_OnboardingStep.calendarView),
+                  ),
+                  Divider(height: 1, color: _cardDividerColor(isDark)),
+                  _buildSummaryActionRow(
+                    isDark: isDark,
+                    accentColor: accentColor,
+                    icon: HugeIcons.strokeRoundedPalette,
+                    label: 'Tema',
+                    value: themeLabel,
+                    onTap: () => _goToStep(_OnboardingStep.themeMode),
+                  ),
+                  Divider(height: 1, color: _cardDividerColor(isDark)),
+                  _buildSummaryActionRow(
+                    isDark: isDark,
+                    accentColor: accentColor,
+                    icon: HugeIcons.strokeRoundedAlarmClock,
+                    label: 'Alertas',
+                    value:
+                        '$reminderLabel • ${_selectedSnoozeDuration}m • $privacyLabel',
+                    onTap: () => _goToStep(_OnboardingStep.reminders),
+                  ),
+                  Divider(height: 1, color: _cardDividerColor(isDark)),
+                  _buildSummaryActionRow(
+                    isDark: isDark,
+                    accentColor: accentColor,
+                    icon: HugeIcons.strokeRoundedShield01,
+                    label: 'Permisos',
+                    value: _hasMissingAlertPermissions
+                        ? 'Pendientes por activar'
+                        : 'Todos activos',
+                    onTap: () => _goToStep(_OnboardingStep.permissions),
+                  ),
+                ],
+              ),
+            ),
+          ),
+
+          if (_hasMissingAlertPermissions) ...[
+            const SizedBox(height: 14),
+            FadeSlideEntrance(
+              delayMs: 120,
+              child: TactilePressable(
+                onTap: () => _goToStep(_OnboardingStep.permissions),
+                child: Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: isDark
+                        ? const Color(0xFF2B2110)
+                        : const Color(0xFFFFFBEB),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: Colors.amber.withValues(alpha: isDark ? 0.35 : 0.5),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      AppIcon(
+                        icon: HugeIcons.strokeRoundedAlert02,
+                        size: 18,
+                        color: isDark
+                            ? const Color(0xFFFCD34D)
+                            : Colors.amber.shade800,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          'Hay permisos de alerta pendientes. Toca aquí para activarlos cuando quieras.',
+                          style: TextStyle(
+                            fontSize: 11.8,
+                            color: isDark
+                                ? const Color(0xFFFDE68A)
+                                : const Color(0xFF78350F),
+                            height: 1.3,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                      AppIcon(
+                        icon: HugeIcons.strokeRoundedArrowRight01,
+                        size: 16,
+                        color: isDark
+                            ? const Color(0xFFFCD34D)
+                            : Colors.amber.shade800,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSummaryActionRow({
+    required bool isDark,
+    required Color accentColor,
+    required AppIconData icon,
+    required String label,
+    required String value,
+    required VoidCallback onTap,
+  }) {
+    return TactilePressable(
+      onTap: onTap,
+      pressedScale: 0.985,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
         child: Row(
           children: [
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 220),
-              padding: const EdgeInsets.all(10),
+            Container(
+              width: 38,
+              height: 38,
+              alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: color.withValues(alpha: isSelected ? 0.22 : 0.12),
-                shape: BoxShape.circle,
+                color: accentColor.withValues(alpha: isDark ? 0.20 : 0.12),
+                borderRadius: BorderRadius.circular(12),
               ),
-              child: Icon(icon, color: color, size: 24),
+              child: AppIcon(icon: icon, size: 18, color: accentColor),
             ),
-            const SizedBox(width: 14),
+            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          title,
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.bold,
-                            color: AppTheme.primaryTextColor,
-                          ),
-                        ),
-                      ),
-                      if (isPro) ...[
-                        const SizedBox(width: 6),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                          decoration: BoxDecoration(
-                            gradient: const LinearGradient(
-                              colors: [Color(0xFF2563EB), Color(0xFF7C3AED)],
-                            ),
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                          child: const Text(
-                            'PRO',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 9,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: 0.5,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                  const SizedBox(height: 3),
                   Text(
-                    subtitle,
+                    label,
                     style: TextStyle(
-                      fontSize: 11,
-                      color: AppTheme.secondaryTextColor,
-                      height: 1.3,
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                      color: _cardSubtitleColor(isDark),
+                    ),
+                  ),
+                  const SizedBox(height: 1),
+                  Text(
+                    value,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                      color: _cardTitleColor(isDark),
                     ),
                   ),
                 ],
               ),
             ),
             const SizedBox(width: 8),
-            AnimatedScale(
-              scale: isSelected ? 1.08 : 1.0,
-              duration: const Duration(milliseconds: 200),
-              child: Icon(
-                isSelected ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
-                color: isSelected ? color : AppTheme.secondaryTextColor.withValues(alpha: 0.4),
-                size: 22,
-              ),
+            AppIcon(
+              icon: HugeIcons.strokeRoundedArrowRight01,
+              size: 17,
+              color: _cardSubtitleColor(isDark).withValues(alpha: 0.7),
             ),
           ],
         ),
@@ -1432,25 +3079,109 @@ class _OnboardingPageState extends State<OnboardingPage> {
     );
   }
 
-  Widget _buildBottomControls(bool isDark) {
-    final isLastStep = _currentPage == _totalPages - 1;
+  // --- CONTROLES INFERIORES (CTA ALTO CONTRASTE EN CLARO Y OSCURO) ---
+  Widget _buildBottomControls(bool isDark, Color accentColor) {
+    final isLastStep = _currentIndex == _steps.length - 1;
+    final isDisabled =
+        (_currentStep == _OnboardingStep.welcome && !_acceptedTerms) ||
+            _isSaving;
+
+    final String label = isLastStep
+        ? (widget.isReconfiguring
+            ? 'Guardar cambios'
+            : 'Comenzar a usar MedDue')
+        : 'Continuar';
+    final Color ctaBg = isDark
+        ? ((isDisabled && !_isSaving)
+            ? const Color(0xFF0F172A).withValues(alpha: 0.45)
+            : const Color(0xFF0F172A))
+        : ((isDisabled && !_isSaving)
+            ? Colors.white.withValues(alpha: 0.30)
+            : Colors.white);
+    final Color fgColor = isDark
+        ? (isDisabled
+            ? Colors.white.withValues(alpha: 0.45)
+            : const Color(0xFFF8FAFC))
+        : (isDisabled
+            ? Colors.white.withValues(alpha: 0.78)
+            : _purposeStrongColor);
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-      child: isLastStep
-          ? PrimaryButton(
-              text: widget.isReconfiguring
-                  ? 'Guardar cambios'
-                  : 'Comenzar a usar MedDue',
-              isLoading: _isSaving,
-              onPressed: _completeOnboarding,
-            )
-          : PrimaryButton(
-              text: 'Continuar',
-              onPressed: (_currentPage == 0 && !_acceptedTerms)
-                  ? null
-                  : _nextPage,
-            ),
+      padding: const EdgeInsets.fromLTRB(24, 10, 24, 16),
+      child: TactilePressable(
+        onTap: isDisabled
+            ? null
+            : (isLastStep ? _completeOnboarding : _nextStep),
+        pressedScale: 0.98,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeOutCubic,
+          width: double.infinity,
+          height: 58,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: ctaBg,
+            borderRadius: BorderRadius.circular(20),
+            border: isDark
+                ? Border.all(
+                    color: Colors.white.withValues(alpha: isDisabled ? 0.08 : 0.18),
+                  )
+                : null,
+            boxShadow: (isDisabled && !_isSaving)
+                ? null
+                : [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: isDark ? 0.36 : 0.22),
+                      blurRadius: 16,
+                      offset: const Offset(0, 6),
+                    ),
+                  ],
+          ),
+          child: _isSaving
+              ? SizedBox(
+                  width: 24,
+                  height: 24,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2.6,
+                    color: fgColor,
+                  ),
+                )
+              : Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    color: fgColor,
+                  ),
+                ),
+        ),
+      ),
     );
   }
+}
+
+class _SubModeOption<T> {
+  final T value;
+  final String label;
+  final AppIconData? icon;
+
+  const _SubModeOption({
+    required this.value,
+    required this.label,
+    this.icon,
+  });
+}
+
+class _CompactChoiceOption<T> {
+  final T value;
+  final String label;
+  final AppIconData icon;
+  final Color color;
+
+  const _CompactChoiceOption({
+    required this.value,
+    required this.label,
+    required this.icon,
+    required this.color,
+  });
 }

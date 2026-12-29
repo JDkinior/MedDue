@@ -1,7 +1,11 @@
-import 'dart:ui';
 import 'dart:async';
+import 'dart:isolate';
+import 'dart:ui' as ui;
 import 'package:meditime/models/chat_message.dart';
+import 'package:meditime/services/chat_follow_up_suggester.dart';
 import 'package:meditime/widgets/chat/chat_bubble.dart';
+import 'package:meditime/widgets/glass_surface.dart';
+import 'package:meditime/widgets/frosted_drawer_backdrop.dart';
 import 'dart:convert';
 import 'dart:math';
 
@@ -35,6 +39,7 @@ import 'package:meditime/notifiers/subscription_notifier.dart';
 import 'package:meditime/notifiers/profile_notifier.dart';
 import 'package:meditime/services/ai_quota_service.dart';
 import 'package:meditime/screens/subscription/subscription_page.dart';
+import 'package:meditime/core/app_icons.dart';
 
 CaregiverProfile? _getActiveCaregiverProfile(BuildContext context) {
   try {
@@ -63,14 +68,17 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
     Color(0xFF004AC6),
     Color(0xFF2563EB),
   ];
-  static const double _composerRadius = 30;
   static const String _midiOpenAsset = 'assets/chatbot/midi_open.png';
   static const String _midiBlinkAsset = 'assets/chatbot/midi_blink.png';
 
   final TextEditingController _messageController = TextEditingController();
+  final TextEditingController _historySearchController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
   final ImagePicker _picker = ImagePicker();
   final Random _random = Random();
+  String _historySearchQuery = '';
+  bool _showScrollToBottom = false;
+  int _generationToken = 0;
 
   final List<_ChatMessage> _messages = <_ChatMessage>[
     _ChatMessage(
@@ -87,6 +95,9 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
   bool _isGenerating = false;
   bool _hasText = false;
   final ValueNotifier<bool> _isBlinkingNotifier = ValueNotifier<bool>(false);
+  final GlobalKey _chatBackdropKey = GlobalKey();
+  final ValueNotifier<ui.Image?> _chatBackdropImage = ValueNotifier<ui.Image?>(null);
+  bool _capturingChatBackdrop = false;
   bool _imagesPrecached = false;
   bool _isRecording = false;
   bool _isTranscribing = false;
@@ -99,7 +110,26 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
   void initState() {
     super.initState();
     _messageController.addListener(_handleInputChanged);
+    _scrollController.addListener(_handleScrollChanged);
+    _historySearchController.addListener(_handleHistorySearchChanged);
     _scheduleBlink();
+  }
+
+  void _handleScrollChanged() {
+    if (!_scrollController.hasClients) return;
+    final distanceFromBottom =
+        _scrollController.position.maxScrollExtent - _scrollController.offset;
+    final shouldShow = distanceFromBottom > 180;
+    if (shouldShow != _showScrollToBottom) {
+      setState(() => _showScrollToBottom = shouldShow);
+    }
+  }
+
+  void _handleHistorySearchChanged() {
+    final q = _historySearchController.text.trim().toLowerCase();
+    if (q != _historySearchQuery) {
+      setState(() => _historySearchQuery = q);
+    }
   }
 
   @override
@@ -126,6 +156,7 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
     final bool modeChanged = _activeModeKey != null && _activeModeKey != currentModeKey;
     if (modeChanged) {
       // Clear conversation and AI history when switching modes to prevent cross-mode leakage
+      _voiceService?.stopSpeaking();
       final geminiService = context.read<GeminiService>();
       geminiService.clearHistory();
       _currentChatId = null;
@@ -180,13 +211,41 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
     }
   }
 
+  void _clearChatBackdrop() {
+    final prev = _chatBackdropImage.value;
+    _chatBackdropImage.value = null;
+    prev?.dispose();
+  }
+
+  Future<void> _captureChatBackdrop() async {
+    if (_capturingChatBackdrop) return;
+    _capturingChatBackdrop = true;
+    try {
+      final image = await captureBlurredBackdrop(_chatBackdropKey);
+      if (!mounted) {
+        image?.dispose();
+        return;
+      }
+      final prev = _chatBackdropImage.value;
+      _chatBackdropImage.value = image;
+      prev?.dispose();
+    } finally {
+      _capturingChatBackdrop = false;
+    }
+  }
+
   @override
   void dispose() {
     _blinkTimer?.cancel();
     _isBlinkingNotifier.dispose();
+    _clearChatBackdrop();
+    _chatBackdropImage.dispose();
     _voiceService?.dispose();
     _messageController.removeListener(_handleInputChanged);
     _messageController.dispose();
+    _historySearchController.removeListener(_handleHistorySearchChanged);
+    _historySearchController.dispose();
+    _scrollController.removeListener(_handleScrollChanged);
     _scrollController.dispose();
     super.dispose();
   }
@@ -215,14 +274,6 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
     });
   }
 
-  static Shader _sparklesGradientShader(Rect bounds) {
-    return const LinearGradient(
-      colors: [Color(0xFF2F6DB4), Color(0xFF49C2FF)],
-      begin: Alignment.topLeft,
-      end: Alignment.bottomRight,
-    ).createShader(bounds);
-  }
-
   Future<void> _scanPrescription() async {
     final l10n = AppLocalizations.of(context);
     final source = await showModalBottomSheet<ImageSource>(
@@ -235,12 +286,12 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: const Icon(Icons.camera_alt_outlined),
-              title: Text(l10n?.chatBotTakeRecipePhoto ?? 'Tomar Foto de la Receta'),
+              leading: const AppIcon(icon: HugeIcons.strokeRoundedCamera01),
+              title: Text(l10n?.chatBotTakeRecipePhoto ?? 'Foto de receta o caja'),
               onTap: () => Navigator.pop(context, ImageSource.camera),
             ),
             ListTile(
-              leading: const Icon(Icons.photo_library_outlined),
+              leading: const AppIcon(icon: HugeIcons.strokeRoundedImage01),
               title: Text(l10n?.chatBotSelectFromGallery ?? 'Seleccionar de la Galería'),
               onTap: () => Navigator.pop(context, ImageSource.gallery),
             ),
@@ -251,13 +302,18 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
 
     if (source == null) return;
 
-    final pickedFile = await _picker.pickImage(source: source);
+    final pickedFile = await _picker.pickImage(
+      source: source,
+      maxWidth: 1280,
+      maxHeight: 1280,
+      imageQuality: 80,
+    );
     if (pickedFile == null) return;
     if (!mounted) return;
 
     setState(() {
       _messages.add(_ChatMessage(
-        text: 'Analizando la foto de tu receta médica... 🔍 Un momento por favor.',
+        text: 'Analizando tu receta o medicamento... 🔍 Un momento por favor.',
         isUser: false,
         isStreaming: true,
       ));
@@ -269,7 +325,7 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
     try {
       final geminiService = context.read<GeminiService>();
       final bytes = await pickedFile.readAsBytes();
-      final base64Image = base64Encode(bytes);
+      final base64Image = await Isolate.run(() => base64Encode(bytes));
       final extension = pickedFile.path.split('.').last.toLowerCase();
       final mimeType = extension == 'png' ? 'image/png' : 'image/jpeg';
       final result = await geminiService.analyzePrescriptionImage(base64Image, mimeType);
@@ -409,6 +465,7 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
     FocusScope.of(context).unfocus();
 
     _wasLastInputVoice = fromVoice;
+    final genToken = ++_generationToken;
     final now = DateTime.now();
 
     setState(() {
@@ -477,6 +534,7 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
     Map<String, dynamic>? adherenceChartData;
     final List<Map<String, dynamic>> updateDoseActions = [];
 
+    final responseStyle = prefNotifier.midiResponseStyle;
     try {
       await for (final partialText in geminiService.streamResponse(
         text,
@@ -488,7 +546,9 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
         caregiverModeType: caregiverModeType,
         userName: userName,
         language: effectiveLang,
+        responseStyle: responseStyle,
         onToolCalls: (toolCalls) {
+          if (genToken != _generationToken) return;
           // Process UI-level tool calls from function calling
           for (final tc in toolCalls) {
             switch (tc.functionName) {
@@ -515,7 +575,7 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
           }
         },
       )) {
-        if (!mounted) return;
+        if (!mounted || genToken != _generationToken) break;
         setState(() {
           _messages[botMessageIndex] = _messages[botMessageIndex].copyWith(
             text: partialText,
@@ -525,7 +585,7 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
         _scrollToBottom();
       }
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted || genToken != _generationToken) return;
       setState(() {
         _messages[botMessageIndex] = _ChatMessage(
           text: _buildUserFriendlyError(error),
@@ -534,7 +594,7 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
         );
       });
     } finally {
-      if (mounted) {
+      if (mounted && genToken == _generationToken) {
         final botMsg = _messages[botMessageIndex];
 
         // Automatic fallback: ensure the interactive adherence chart card is ALWAYS rendered
@@ -581,13 +641,24 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
           _executeUpdateDose(med, status, mins, updateAll, targetProfileName: targetProfileName);
         }
 
-        // TTS: speak response if message came from voice input
-        if (fromVoice && botMsg.text.isNotEmpty) {
-          _voiceService ??= VoiceService();
-          final lang = context.read<PreferenceNotifier>().languageCode;
-          final effectiveLang = lang == 'system' ? Localizations.localeOf(context).languageCode : lang;
-          _voiceService!.updateLanguage(effectiveLang);
-          _voiceService!.speak(botMsg.text);
+        // TTS: respect user's auto-read preference after Midi finishes responding
+        final prefNotifier = context.read<PreferenceNotifier>();
+        final autoReadMode = prefNotifier.midiVoiceAutoRead;
+        final shouldAutoSpeak = autoReadMode == 'always' ||
+            (autoReadMode == 'voice_only' && fromVoice);
+        if (shouldAutoSpeak && finalText.isNotEmpty) {
+          final vs = _getOrCreateVoiceService();
+          final lang = prefNotifier.languageCode;
+          final effectiveLang =
+              lang == 'system' ? Localizations.localeOf(context).languageCode : lang;
+          vs.configure(
+            languageCode: effectiveLang,
+            preferredVoiceName: prefNotifier.midiVoiceName,
+            speedMultiplier: prefNotifier.midiVoiceSpeed,
+            updatePreferredVoice: true,
+          );
+          final messageId = _messageSpeechId(botMessageIndex, _messages[botMessageIndex]);
+          vs.speak(finalText, messageId: messageId);
         }
 
         _scrollToBottom();
@@ -666,7 +737,7 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
                 color: Colors.amber.withValues(alpha: 0.15),
                 shape: BoxShape.circle,
               ),
-              child: const Icon(Icons.hourglass_top_rounded, color: Colors.amber, size: 24),
+              child: const AppIcon(icon: HugeIcons.strokeRoundedHourglass, color: Colors.amber, size: 24),
             ),
             const SizedBox(width: 10),
             const Expanded(
@@ -737,11 +808,11 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
                       color: (isPremium ? Colors.purple : AppTheme.primaryColor).withValues(alpha: 0.12),
                       shape: BoxShape.circle,
                     ),
-                    child: Icon(
-                      isPremium ? Icons.auto_awesome_rounded : Icons.chat_bubble_outline_rounded,
-                      color: isPremium ? Colors.purple : AppTheme.primaryColor,
-                      size: 24,
-                    ),
+                    child: AppIcon(
+icon: isPremium ? HugeIcons.strokeRoundedSparkles : HugeIcons.strokeRoundedBubbleChat,
+color: isPremium ? Colors.purple : AppTheme.primaryColor,
+size: 24,
+),
                   ),
                   const SizedBox(width: 14),
                   Expanded(
@@ -818,7 +889,7 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
                       padding: const EdgeInsets.symmetric(vertical: 14),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                     ),
-                    icon: const Icon(Icons.star_rounded),
+                    icon: const AppIcon(icon: HugeIcons.strokeRoundedStar),
                     label: const Text('Ampliar límite con Premium', style: TextStyle(fontWeight: FontWeight.bold)),
                     onPressed: () {
                       Navigator.pop(sheetCtx);
@@ -848,61 +919,183 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
 
     final quotaService = context.read<AiQuotaService>();
     final isPremium = context.watch<SubscriptionNotifier>().isPremium;
+    final palette = AppTheme.of(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return FutureBuilder<int>(
       future: quotaService.getRemainingMessages(user.uid, isPremium: isPremium),
       builder: (context, snapshot) {
-        final remaining = snapshot.data ?? (isPremium ? AiQuotaService.premiumDailyLimit : AiQuotaService.freeDailyLimit);
+        final remaining = snapshot.data ??
+            (isPremium
+                ? AiQuotaService.premiumDailyLimit
+                : AiQuotaService.freeDailyLimit);
         final isLow = remaining <= 3;
 
-        return Tooltip(
-          message: isPremium
-              ? 'Plan Premium: $remaining consultas restantes hoy'
-              : '$remaining consultas restantes hoy (se renuevan a medianoche)',
-          child: InkWell(
-            borderRadius: BorderRadius.circular(16),
-            onTap: () => _showQuotaDetailsSheet(remaining, isPremium),
-            child: Container(
-              margin: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(
-                color: isLow
-                    ? Colors.amber.withValues(alpha: 0.2)
-                    : (isPremium
-                        ? Colors.purple.withValues(alpha: 0.15)
-                        : AppTheme.primaryColor.withValues(alpha: 0.1)),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: isLow
-                      ? Colors.amber
-                      : (isPremium
-                          ? Colors.purple.withValues(alpha: 0.4)
-                          : AppTheme.primaryColor.withValues(alpha: 0.3)),
-                  width: 1,
-                ),
+        final Widget pill;
+        if (isLow) {
+          final amberFg =
+              isDark ? const Color(0xFFFBBF24) : const Color(0xFFB45309);
+          pill = Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF59E0B).withValues(alpha: isDark ? 0.16 : 0.12),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                color: const Color(0xFFF59E0B).withValues(alpha: isDark ? 0.38 : 0.32),
+                width: 1,
               ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    isPremium ? Icons.auto_awesome_rounded : Icons.chat_bubble_outline_rounded,
-                    size: 14,
-                    color: isLow
-                        ? Colors.amber.shade800
-                        : (isPremium ? Colors.purple : AppTheme.primaryColor),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                AppIcon(
+                  icon: isPremium
+                      ? HugeIcons.strokeRoundedSparkles
+                      : HugeIcons.strokeRoundedBubbleChat,
+                  size: 13,
+                  color: amberFg,
+                ),
+                const SizedBox(width: 5),
+                Text(
+                  isPremium
+                      ? '$remaining'
+                      : '$remaining/${AiQuotaService.freeDailyLimit}',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: amberFg,
+                    fontFeatures: const [ui.FontFeature.tabularFigures()],
                   ),
-                  const SizedBox(width: 4),
-                  Text(
-                    isPremium ? 'PRO • $remaining' : '$remaining/${AiQuotaService.freeDailyLimit}',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.bold,
-                      color: isLow
-                          ? Colors.amber.shade900
-                          : (isPremium ? Colors.purple.shade700 : AppTheme.primaryColor),
-                    ),
-                  ),
+                ),
+              ],
+            ),
+          );
+        } else if (isPremium) {
+          pill = Container(
+            padding: const EdgeInsets.fromLTRB(4, 4, 10, 4),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  const Color(0xFF7C3AED).withValues(alpha: isDark ? 0.20 : 0.10),
+                  const Color(0xFF2563EB).withValues(alpha: isDark ? 0.16 : 0.08),
                 ],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                color: isDark
+                    ? const Color(0xFFA78BFA).withValues(alpha: 0.35)
+                    : const Color(0xFF7C3AED).withValues(alpha: 0.24),
+                width: 1,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xFF7C3AED).withValues(alpha: isDark ? 0.22 : 0.10),
+                  blurRadius: 10,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [Color(0xFF8B5CF6), Color(0xFF4F46E5)],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      AppIcon(
+                        icon: HugeIcons.strokeRoundedSparkles,
+                        size: 11,
+                        color: Colors.white,
+                      ),
+                      SizedBox(width: 3),
+                      Text(
+                        'PRO',
+                        style: TextStyle(
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.w800,
+                          color: Colors.white,
+                          letterSpacing: 0.4,
+                          height: 1.0,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 7),
+                Text(
+                  '$remaining',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: isDark ? Colors.white : const Color(0xFF1E1B4B),
+                    fontFeatures: const [ui.FontFeature.tabularFigures()],
+                    height: 1.0,
+                  ),
+                ),
+              ],
+            ),
+          );
+        } else {
+          final fg = isDark
+              ? (Color.lerp(palette.primaryColor, Colors.white, 0.35) ??
+                  palette.primaryColor)
+              : palette.primaryColor;
+          pill = Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+            decoration: BoxDecoration(
+              color: palette.primaryColor.withValues(alpha: isDark ? 0.16 : 0.09),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                color: palette.primaryColor.withValues(alpha: isDark ? 0.32 : 0.22),
+                width: 1,
+              ),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                AppIcon(
+                  icon: HugeIcons.strokeRoundedBubbleChat,
+                  size: 13,
+                  color: fg,
+                ),
+                const SizedBox(width: 5),
+                Text(
+                  '$remaining/${AiQuotaService.freeDailyLimit}',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: fg,
+                    fontFeatures: const [ui.FontFeature.tabularFigures()],
+                    height: 1.0,
+                  ),
+                ),
+              ],
+            ),
+          );
+        }
+
+        return Center(
+          child: Padding(
+            padding: const EdgeInsets.only(right: 4),
+            child: Tooltip(
+              message: isPremium
+                  ? 'Plan Premium: $remaining consultas restantes hoy'
+                  : '$remaining consultas restantes hoy (se renuevan a medianoche)',
+              child: _PressableScale(
+                scaleFactor: 0.96,
+                onTap: () => _showQuotaDetailsSheet(remaining, isPremium),
+                child: pill,
               ),
             ),
           ),
@@ -940,7 +1133,7 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
           ),
           child: Row(
             children: [
-              const Icon(Icons.pets_rounded, size: 18, color: Colors.green),
+              const AppIcon(icon: HugeIcons.strokeRoundedPawPrint, size: 18, color: Colors.green),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -970,7 +1163,7 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
           ),
           child: Row(
             children: [
-              const Icon(Icons.pets_rounded, size: 18, color: Colors.green),
+              const AppIcon(icon: HugeIcons.strokeRoundedPawPrint, size: 18, color: Colors.green),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -1009,7 +1202,7 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
           ),
           child: Row(
             children: [
-              Icon(isClinico ? Icons.medical_services_rounded : Icons.family_restroom_rounded, size: 18, color: Colors.indigo),
+              AppIcon(icon: isClinico ? HugeIcons.strokeRoundedFirstAidKit : HugeIcons.strokeRoundedUserGroup, size: 18, color: Colors.indigo),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -1039,7 +1232,7 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
           ),
           child: Row(
             children: [
-              Icon(isClinico ? Icons.medical_services_rounded : Icons.family_restroom_rounded, size: 18, color: Colors.indigo),
+              AppIcon(icon: isClinico ? HugeIcons.strokeRoundedFirstAidKit : HugeIcons.strokeRoundedUserGroup, size: 18, color: Colors.indigo),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -1111,35 +1304,123 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
     _sendMessage();
   }
 
-  Future<void> _startVoiceRecording() async {
-    if (_isGenerating || _isRecording) return;
-    
-    final canProceed = await SubscriptionGuard.canUseVoiceAssistant(context);
-    if (!canProceed || !mounted) return;
+  String _messageSpeechId(int index, _ChatMessage msg) =>
+      'msg_${index}_${msg.timestamp.microsecondsSinceEpoch}';
 
+  VoiceService _getOrCreateVoiceService() {
     if (_voiceService == null) {
       _voiceService = VoiceService();
-      final lang = context.read<PreferenceNotifier>().languageCode;
-      final effectiveLang = lang == 'system' ? Localizations.localeOf(context).languageCode : lang;
-      _voiceService!.updateLanguage(effectiveLang);
       _voiceService!.onTtsComplete = () {
-        if (!mounted || _isRecording || _isTranscribing || _isGenerating || !_wasLastInputVoice || _messages.isEmpty) return;
+        if (!mounted ||
+            _isRecording ||
+            _isTranscribing ||
+            _isGenerating ||
+            !_wasLastInputVoice ||
+            _messages.isEmpty) {
+          return;
+        }
         final lastMsg = _messages.last.text.trim();
         if (lastMsg.endsWith('?') || lastMsg.endsWith(':')) {
           _startVoiceRecording();
         }
       };
-    } else {
-      final lang = context.read<PreferenceNotifier>().languageCode;
-      final effectiveLang = lang == 'system' ? Localizations.localeOf(context).languageCode : lang;
-      _voiceService!.updateLanguage(effectiveLang);
+    }
+    return _voiceService!;
+  }
+
+  void _stopGeneration() {
+    if (!_isGenerating) return;
+    HapticFeedback.lightImpact();
+    _generationToken++;
+    setState(() {
+      if (_messages.isNotEmpty && _messages.last.isStreaming) {
+        final currentText = _messages.last.text.trim();
+        _messages[_messages.length - 1] = _messages.last.copyWith(
+          text: currentText.isEmpty ? 'Respuesta detenida.' : currentText,
+          isStreaming: false,
+        );
+      }
+      _isGenerating = false;
+    });
+    _saveChatToFirestore();
+  }
+
+  void _regenerateLastResponse() {
+    if (_isGenerating || _messages.length < 2) return;
+    int lastUserIdx = -1;
+    for (int i = _messages.length - 1; i >= 0; i--) {
+      if (_messages[i].isUser) {
+        lastUserIdx = i;
+        break;
+      }
+    }
+    if (lastUserIdx < 0) return;
+
+    final userPrompt = _messages[lastUserIdx].text;
+    _voiceService?.stopSpeaking();
+
+    setState(() {
+      _messages.removeRange(lastUserIdx, _messages.length);
+      final newHistory = <Map<String, dynamic>>[];
+      for (final msg in _messages) {
+        if (msg.text.isNotEmpty && !msg.isStreaming) {
+          newHistory.add({
+            'role': msg.isUser ? 'user' : 'assistant',
+            'content': msg.text,
+          });
+        }
+      }
+      context.read<GeminiService>().syncHistory(newHistory);
+    });
+
+    _messageController.text = userPrompt;
+    _sendMessage();
+  }
+
+  Future<void> _toggleSpeakMessage(int index, _ChatMessage message) async {
+    final vs = _getOrCreateVoiceService();
+    final msgId = _messageSpeechId(index, message);
+    if (vs.speakingMessageIdNotifier.value == msgId) {
+      await vs.stopSpeaking();
+      return;
     }
 
+    final pref = context.read<PreferenceNotifier>();
+    final lang = pref.languageCode;
+    final effectiveLang =
+        lang == 'system' ? Localizations.localeOf(context).languageCode : lang;
+    await vs.configure(
+      languageCode: effectiveLang,
+      preferredVoiceName: pref.midiVoiceName,
+      speedMultiplier: pref.midiVoiceSpeed,
+      updatePreferredVoice: true,
+    );
+    await vs.speak(message.text, messageId: msgId);
+  }
+
+  Future<void> _startVoiceRecording() async {
+    if (_isGenerating || _isRecording) return;
+
+    final canProceed = await SubscriptionGuard.canUseVoiceAssistant(context);
+    if (!canProceed || !mounted) return;
+
+    final vs = _getOrCreateVoiceService();
+    final pref = context.read<PreferenceNotifier>();
+    final lang = pref.languageCode;
+    final effectiveLang =
+        lang == 'system' ? Localizations.localeOf(context).languageCode : lang;
+    await vs.configure(
+      languageCode: effectiveLang,
+      preferredVoiceName: pref.midiVoiceName,
+      speedMultiplier: pref.midiVoiceSpeed,
+      updatePreferredVoice: true,
+    );
+
     try {
-      await _voiceService!.startRecordingAndTranscribe(
+      await vs.startRecordingAndTranscribe(
         onSilence: () {
           if (mounted) _stopVoiceRecordingAndSend();
-        }
+        },
       );
       setState(() => _isRecording = true);
     } catch (e) {
@@ -1542,6 +1823,7 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
   }
 
   void _startNewChat() {
+    _voiceService?.stopSpeaking();
     // Clear AI memory to start fresh without stale treatment context
     final geminiService = context.read<GeminiService>();
     geminiService.clearHistory();
@@ -1617,7 +1899,7 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
   Widget _buildQuickActionCard({
     required String title,
     required String subtitle,
-    required IconData icon,
+    required AppIconData icon,
     required Color color,
     required VoidCallback onTap,
   }) {
@@ -1669,7 +1951,7 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
                   color: color.withValues(alpha: isDark ? 0.22 : 0.15),
                   shape: BoxShape.circle,
                 ),
-                child: Icon(icon, color: color, size: 24),
+                child: AppIcon(icon: icon, color: color, size: 24),
               ),
               const SizedBox(height: 10),
               Text(
@@ -1704,6 +1986,56 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
     );
   }
 
+  Widget _buildFollowUpChips(_ChatMessage lastMessage) {
+    final pref = context.read<PreferenceNotifier>();
+    final caregiver = context.read<CaregiverNotifier>();
+    final palette = AppTheme.of(context);
+    final suggestions = ChatFollowUpSuggester.suggest(
+      lastAssistantMessage: lastMessage.text,
+      isAnimalMode: pref.isAnimalMode,
+      isCaregiverMode: caregiver.isCaregiverModeActive,
+      activeProfileName: _getActiveProfile()?.name,
+      hasPrescriptionCard: lastMessage.prescriptionData != null,
+      hasAdherenceChart: lastMessage.showAdherenceChart,
+    );
+    if (suggestions.isEmpty) return const SizedBox.shrink();
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 2, bottom: 8),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: suggestions.map((label) {
+            return Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: ActionChip(
+                label: Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: palette.primaryColor,
+                  ),
+                ),
+                backgroundColor: palette.primaryColor.withValues(alpha: 0.08),
+                side: BorderSide(
+                  color: palette.primaryColor.withValues(alpha: 0.22),
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                onPressed: () {
+                  HapticFeedback.lightImpact();
+                  _sendSuggestion(label);
+                },
+              ),
+            );
+          }).toList(),
+        ),
+      ),
+    );
+  }
+
   Widget _buildDisclaimerCard() {
     final l10n = AppLocalizations.of(context);
     final prefNotifier = context.watch<PreferenceNotifier>();
@@ -1712,16 +2044,16 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
     final isCaregiver = caregiverNotifier.isCaregiverModeActive;
 
     String disclaimerText;
-    IconData icon = Icons.shield_outlined;
+    AppIconData icon = HugeIcons.strokeRoundedShield01;
     Color color = AppTheme.primaryColor;
 
     if (isAnimal) {
       disclaimerText = 'Midi no reemplaza la consulta con un médico veterinario colegiado. Ante sospecha de intoxicación por fármacos humanos o emergencias, acude de inmediato a una clínica veterinaria.';
-      icon = Icons.pets_outlined;
+      icon = HugeIcons.strokeRoundedPawPrint;
       color = Colors.green;
     } else if (isCaregiver) {
       disclaimerText = 'Midi es un asistente de apoyo al cuidado. La administración de medicamentos debe ser verificada según las prescripciones médicas y la regla de los 5 correctos.';
-      icon = Icons.medical_services_outlined;
+      icon = HugeIcons.strokeRoundedFirstAidKit;
       color = Colors.indigo;
     } else {
       disclaimerText = l10n?.chatBotMedicalDisclaimer ??
@@ -1745,7 +2077,7 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
       ),
       child: Row(
         children: [
-          Icon(icon, color: color, size: 24),
+          AppIcon(icon: icon, color: color, size: 24),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
@@ -1781,14 +2113,14 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
               _buildQuickActionCard(
                 title: 'Plan de $petName',
                 subtitle: 'Dosis y horarios',
-                icon: Icons.medication_rounded,
+                icon: HugeIcons.strokeRoundedMedicine02,
                 color: const Color(0xFF2F6DB4),
                 onTap: () => _sendSuggestion('¿Cuáles son los tratamientos activos de $petName?'),
               ),
               _buildQuickActionCard(
                 title: '¿Cuándo termina?',
                 subtitle: 'Días restantes y fin',
-                icon: Icons.event_available_rounded,
+                icon: HugeIcons.strokeRoundedCalendar04,
                 color: Colors.teal,
                 onTap: () => _sendSuggestion('¿Cuándo va a terminar el tratamiento de $petName y cuántos días faltan?'),
               ),
@@ -1799,14 +2131,14 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
               _buildQuickActionCard(
                 title: 'Dosis por peso',
                 subtitle: 'Cálculo para $petName',
-                icon: Icons.pets_rounded,
+                icon: HugeIcons.strokeRoundedPawPrint,
                 color: Colors.green,
                 onTap: () => _sendSuggestion('¿Cómo se calculan las dosis por peso para $petName y por qué es peligroso asumir dosis humanas?'),
               ),
               _buildQuickActionCard(
                 title: 'Fármacos tóxicos',
                 subtitle: 'Peligros para mascotas',
-                icon: Icons.warning_amber_rounded,
+                icon: HugeIcons.strokeRoundedAlert02,
                 color: Colors.redAccent,
                 onTap: () => _sendSuggestion('¿Qué medicamentos humanos comunes son tóxicos o mortales para perros y gatos?'),
               ),
@@ -1820,14 +2152,14 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
               _buildQuickActionCard(
                 title: 'Tratamientos',
                 subtitle: 'Ver todas las mascotas',
-                icon: Icons.medication_rounded,
+                icon: HugeIcons.strokeRoundedMedicine02,
                 color: const Color(0xFF2F6DB4),
                 onTap: () => _sendSuggestion('¿Cuáles son los tratamientos activos de cada una de mis mascotas?'),
               ),
               _buildQuickActionCard(
                 title: '¿Cuándo terminan?',
                 subtitle: 'Fin por mascota',
-                icon: Icons.event_available_rounded,
+                icon: HugeIcons.strokeRoundedCalendar04,
                 color: Colors.teal,
                 onTap: () => _sendSuggestion('¿Cuándo finaliza el tratamiento de cada una de mis mascotas y cuántos días le quedan a cada una?'),
               ),
@@ -1838,14 +2170,14 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
               _buildQuickActionCard(
                 title: 'Fármacos tóxicos',
                 subtitle: 'Peligros mortales',
-                icon: Icons.warning_amber_rounded,
+                icon: HugeIcons.strokeRoundedAlert02,
                 color: Colors.redAccent,
                 onTap: () => _sendSuggestion('¿Qué medicamentos humanos comunes son tóxicos o mortales para perros y gatos?'),
               ),
               _buildQuickActionCard(
                 title: 'Alimentos prohibidos',
                 subtitle: 'Comidas y plantas tóxicas',
-                icon: Icons.no_food_rounded,
+                icon: HugeIcons.strokeRoundedUtensilsCrossed,
                 color: Colors.orange,
                 onTap: () => _sendSuggestion('¿Qué alimentos y plantas habituales en el hogar son tóxicos para perros y gatos?'),
               ),
@@ -1862,14 +2194,14 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
               _buildQuickActionCard(
                 title: 'Plan de $patientName',
                 subtitle: 'Medicamentos y horarios',
-                icon: Icons.medical_services_rounded,
+                icon: HugeIcons.strokeRoundedFirstAidKit,
                 color: Colors.indigo,
                 onTap: () => _sendSuggestion('¿Cuáles son los tratamientos y horarios programados para $patientName?'),
               ),
               _buildQuickActionCard(
                 title: '¿Cuándo termina?',
                 subtitle: 'Fechas y días restantes',
-                icon: Icons.event_available_rounded,
+                icon: HugeIcons.strokeRoundedCalendar04,
                 color: Colors.teal,
                 onTap: () => _sendSuggestion('¿Cuándo finaliza el tratamiento de $patientName y cuántos días le faltan?'),
               ),
@@ -1880,14 +2212,14 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
               _buildQuickActionCard(
                 title: 'Los 5 correctos',
                 subtitle: 'Seguridad en administración',
-                icon: Icons.verified_user_rounded,
+                icon: HugeIcons.strokeRoundedCheckmarkBadge01,
                 color: Colors.teal,
                 onTap: () => _sendSuggestion('Recuérdame la regla de los 5 correctos para la administración segura de medicamentos a $patientName.'),
               ),
               _buildQuickActionCard(
                 title: 'Alertas y cuidados',
                 subtitle: 'Alergias y notas',
-                icon: Icons.warning_amber_rounded,
+                icon: HugeIcons.strokeRoundedAlert02,
                 color: Colors.amber.shade800,
                 onTap: () => _sendSuggestion('¿Qué precauciones y posibles alergias debo vigilar con los tratamientos de $patientName?'),
               ),
@@ -1901,14 +2233,14 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
               _buildQuickActionCard(
                 title: 'Dosis de pacientes',
                 subtitle: 'Resumen de hoy',
-                icon: Icons.medical_services_rounded,
+                icon: HugeIcons.strokeRoundedFirstAidKit,
                 color: Colors.indigo,
                 onTap: () => _sendSuggestion('¿Cuáles son las dosis programadas para hoy agrupadas por paciente?'),
               ),
               _buildQuickActionCard(
                 title: '¿Cuándo terminan?',
                 subtitle: 'Fin de tratamiento por paciente',
-                icon: Icons.event_available_rounded,
+                icon: HugeIcons.strokeRoundedCalendar04,
                 color: Colors.teal,
                 onTap: () => _sendSuggestion('¿Cuándo termina el tratamiento de cada paciente y cuántos días restan para cada uno?'),
               ),
@@ -1919,14 +2251,14 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
               _buildQuickActionCard(
                 title: 'Los 5 correctos',
                 subtitle: 'Seguridad clínica',
-                icon: Icons.verified_user_rounded,
+                icon: HugeIcons.strokeRoundedCheckmarkBadge01,
                 color: Colors.teal,
                 onTap: () => _sendSuggestion('Recuérdame la regla de los 5 correctos para la administración segura de medicamentos.'),
               ),
               _buildQuickActionCard(
                 title: 'Registro de tomas',
                 subtitle: 'Pendientes por paciente',
-                icon: Icons.checklist_rounded,
+                icon: HugeIcons.strokeRoundedCheckList,
                 color: Colors.purple,
                 onTap: () => _sendSuggestion('¿Qué dosis de hoy están marcadas como tomadas o pendientes según cada paciente?'),
               ),
@@ -1941,14 +2273,14 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
             _buildQuickActionCard(
               title: l10n?.chatBotQuickMeds ?? 'Mis medicamentos',
               subtitle: l10n?.chatBotQuickMedsSubtitle ?? 'Info, dosis y horarios',
-              icon: Icons.medication_rounded,
+              icon: HugeIcons.strokeRoundedMedicine02,
               color: const Color(0xFF2F6DB4),
               onTap: () => _sendSuggestion('Háblame de mis medicamentos activos'),
             ),
             _buildQuickActionCard(
               title: '¿Cuándo termina?',
               subtitle: 'Fechas y días restantes',
-              icon: Icons.event_available_rounded,
+              icon: HugeIcons.strokeRoundedCalendar04,
               color: Colors.teal,
               onTap: () => _sendSuggestion('¿Cuándo va a terminar mi tratamiento y cuántos días me faltan?'),
             ),
@@ -1959,14 +2291,14 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
             _buildQuickActionCard(
               title: l10n?.chatBotQuickReminders ?? 'Recordatorios',
               subtitle: l10n?.chatBotQuickRemindersSubtitle ?? 'Alarmas y notificaciones',
-              icon: Icons.notifications_active_rounded,
+              icon: HugeIcons.strokeRoundedNotification01,
               color: Colors.green,
               onTap: () => _sendSuggestion('¿Cuáles son mis próximos recordatorios para hoy?'),
             ),
             _buildQuickActionCard(
               title: l10n?.chatBotQuickProgress ?? 'Mi progreso',
               subtitle: l10n?.chatBotQuickProgressSubtitle ?? 'Adherencia y estadísticas',
-              icon: Icons.bar_chart_rounded,
+              icon: HugeIcons.strokeRoundedChartNoAxesColumn,
               color: Colors.purple,
               onTap: () => _sendSuggestion('Muéstrame mi reporte de progreso y estadísticas de adherencia'),
             ),
@@ -2006,51 +2338,127 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          // Recording indicator
+          // Live speaking indicator pill
+          if (_voiceService != null)
+            ValueListenableBuilder<bool>(
+              valueListenable: _voiceService!.isSpeakingNotifier,
+              builder: (context, isSpeaking, _) {
+                final palette = AppTheme.of(context);
+                return AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 200),
+                  switchInCurve: Curves.easeOutCubic,
+                  switchOutCurve: Curves.easeOutCubic,
+                  child: !isSpeaking || _isRecording
+                      ? const SizedBox.shrink(key: ValueKey('speaking_hidden'))
+                      : RepaintBoundary(
+                          key: const ValueKey('speaking_pill'),
+                          child: Container(
+                            margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 8,
+                            ),
+                            decoration: BoxDecoration(
+                              color: palette.primaryColor.withValues(alpha: 0.10),
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(
+                                color: palette.primaryColor.withValues(alpha: 0.25),
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                AppIcon(
+                                  icon: HugeIcons.strokeRoundedAudioWave01,
+                                  size: 16,
+                                  color: palette.primaryColor,
+                                ),
+                                const SizedBox(width: 8),
+                                Text(
+                                  'Midi está hablando...',
+                                  style: TextStyle(
+                                    color: palette.primaryColor,
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                InkWell(
+                                  borderRadius: BorderRadius.circular(14),
+                                  onTap: () {
+                                    HapticFeedback.lightImpact();
+                                    _voiceService?.stopSpeaking();
+                                  },
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(4),
+                                    child: AppIcon(
+                                      icon: HugeIcons.strokeRoundedStopCircle,
+                                      size: 20,
+                                      color: palette.primaryColor,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                );
+              },
+            ),
+          // Recording indicator with reactive amplitude bars
           if (_isRecording)
-            Container(
-              margin: const EdgeInsets.only(bottom: 8),
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-              decoration: BoxDecoration(
-                color: AppTheme.errorColor.withValues(alpha: 0.08),
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: AppTheme.errorColor.withValues(alpha: 0.3)),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  TweenAnimationBuilder<double>(
-                    tween: Tween(begin: 0.3, end: 1.0),
-                    duration: const Duration(milliseconds: 700),
-                    builder: (context, value, child) {
-                      return Container(
+            RepaintBoundary(
+              child: Container(
+                margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                decoration: BoxDecoration(
+                  color: AppTheme.errorColor.withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: AppTheme.errorColor.withValues(alpha: 0.3)),
+                ),
+                child: Row(
+                  children: [
+                    if (_voiceService != null)
+                      ValueListenableBuilder<double>(
+                        valueListenable: _voiceService!.recordingAmplitudeNotifier,
+                        builder: (_, level, __) {
+                          return _AmplitudeBars(
+                            level: level,
+                            color: AppTheme.errorColor,
+                          );
+                        },
+                      )
+                    else
+                      Container(
                         width: 10,
                         height: 10,
-                        decoration: BoxDecoration(
-                          color: AppTheme.errorColor.withValues(alpha: value),
+                        decoration: const BoxDecoration(
+                          color: AppTheme.errorColor,
                           shape: BoxShape.circle,
                         ),
-                      );
-                    },
-                  ),
-                  const SizedBox(width: 10),
-                  Text(
-                    l10n?.chatBotRecordingNotice ?? 'Grabando... Toca el mic para enviar',
-                    style: const TextStyle(
-                      color: AppTheme.errorColor,
-                      fontWeight: FontWeight.w600,
-                      fontSize: 13,
+                      ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        l10n?.chatBotRecordingNotice ?? 'Grabando... Toca el mic para enviar',
+                        style: const TextStyle(
+                          color: AppTheme.errorColor,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 13,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
-                  ),
-                  const Spacer(),
-                  IconButton(
-                    icon: const Icon(Icons.cancel, color: AppTheme.errorColor),
-                    onPressed: _cancelVoiceRecording,
-                    tooltip: l10n?.chatBotCancelRecording ?? 'Cancelar grabación',
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(),
-                  ),
-                ],
+                    IconButton(
+                      icon: const AppIcon(icon: HugeIcons.strokeRoundedCancelCircle, color: AppTheme.errorColor),
+                      onPressed: _cancelVoiceRecording,
+                      tooltip: l10n?.chatBotCancelRecording ?? 'Cancelar grabación',
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(),
+                    ),
+                  ],
+                ),
               ),
             ),
           Padding(
@@ -2061,19 +2469,24 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
                 final useGlass = pref.interfaceStyle == 'modern' && !pref.highContrast;
                 final isDark = Theme.of(context).brightness == Brightness.dark;
 
+                final showBorder = pref.showCardBorder || pref.highContrast;
+                final palette = AppTheme.of(context);
+                final composerBorderRadius = BorderRadius.circular(24);
                 final inputField = TextField(
                   controller: _messageController,
                   minLines: 1,
                   maxLines: 4,
                   enabled: !_isRecording,
                   textCapitalization: TextCapitalization.sentences,
-                  style: TextStyle(color: AppTheme.primaryTextColor),
+                  style: TextStyle(color: palette.primaryTextColor),
                   decoration: InputDecoration(
                     hintText: _isRecording
                         ? (l10n?.chatBotListening ?? 'Escuchando...')
                         : (l10n?.chatBotInputHint ?? 'Pregunta lo que necesitas...'),
                     hintStyle: TextStyle(
-                      color: _isRecording ? AppTheme.errorColor.withValues(alpha: 0.6) : AppTheme.secondaryTextColor.withValues(alpha: 0.6),
+                      color: _isRecording
+                          ? AppTheme.errorColor.withValues(alpha: 0.6)
+                          : palette.secondaryTextColor.withValues(alpha: 0.6),
                       fontSize: 16,
                     ),
                     filled: !useGlass,
@@ -2081,15 +2494,26 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
                         ? Colors.transparent
                         : Theme.of(context).cardColor,
                     prefixIcon: Padding(
-                      padding: const EdgeInsets.only(left: 12, right: 8),
-                      child: InkWell(
-                        onTap: _isGenerating || _isRecording ? null : _scanPrescription,
-                        child: const ShaderMask(
-                          shaderCallback: _sparklesGradientShader,
-                          child: Icon(
-                            Icons.auto_awesome_outlined,
-                            color: Colors.white,
-                            size: 24,
+                      padding: const EdgeInsets.only(left: 8, right: 4),
+                      child: Tooltip(
+                        message: 'Escanear receta o caja',
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(20),
+                          onTap: _isGenerating || _isRecording
+                              ? null
+                              : () {
+                                  HapticFeedback.lightImpact();
+                                  _scanPrescription();
+                                },
+                          child: Padding(
+                            padding: const EdgeInsets.all(8),
+                            child: AppIcon(
+                              icon: HugeIcons.strokeRoundedCamera01,
+                              color: (_isGenerating || _isRecording)
+                                  ? palette.secondaryTextColor.withValues(alpha: 0.4)
+                                  : palette.primaryColor,
+                              size: 22,
+                            ),
                           ),
                         ),
                       ),
@@ -2098,7 +2522,7 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
                     focusedBorder: InputBorder.none,
                     enabledBorder: InputBorder.none,
                     contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 16,
+                      horizontal: 12,
                       vertical: 14,
                     ),
                   ),
@@ -2110,114 +2534,155 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
                     Expanded(
                       child: Container(
                         decoration: BoxDecoration(
-                          color: useGlass
-                              ? (isDark
-                                  ? Theme.of(context).cardColor.withValues(alpha: 0.68)
-                                  : Colors.white.withValues(alpha: 0.82))
-                              : Theme.of(context).cardColor,
-                          borderRadius: BorderRadius.circular(_composerRadius),
-                          border: Border.all(
-                            color: _isRecording
-                                ? AppTheme.errorColor.withValues(alpha: 0.4)
-                                : (useGlass
-                                    ? (isDark
-                                        ? Colors.white.withValues(alpha: 0.12)
-                                        : Colors.black.withValues(alpha: 0.08))
-                                    : AppTheme.borderColor),
-                          ),
+                          borderRadius: composerBorderRadius,
                           boxShadow: [
                             BoxShadow(
-                              color: isDark
-                                  ? Colors.black.withValues(alpha: 0.25)
-                                  : Colors.black.withValues(alpha: 0.03),
-                              blurRadius: 14,
-                              offset: const Offset(0, 4),
+                              color: Colors.black.withValues(alpha: isDark ? 0.55 : 0.10),
+                              blurRadius: 18,
+                              spreadRadius: isDark ? 1 : 0,
+                              offset: const Offset(0, 6),
                             ),
                           ],
                         ),
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(_composerRadius),
-                          child: useGlass
-                              ? RepaintBoundary(
-                                  child: BackdropFilter(
-                                    filter: ImageFilter.blur(sigmaX: 12.0, sigmaY: 12.0),
-                                    child: inputField,
-                                  ),
-                                )
-                              : inputField,
+                        child: GlassSurface(
+                          useGlass: useGlass,
+                          mode: GlassMode.lightBlur,
+                          borderRadius: composerBorderRadius,
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: useGlass
+                                  ? (isDark
+                                      ? Theme.of(context).cardColor.withValues(alpha: 0.55)
+                                      : Colors.white.withValues(alpha: 0.62))
+                                  : Theme.of(context).cardColor,
+                              borderRadius: composerBorderRadius,
+                              border: Border.all(
+                                color: _isRecording
+                                    ? AppTheme.errorColor.withValues(alpha: 0.45)
+                                    : (showBorder
+                                        ? AppTheme.borderColor
+                                        : (isDark
+                                            ? Colors.white.withValues(alpha: 0.12)
+                                            : Colors.white.withValues(alpha: 0.45))),
+                                width: 1,
+                              ),
+                            ),
+                            child: inputField,
+                          ),
                         ),
                       ),
                     ),
                 const SizedBox(width: 8),
-                AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 200),
-                  child: _isTranscribing
-                      ? Container(
-                          key: const ValueKey('loading'),
-                          width: 50,
-                          height: 50,
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: AppTheme.primaryColor.withValues(alpha: 0.08),
-                          ),
-                          child: CircularProgressIndicator(
-                            strokeWidth: 3,
-                            valueColor: AlwaysStoppedAnimation<Color>(AppTheme.primaryColor),
-                          ),
-                        )
-                      : (!isEnabled || !_hasText)
-                          ? // Mic button
-                        GestureDetector(
-                          key: const ValueKey('mic_button'),
-                          onTap: _isGenerating
-                              ? null
-                              : (_isRecording ? _stopVoiceRecordingAndSend : _startVoiceRecording),
-                          child: Container(
-                            width: 50,
-                            height: 50,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: _isRecording
-                                  ? AppTheme.errorColor
-                                  : AppTheme.primaryColor.withValues(alpha: 0.08),
-                            ),
-                            child: Icon(
-                              _isRecording ? Icons.stop_rounded : Icons.mic_rounded,
-                              color: _isRecording ? Colors.white : AppTheme.primaryColor,
-                              size: 24,
-                            ),
-                          ),
-                        )
-                      : // Send button
-                        GestureDetector(
-                          key: const ValueKey('send_button'),
-                          onTap: _sendMessage,
-                          child: Container(
-                            width: 50,
-                            height: 50,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              gradient: const LinearGradient(
-                                colors: _chatGradient,
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                              ),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: AppTheme.primaryColor.withValues(alpha: 0.3),
-                                  blurRadius: 10,
-                                  offset: const Offset(0, 4),
-                                ),
-                              ],
-                            ),
-                            child: const Icon(
-                              Icons.send_rounded,
-                              color: Colors.white,
-                              size: 20,
-                            ),
-                          ),
+                Builder(
+                  builder: (context) {
+                    final palette = AppTheme.of(context);
+                    BoxDecoration luminousBox(Color baseColor) {
+                      final topHighlight =
+                          Color.lerp(baseColor, Colors.white, 0.16) ?? baseColor;
+                      return BoxDecoration(
+                        borderRadius: BorderRadius.circular(16),
+                        gradient: LinearGradient(
+                          colors: [topHighlight, baseColor],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
                         ),
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: isDark ? 0.20 : 0.28),
+                          width: 1,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: isDark
+                                ? Colors.black.withValues(alpha: 0.48)
+                                : baseColor.withValues(alpha: 0.28),
+                            blurRadius: 16,
+                            offset: const Offset(0, 6),
+                          ),
+                          BoxShadow(
+                            color: baseColor.withValues(alpha: isDark ? 0.44 : 0.26),
+                            blurRadius: 10,
+                            offset: const Offset(0, 3),
+                          ),
+                        ],
+                      );
+                    }
+
+                    return AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 200),
+                      child: _isGenerating
+                          ? _PressableScale(
+                              key: const ValueKey('stop_generation_button'),
+                              scaleFactor: 0.94,
+                              onTap: _stopGeneration,
+                              child: Tooltip(
+                                message: 'Detener respuesta',
+                                child: Container(
+                                  width: 50,
+                                  height: 50,
+                                  decoration: luminousBox(palette.primaryColor),
+                                  child: const AppIcon(
+                                    icon: HugeIcons.strokeRoundedStop,
+                                    color: Colors.white,
+                                    size: 22,
+                                  ),
+                                ),
+                              ),
+                            )
+                          : _isTranscribing
+                              ? Container(
+                                  key: const ValueKey('loading'),
+                                  width: 50,
+                                  height: 50,
+                                  padding: const EdgeInsets.all(12),
+                                  decoration: luminousBox(palette.primaryColor),
+                                  child: const CircularProgressIndicator(
+                                    strokeWidth: 2.8,
+                                    valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                                  ),
+                                )
+                              : (!isEnabled || !_hasText)
+                                  ? _PressableScale(
+                                      key: const ValueKey('mic_button'),
+                                      scaleFactor: 0.94,
+                                      onTap: _isGenerating
+                                          ? null
+                                          : (_isRecording
+                                              ? _stopVoiceRecordingAndSend
+                                              : _startVoiceRecording),
+                                      child: Container(
+                                        width: 50,
+                                        height: 50,
+                                        decoration: luminousBox(
+                                          _isRecording
+                                              ? AppTheme.errorColor
+                                              : palette.primaryColor,
+                                        ),
+                                        child: AppIcon(
+                                          icon: _isRecording
+                                              ? HugeIcons.strokeRoundedStop
+                                              : HugeIcons.strokeRoundedMic01,
+                                          color: Colors.white,
+                                          size: 24,
+                                        ),
+                                      ),
+                                    )
+                                  : _PressableScale(
+                                      key: const ValueKey('send_button'),
+                                      scaleFactor: 0.94,
+                                      onTap: _sendMessage,
+                                      child: Container(
+                                        width: 50,
+                                        height: 50,
+                                        decoration: luminousBox(palette.primaryColor),
+                                        child: const AppIcon(
+                                          icon: HugeIcons.strokeRoundedSent,
+                                          color: Colors.white,
+                                          size: 21,
+                                        ),
+                                      ),
+                                    ),
+                    );
+                  },
                 ),
               ],
             );
@@ -2242,23 +2707,14 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
 
     final drawerContent = Container(
       decoration: BoxDecoration(
-        color: useGlass
-            ? (isDark
-                ? AppTheme.backgroundColor.withValues(alpha: 0.75)
-                : Colors.white.withValues(alpha: 0.82))
-            : AppTheme.backgroundColor,
-        border: useGlass
-            ? Border(
-                right: BorderSide(
-                  color: (isDark ? Colors.white : Colors.black).withValues(alpha: isDark ? 0.12 : 0.08),
-                  width: 1.0,
-                ),
-              )
-            : null,
+        color: useGlass ? Colors.transparent : AppTheme.backgroundColor,
       ),
-      child: Column(
+      child: Stack(
         children: [
-          DrawerHeader(
+          Column(
+            children: [
+          Container(
+            width: double.infinity,
             decoration: const BoxDecoration(
               gradient: LinearGradient(
                 colors: _chatGradient,
@@ -2266,39 +2722,89 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
                 end: Alignment.bottomRight,
               ),
             ),
-            child: const Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.chat_bubble_outline_rounded, size: 48, color: Colors.white),
-                  SizedBox(height: 10),
-                  Text(
-                    'Historial de Chats',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
+            child: SafeArea(
+              bottom: false,
+              child: SizedBox(
+                height: kToolbarHeight,
+                child: Row(
+                  children: [
+                    IconButton(
+                      icon: const AppIcon(
+                        icon: HugeIcons.strokeRoundedArrowLeft02,
+                        color: Colors.white,
+                      ),
+                      tooltip: 'Volver al chat',
+                      onPressed: () => Navigator.of(context).pop(),
                     ),
+                    const Expanded(
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          AppIcon(
+                            icon: HugeIcons.strokeRoundedBubbleChat,
+                            size: 20,
+                            color: Colors.white,
+                          ),
+                          SizedBox(width: 8),
+                          Text(
+                            'Historial de Chats',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 48),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
+            child: TextField(
+              controller: _historySearchController,
+              style: TextStyle(color: AppTheme.primaryTextColor, fontSize: 14),
+              decoration: InputDecoration(
+                hintText: 'Buscar en el historial...',
+                hintStyle: TextStyle(
+                  color: AppTheme.secondaryTextColor,
+                  fontSize: 13.5,
+                ),
+                prefixIcon: Padding(
+                  padding: const EdgeInsets.all(10),
+                  child: AppIcon(
+                    icon: HugeIcons.strokeRoundedSearch01,
+                    size: 18,
+                    color: AppTheme.secondaryTextColor,
                   ),
-                ],
+                ),
+                suffixIcon: _historySearchQuery.isNotEmpty
+                    ? IconButton(
+                        icon: Icon(
+                          Icons.close_rounded,
+                          size: 18,
+                          color: AppTheme.secondaryTextColor,
+                        ),
+                        onPressed: () => _historySearchController.clear(),
+                      )
+                    : null,
+                isDense: true,
+                filled: true,
+                fillColor: isDark
+                    ? Colors.white.withValues(alpha: 0.06)
+                    : Colors.black.withValues(alpha: 0.04),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: BorderSide.none,
+                ),
               ),
             ),
           ),
-          ListTile(
-            leading: Icon(Icons.add, color: AppTheme.primaryColor),
-            title: Text(
-              'Nuevo Chat',
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                color: AppTheme.primaryColor,
-              ),
-            ),
-            onTap: () {
-              _startNewChat();
-              Navigator.of(context).pop();
-            },
-          ),
-          const Divider(),
           Expanded(
             child: user == null
                 ? const Center(child: Text('Inicia sesión para ver tu historial.'))
@@ -2317,11 +2823,37 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
                         );
                       }
 
-                      final docs = snapshot.data!.docs;
+                      final allDocs = snapshot.data!.docs;
+                      final docs = _historySearchQuery.isEmpty
+                          ? allDocs
+                          : allDocs.where((doc) {
+                              final data = doc.data() as Map<String, dynamic>;
+                              final title =
+                                  (data['title'] as String? ?? '').toLowerCase();
+                              if (title.contains(_historySearchQuery)) {
+                                return true;
+                              }
+                              final msgs =
+                                  data['messages'] as List<dynamic>? ?? [];
+                              return msgs.any((m) =>
+                                  m is Map &&
+                                  (m['text'] as String? ?? '')
+                                      .toLowerCase()
+                                      .contains(_historySearchQuery));
+                            }).toList();
+
+                      if (docs.isEmpty) {
+                        return const Center(
+                          child: Text(
+                            'No se encontraron coincidencias.',
+                            style: TextStyle(color: Colors.grey),
+                          ),
+                        );
+                      }
 
                       return ModernContentFade(
                         child: ListView.builder(
-                          padding: EdgeInsets.zero,
+                          padding: const EdgeInsets.only(bottom: 88),
                         itemCount: docs.length,
                         itemBuilder: (context, index) {
                           final doc = docs[index];
@@ -2331,10 +2863,10 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
                           final isSelected = _currentChatId == doc.id;
 
                           return ListTile(
-                            leading: Icon(
-                              Icons.chat_rounded,
-                              color: isSelected ? AppTheme.primaryColor : Colors.grey,
-                            ),
+                            leading: AppIcon(
+icon: HugeIcons.strokeRoundedBubbleChat,
+color: isSelected ? AppTheme.primaryColor : Colors.grey,
+),
                             title: Text(
                               title,
                               maxLines: 1,
@@ -2345,7 +2877,7 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
                               ),
                             ),
                             trailing: IconButton(
-                              icon: const Icon(Icons.delete_outline, size: 20, color: AppTheme.errorColor),
+                              icon: const AppIcon(icon: HugeIcons.strokeRoundedDelete02, size: 20, color: AppTheme.errorColor),
                               onPressed: () async {
                                 final confirm = await showDialog<bool>(
                                   context: context,
@@ -2385,21 +2917,86 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
           ),
         ],
       ),
-    );
-
-    return Drawer(
-      backgroundColor: useGlass ? Colors.transparent : AppTheme.backgroundColor,
-      elevation: useGlass ? 0 : 16,
-      child: useGlass
-          ? RepaintBoundary(
-              child: ClipRect(
-                child: BackdropFilter(
-                  filter: ImageFilter.blur(sigmaX: 12.0, sigmaY: 12.0),
-                  child: drawerContent,
+          Positioned(
+            right: 20,
+            bottom: 20,
+            child: SafeArea(
+              top: false,
+              child: Material(
+                color: Colors.transparent,
+                elevation: 6,
+                shadowColor: AppTheme.primaryColor.withValues(alpha: 0.35),
+                borderRadius: BorderRadius.circular(28),
+                child: Ink(
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: _chatGradient,
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    borderRadius: BorderRadius.circular(28),
+                  ),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(28),
+                    onTap: () {
+                      HapticFeedback.lightImpact();
+                      _startNewChat();
+                      Navigator.of(context).pop();
+                    },
+                    child: const Padding(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 18,
+                        vertical: 14,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          AppIcon(
+                            icon: HugeIcons.strokeRoundedAdd01,
+                            size: 20,
+                            color: Colors.white,
+                          ),
+                          SizedBox(width: 8),
+                          Text(
+                            'Nuevo Chat',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                 ),
               ),
-            )
-          : drawerContent,
+            ),
+          ),
+        ],
+      ),
+    );
+
+    final tintColor = isDark
+        ? AppTheme.backgroundColor.withValues(alpha: 0.70)
+        : Colors.white.withValues(alpha: 0.76);
+    final fallbackTintColor = isDark
+        ? AppTheme.backgroundColor.withValues(alpha: 0.90)
+        : Colors.white.withValues(alpha: 0.92);
+
+    return Drawer(
+      width: MediaQuery.of(context).size.width,
+      shape: const RoundedRectangleBorder(),
+      backgroundColor: useGlass ? Colors.transparent : AppTheme.backgroundColor,
+      elevation: useGlass ? 0 : 16,
+      child: FrostedDrawerBackdrop(
+        useGlass: useGlass,
+        backdropImage: _chatBackdropImage,
+        onRequestCapture: _captureChatBackdrop,
+        tintColor: tintColor,
+        fallbackTintColor: fallbackTintColor,
+        child: drawerContent,
+      ),
     );
   }
 
@@ -2543,7 +3140,12 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
     );
     return Scaffold(
       backgroundColor: AppTheme.backgroundColor,
-      drawer: _buildHistoryDrawer(context),
+      onEndDrawerChanged: (open) {
+        if (!open) {
+          _clearChatBackdrop();
+        }
+      },
+      endDrawer: _buildHistoryDrawer(context),
       drawerScrimColor: useGlass
           ? Colors.black.withValues(alpha: 0.35)
           : null,
@@ -2556,7 +3158,7 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
           foregroundColor: AppTheme.primaryTextColor,
           titleSpacing: 0,
           leading: IconButton(
-            icon: const Icon(Icons.arrow_back),
+            icon: const AppIcon(icon: HugeIcons.strokeRoundedArrowLeft02),
             onPressed: () => Navigator.of(context).pop(),
           ),
           title: Row(
@@ -2598,51 +3200,168 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
             _buildQuotaActionWidget(),
             Builder(
               builder: (context) => IconButton(
-                icon: const Icon(Icons.history_rounded),
+                icon: const AppIcon(icon: HugeIcons.strokeRoundedHistory),
                 tooltip: 'Historial',
-                onPressed: () => Scaffold.of(context).openDrawer(),
+                onPressed: () async {
+                  final scaffoldState = Scaffold.of(context);
+                  await _captureChatBackdrop();
+                  if (context.mounted) {
+                    scaffoldState.openEndDrawer();
+                  }
+                },
               ),
             ),
             const SizedBox(width: 8),
           ],
         ),
       ),
-      body: Column(
+      body: RepaintBoundary(
+        key: _chatBackdropKey,
+        child: Column(
         children: [
           _buildModeContextBanner(),
           Expanded(
-            child: ModernContentFade(
-              enableTopFade: true,
-              enableBottomFade: true,
-              height: 24,
-              bottomHeight: 24,
-              child: ListView.builder(
-                controller: _scrollController,
-                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-                itemCount: _messages.length,
-                itemBuilder: (context, index) {
-                  final message = _messages[index];
-                  final isFirstGreeting = index == 0 && _messages.length == 1;
+            child: Stack(
+              children: [
+                ModernContentFade(
+                  enableTopFade: true,
+                  enableBottomFade: true,
+                  height: 24,
+                  bottomHeight: 24,
+                  child: ListView.builder(
+                    controller: _scrollController,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 18,
+                      vertical: 10,
+                    ),
+                    itemCount: _messages.length,
+                    itemBuilder: (context, index) {
+                      final message = _messages[index];
+                      final isFirstGreeting = index == 0 && _messages.length == 1;
+                      final isLastAssistant = !message.isUser &&
+                          index == _messages.length - 1 &&
+                          index > 0 &&
+                          !message.isStreaming &&
+                          !_isGenerating &&
+                          message.text.isNotEmpty;
 
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _ChatBubble(
-                        message: message,
-                        onEdit: message.isUser ? () => _editMessageDialog(index, message.text) : null,
-                        onConfirmRecipe: (name, pres, interval, dosis, duration, notas, pData, {targetProfile}) {
-                          _handleConfirmRecipe(name, pres, interval, dosis, duration, notas, pData, targetProfile: targetProfile);
-                        },
+                      final msgId = _messageSpeechId(index, message);
+                      final bubbleWidget = _voiceService != null && !message.isUser
+                          ? ValueListenableBuilder<String?>(
+                              valueListenable:
+                                  _voiceService!.speakingMessageIdNotifier,
+                              builder: (_, speakingId, __) {
+                                return _ChatBubble(
+                                  message: message,
+                                  isSpeaking: speakingId == msgId,
+                                  onToggleSpeak: () =>
+                                      _toggleSpeakMessage(index, message),
+                                  onRegenerate: isLastAssistant
+                                      ? _regenerateLastResponse
+                                      : null,
+                                  onConfirmRecipe: (name, pres, interval, dosis,
+                                      duration, notas, pData, {targetProfile}) {
+                                    _handleConfirmRecipe(
+                                      name,
+                                      pres,
+                                      interval,
+                                      dosis,
+                                      duration,
+                                      notas,
+                                      pData,
+                                      targetProfile: targetProfile,
+                                    );
+                                  },
+                                );
+                              },
+                            )
+                          : _ChatBubble(
+                              message: message,
+                              onEdit: message.isUser
+                                  ? () => _editMessageDialog(index, message.text)
+                                  : null,
+                              onToggleSpeak: !message.isUser
+                                  ? () => _toggleSpeakMessage(index, message)
+                                  : null,
+                              onRegenerate: isLastAssistant
+                                  ? _regenerateLastResponse
+                                  : null,
+                              onConfirmRecipe: (name, pres, interval, dosis,
+                                  duration, notas, pData, {targetProfile}) {
+                                _handleConfirmRecipe(
+                                  name,
+                                  pres,
+                                  interval,
+                                  dosis,
+                                  duration,
+                                  notas,
+                                  pData,
+                                  targetProfile: targetProfile,
+                                );
+                              },
+                            );
+
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          bubbleWidget,
+                          if (isFirstGreeting) _buildInitialOptions(),
+                          if (isLastAssistant) _buildFollowUpChips(message),
+                        ],
+                      );
+                    },
+                  ),
+                ),
+                Positioned(
+                  bottom: 12,
+                  right: 16,
+                  child: IgnorePointer(
+                    ignoring: !_showScrollToBottom,
+                    child: AnimatedOpacity(
+                      opacity: _showScrollToBottom ? 1.0 : 0.0,
+                      duration: const Duration(milliseconds: 200),
+                      curve: Curves.easeOutCubic,
+                      child: AnimatedScale(
+                        scale: _showScrollToBottom ? 1.0 : 0.90,
+                        duration: const Duration(milliseconds: 200),
+                        curve: Curves.easeOutCubic,
+                        child: Material(
+                          color: AppTheme.of(context).cardColor,
+                          elevation: 4,
+                          shadowColor: Colors.black.withValues(alpha: 0.18),
+                          shape: CircleBorder(
+                            side: BorderSide(
+                              color: AppTheme.of(context)
+                                  .borderColor
+                                  .withValues(alpha: 0.6),
+                            ),
+                          ),
+                          child: InkWell(
+                            customBorder: const CircleBorder(),
+                            onTap: () {
+                              HapticFeedback.lightImpact();
+                              _scrollToBottom();
+                            },
+                            child: Padding(
+                              padding: const EdgeInsets.all(10),
+                              child: AppIcon(
+                                icon: HugeIcons.strokeRoundedArrowDown01,
+                                size: 20,
+                                color: AppTheme.of(context).primaryColor,
+                              ),
+                            ),
+                          ),
+                        ),
                       ),
-                      if (isFirstGreeting) _buildInitialOptions(),
-                    ],
-                  );
-                },
-              ),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
           _buildComposer(),
         ],
+      ),
       ),
     );
   }
@@ -2651,6 +3370,39 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
 // Typedefs para mantener compatibilidad interna tras modularización
 typedef _ChatMessage = ChatMessage;
 typedef _ChatBubble = ChatBubble;
+
+class _AmplitudeBars extends StatelessWidget {
+  const _AmplitudeBars({
+    required this.level,
+    required this.color,
+  });
+
+  final double level;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    const multipliers = <double>[0.45, 0.85, 1.0, 0.72, 0.40];
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: multipliers.map((m) {
+        final height = (4.0 + (level * m * 14.0)).clamp(4.0, 18.0);
+        return AnimatedContainer(
+          duration: const Duration(milliseconds: 110),
+          curve: Curves.easeOutCubic,
+          width: 3,
+          height: height,
+          margin: const EdgeInsets.symmetric(horizontal: 1.5),
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(2),
+          ),
+        );
+      }).toList(),
+    );
+  }
+}
 
 /// Micro-interacción física táctil (Apple style & Emil Kowalski craft)
 /// Proporciona compresión elástica instantánea al presionar (scale down a 0.97)
@@ -2661,6 +3413,7 @@ class _PressableScale extends StatefulWidget {
   final double scaleFactor;
 
   const _PressableScale({
+    super.key,
     required this.child,
     this.onTap,
     this.scaleFactor = 0.97,

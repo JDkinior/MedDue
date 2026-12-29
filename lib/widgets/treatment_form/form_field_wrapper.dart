@@ -17,6 +17,7 @@ class FormFieldWrapper extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = AppTheme.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -26,7 +27,7 @@ class FormFieldWrapper extends StatelessWidget {
             label,
             style: TextStyle(
               fontSize: 14,
-              color: AppTheme.primaryTextColor,
+              color: palette.primaryTextColor,
               fontWeight: FontWeight.w500,
             ),
           ),
@@ -38,7 +39,7 @@ class FormFieldWrapper extends StatelessWidget {
             helperText!,
             style: TextStyle(
               fontSize: 12,
-              color: AppTheme.secondaryTextColor,
+              color: palette.secondaryTextColor,
             ),
           ),
         ],

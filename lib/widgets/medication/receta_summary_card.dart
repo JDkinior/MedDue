@@ -6,6 +6,7 @@ import 'package:meditime/theme/app_theme.dart';
 import 'package:meditime/l10n/generated/app_localizations.dart';
 import 'package:meditime/widgets/medication/wave_painter.dart';
 import 'package:meditime/screens/subscription/subscription_page.dart';
+import 'package:meditime/core/app_icons.dart';
 
 class RecetaSummaryCard extends StatefulWidget {
   final DateTime selectedDate;
@@ -32,7 +33,7 @@ class RecetaSummaryCard extends StatefulWidget {
 }
 
 class RecetaSummaryCardState extends State<RecetaSummaryCard>
-    with SingleTickerProviderStateMixin, AutomaticKeepAliveClientMixin {
+    with SingleTickerProviderStateMixin, AutomaticKeepAliveClientMixin, WidgetsBindingObserver {
   @override
   bool get wantKeepAlive => true;
 
@@ -42,13 +43,15 @@ class RecetaSummaryCardState extends State<RecetaSummaryCard>
   Timer? _autoSlideTimer;
   Timer? _dotsFadeTimer;
   bool _showDotsIndicator = true;
+  bool _animationsDisabled = false;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _waveController = AnimationController(
       vsync: this,
-      duration: const Duration(seconds: 4),
+      duration: const Duration(seconds: 6),
     )..repeat();
     _summaryPageController = PageController();
 
@@ -87,7 +90,38 @@ class RecetaSummaryCardState extends State<RecetaSummaryCard>
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final disabled = MediaQuery.disableAnimationsOf(context);
+    if (disabled != _animationsDisabled) {
+      _animationsDisabled = disabled;
+      if (disabled) {
+        _waveController.stop();
+      } else if (!_waveController.isAnimating) {
+        _waveController.repeat();
+      }
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) {
+      _waveController.stop();
+      _autoSlideTimer?.cancel();
+      _autoSlideTimer = null;
+    } else {
+      if (!_animationsDisabled && !_waveController.isAnimating) {
+        _waveController.repeat();
+      }
+      if (widget.isPremium) {
+        _startAutoSlideTimer();
+      }
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _autoSlideTimer?.cancel();
     _dotsFadeTimer?.cancel();
     _waveController.dispose();
@@ -239,11 +273,11 @@ class RecetaSummaryCardState extends State<RecetaSummaryCard>
               top: 0,
               right: 0,
               child: IgnorePointer(
-                child: Icon(
-                  Icons.auto_awesome_rounded,
-                  color: Colors.white.withValues(alpha: 0.25),
-                  size: 20,
-                ),
+                child: AppIcon(
+icon: HugeIcons.strokeRoundedSparkles,
+color: Colors.white.withValues(alpha: 0.25),
+size: 20,
+),
               ),
             ),
           Align(
@@ -284,11 +318,11 @@ class RecetaSummaryCardState extends State<RecetaSummaryCard>
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(
-                      Icons.auto_awesome_rounded,
-                      color: Colors.amberAccent,
-                      size: 13,
-                    ),
+                    const AppIcon(
+icon: HugeIcons.strokeRoundedSparkles,
+color: Colors.amberAccent,
+size: 13,
+),
                     const SizedBox(width: 5),
                     Text(
                       widget.l10n?.cardAiHealthTips ??
@@ -384,6 +418,7 @@ class RecetaSummaryCardState extends State<RecetaSummaryCard>
   Widget build(BuildContext context) {
     super.build(context);
 
+    final palette = AppTheme.of(context);
     final cycleLength = _getCycleLength();
     final totalSlides = _getTotalSlides();
     final dotsCount = cycleLength;
@@ -393,11 +428,11 @@ class RecetaSummaryCardState extends State<RecetaSummaryCard>
       height: 154,
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        gradient: AppTheme.primaryGradient,
+        gradient: palette.primaryGradient,
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-            color: AppTheme.primaryColor.withValues(alpha: 0.18),
+            color: palette.primaryColor.withValues(alpha: 0.18),
             blurRadius: 15,
             offset: const Offset(0, 8),
           ),

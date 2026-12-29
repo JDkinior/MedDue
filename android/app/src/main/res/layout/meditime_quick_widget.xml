@@ -1,133 +1,108 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/quick_widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/meditime_card_white_bg"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:padding="16dp">
+    android:paddingStart="18dp"
+    android:paddingTop="10dp"
+    android:paddingEnd="16dp"
+    android:paddingBottom="10dp">
 
-    <!-- Informaciones a la Izquierda -->
+    <!-- Left Column: Stacked Time (pending) or Check Icon (done) -->
+    <LinearLayout
+        android:id="@+id/quick_widget_time_column"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/quick_widget_time_main"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:maxLines="1"
+            android:text="--:--"
+            android:textColor="@color/widget_accent"
+            android:textSize="24sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/quick_widget_time_period"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:maxLines="1"
+            android:text="AM"
+            android:textColor="@color/widget_accent"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+    </LinearLayout>
+
+    <ImageView
+        android:id="@+id/quick_widget_done_badge"
+        android:layout_width="34dp"
+        android:layout_height="34dp"
+        android:contentDescription="Al día"
+        android:src="@drawable/ic_check_green"
+        android:visibility="visible" />
+
+    <!-- Vertical Divider -->
+    <FrameLayout
+        android:layout_width="1dp"
+        android:layout_height="40dp"
+        android:layout_marginStart="12dp"
+        android:layout_marginEnd="12dp"
+        android:background="@color/widget_border" />
+
+    <!-- Right Column: Med Name + Presentation Icon & Detail -->
     <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1"
         android:orientation="vertical">
 
-        <!-- Top Badges Row: Hora + "Plan de hoy" -->
-        <LinearLayout
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <TextView
-                android:id="@+id/quick_widget_time"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:background="@drawable/meditime_pill_badge_bg"
-                android:paddingStart="10dp"
-                android:paddingTop="4dp"
-                android:paddingEnd="10dp"
-                android:paddingBottom="4dp"
-                android:text="--:--"
-                android:textColor="#0052FF"
-                android:textSize="12sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:text="Plan de hoy"
-                android:textColor="#6B7280"
-                android:textSize="12sp" />
-        </LinearLayout>
-
         <TextView
             android:id="@+id/quick_widget_med_name"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
             android:ellipsize="end"
             android:maxLines="1"
-            android:text="No hay dosis pendientes"
-            android:textColor="#0B1C30"
-            android:textSize="16sp"
+            android:text="Todo al día"
+            android:textColor="@color/widget_text_primary"
+            android:textSize="20sp"
             android:textStyle="bold" />
 
-        <TextView
-            android:id="@+id/quick_widget_med_detail"
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:text="¡Todas tus dosis de hoy están al día! 🎉"
-            android:textColor="#6B7280"
-            android:textSize="12sp" />
-    </LinearLayout>
-
-    <!-- Botones de Acción Iconográficos a la Derecha -->
-    <LinearLayout
-        android:id="@+id/quick_widget_actions_container"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="10dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:visibility="gone">
-
-        <!-- Icono 1: Tomar (Verde) -->
-        <FrameLayout
-            android:id="@+id/quick_widget_btn_take"
-            android:layout_width="42dp"
-            android:layout_height="42dp"
-            android:background="@drawable/meditime_btn_take_new_bg"
-            android:clickable="true"
-            android:focusable="true">
+            android:layout_marginTop="4dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
             <ImageView
-                android:layout_width="22dp"
-                android:layout_height="22dp"
-                android:layout_gravity="center"
-                android:src="@drawable/ic_check_green" />
-        </FrameLayout>
+                android:id="@+id/quick_widget_presentation_icon"
+                android:layout_width="16dp"
+                android:layout_height="16dp"
+                android:layout_marginEnd="6dp"
+                android:contentDescription="Presentación"
+                android:src="@drawable/ic_pill_blue"
+                android:tint="@color/widget_text_secondary"
+                android:visibility="gone" />
 
-        <!-- Icono 2: Aplazar (Amarillo) -->
-        <FrameLayout
-            android:id="@+id/quick_widget_btn_postpone"
-            android:layout_width="42dp"
-            android:layout_height="42dp"
-            android:layout_marginStart="6dp"
-            android:background="@drawable/meditime_btn_postpone_bg"
-            android:clickable="true"
-            android:focusable="true">
-
-            <ImageView
-                android:layout_width="22dp"
-                android:layout_height="22dp"
-                android:layout_gravity="center"
-                android:src="@drawable/ic_clock_amber" />
-        </FrameLayout>
-
-        <!-- Icono 3: Omitir (Rojo) -->
-        <FrameLayout
-            android:id="@+id/quick_widget_btn_skip"
-            android:layout_width="42dp"
-            android:layout_height="42dp"
-            android:layout_marginStart="6dp"
-            android:background="@drawable/meditime_btn_skip_bg"
-            android:clickable="true"
-            android:focusable="true">
-
-            <ImageView
-                android:layout_width="22dp"
-                android:layout_height="22dp"
-                android:layout_gravity="center"
-                android:src="@drawable/ic_block_red" />
-        </FrameLayout>
-
+            <TextView
+                android:id="@+id/quick_widget_med_detail"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="Sin dosis pendientes hoy"
+                android:textColor="@color/widget_text_secondary"
+                android:textSize="15sp" />
+        </LinearLayout>
     </LinearLayout>
 
 </LinearLayout>

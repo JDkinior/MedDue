@@ -1,7 +1,9 @@
-import 'dart:ui';
+import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:showcaseview/showcaseview.dart';
+import 'package:meditime/widgets/glass_surface.dart';
+import 'package:meditime/widgets/frosted_drawer_backdrop.dart';
 import 'package:meditime/services/auth_service.dart';
 import 'package:meditime/notifiers/profile_notifier.dart';
 import 'package:meditime/services/preference_service.dart';
@@ -20,11 +22,13 @@ import 'package:meditime/screens/reports/progreso_page.dart';
 import 'package:meditime/widgets/drawer_widget.dart';
 import 'package:meditime/theme/app_theme.dart';
 import 'package:meditime/widgets/tutorial_tooltip.dart';
+import 'package:meditime/screens/tutorial/tutorial_hub_page.dart';
 import 'package:meditime/widgets/midi_blinking_icon.dart';
 import 'package:meditime/widgets/caregiver/patient_selector_dialog.dart';
 import 'package:meditime/widgets/modern_app_bar.dart';
 import 'package:meditime/widgets/modern_content_fade.dart';
 import 'package:meditime/l10n/generated/app_localizations.dart';
+import 'package:meditime/core/app_icons.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -37,6 +41,9 @@ class _HomePageState extends State<HomePage> {
   final PageController _pageController = PageController();
   Object? _tabTransition;
   final _drawerOpen = ValueNotifier(false);
+  final GlobalKey _drawerBackdropKey = GlobalKey();
+  final ValueNotifier<ui.Image?> _drawerBackdropImage = ValueNotifier<ui.Image?>(null);
+  bool _capturingBackdrop = false;
   final _recetaScroll = ValueNotifier(0.0);
   final _progressScroll = ValueNotifier(0.0);
   final _progressInterval = ValueNotifier(ProgresoInterval.semana);
@@ -45,6 +52,7 @@ class _HomePageState extends State<HomePage> {
 
   // Showcase keys (un step por funcionalidad clave)
   final GlobalKey _menuKey = GlobalKey();
+  final GlobalKey _profileSelectorKey = GlobalKey();
   final GlobalKey _chatbotKey = GlobalKey();
   final GlobalKey _summaryKey = GlobalKey();
   final GlobalKey _dateKey = GlobalKey();
@@ -74,11 +82,36 @@ class _HomePageState extends State<HomePage> {
     });
   }
 
+  void _clearDrawerBackdrop() {
+    final prev = _drawerBackdropImage.value;
+    _drawerBackdropImage.value = null;
+    prev?.dispose();
+  }
+
+  Future<void> _captureDrawerBackdrop() async {
+    if (_capturingBackdrop) return;
+    _capturingBackdrop = true;
+    try {
+      final image = await captureBlurredBackdrop(_drawerBackdropKey);
+      if (!mounted) {
+        image?.dispose();
+        return;
+      }
+      final prev = _drawerBackdropImage.value;
+      _drawerBackdropImage.value = image;
+      prev?.dispose();
+    } finally {
+      _capturingBackdrop = false;
+    }
+  }
+
   @override
   void dispose() {
     _hideSkipButton();
     _pageController.dispose();
     _drawerOpen.dispose();
+    _clearDrawerBackdrop();
+    _drawerBackdropImage.dispose();
     _recetaScroll.dispose();
     _progressScroll.dispose();
     _progressInterval.dispose();
@@ -97,17 +130,43 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
+  List<GlobalKey> _tutorialKeys = [];
+
+  int _stepNumberFor(GlobalKey key, int fallback) {
+    final idx = _tutorialKeys.indexOf(key);
+    return idx >= 0 ? idx + 1 : fallback;
+  }
+
+  int get _effectiveTotalSteps =>
+      _tutorialKeys.isNotEmpty ? _tutorialKeys.length : 11;
+
+  Future<void> _openTutorialHub() async {
+    final shouldStartSpotlight = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(builder: (_) => const TutorialHubPage()),
+    );
+    if (shouldStartSpotlight == true && mounted) {
+      await Future<void>.delayed(const Duration(milliseconds: 220));
+      if (mounted) _startTutorial();
+    }
+  }
+
   void _startTutorial() {
     if (_showcaseContext == null || !mounted) return;
-    setState(() => _isTutorialRunning = true);
-    
-    final isSimplified = context.read<PreferenceNotifier>().simplifiedInterface;
-    final isModern = context.read<PreferenceNotifier>().interfaceStyle == 'modern';
+
+    final prefNotifier = context.read<PreferenceNotifier>();
+    final caregiverNotifier = context.read<CaregiverNotifier>();
+    final isSimplified = prefNotifier.simplifiedInterface;
+    final isModern = prefNotifier.interfaceStyle == 'modern';
+    final isManagedModeActive =
+        caregiverNotifier.isCaregiverModeActive || prefNotifier.isAnimalMode;
     final activeFabKey = isModern ? _modernFabKey : _classicFabKey;
-    final activeBottomNavKey = isModern ? _modernBottomNavKey : _classicBottomNavKey;
-    
-    ShowCaseWidget.of(_showcaseContext!).startShowCase([
+    final activeBottomNavKey =
+        isModern ? _modernBottomNavKey : _classicBottomNavKey;
+
+    final keys = <GlobalKey>[
       _menuKey,
+      if (isManagedModeActive) _profileSelectorKey,
       if (!isSimplified) _chatbotKey,
       _summaryKey,
       _dateKey,
@@ -118,7 +177,14 @@ class _HomePageState extends State<HomePage> {
       _progressRingKey,
       _progressTimelineKey,
       activeBottomNavKey,
-    ]);
+    ];
+
+    setState(() {
+      _isTutorialRunning = true;
+      _tutorialKeys = keys;
+    });
+
+    ShowCaseWidget.of(_showcaseContext!).startShowCase(keys);
   }
 
   void _showSkipButton([GlobalKey? currentKey]) {
@@ -167,11 +233,11 @@ class _HomePageState extends State<HomePage> {
                           ),
                         ),
                         const SizedBox(width: 4),
-                        Icon(
-                          Icons.skip_next_rounded,
-                          color: Colors.white.withValues(alpha: 0.95),
-                          size: 18,
-                        ),
+                        AppIcon(
+icon: HugeIcons.strokeRoundedSkipForward,
+color: Colors.white.withValues(alpha: 0.95),
+size: 18,
+),
                       ],
                     ),
                   ),
@@ -193,6 +259,7 @@ class _HomePageState extends State<HomePage> {
     final userId = context.read<AuthService>().currentUser?.uid;
     if (userId == null) return;
     await PreferenceService().markTutorialShown(userId);
+    await PreferenceService().markTutorialModuleCompleted(userId, 'core');
   }
 
   void _skipTutorial() {
@@ -234,8 +301,12 @@ class _HomePageState extends State<HomePage> {
   void _handleLogout() async {
     final authService = context.read<AuthService>();
     final profileNotifier = context.read<ProfileNotifier>();
+    final caregiverNotifier = context.read<CaregiverNotifier>();
+    final preferenceNotifier = context.read<PreferenceNotifier>();
 
     final result = await authService.signOut(profileNotifier: profileNotifier);
+    caregiverNotifier.reset();
+    preferenceNotifier.resetSessionModes();
 
     if (result.isFailure && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -255,12 +326,25 @@ class _HomePageState extends State<HomePage> {
 
     return ShowCaseWidget(
       blurValue: 3.0,
+      enableAutoScroll: true,
+      scrollDuration: const Duration(milliseconds: 300),
       onStart: (index, key) {
         if (!_isTutorialRunning) {
           setState(() => _isTutorialRunning = true);
         }
-        // Re-insertar el botón saltar tras el renderizado de la capa de desenfoque del showcase
+        // Asegurar que el widget objetivo esté visible y centrado antes de mostrar el tooltip
         WidgetsBinding.instance.addPostFrameCallback((_) {
+          final targetContext = key.currentContext;
+          if (targetContext != null) {
+            try {
+              Scrollable.ensureVisible(
+                targetContext,
+                duration: const Duration(milliseconds: 280),
+                curve: Curves.easeOutCubic,
+                alignment: 0.35,
+              );
+            } catch (_) {}
+          }
           Future.delayed(const Duration(milliseconds: 50), () {
             if (mounted && _isTutorialRunning) {
               _showSkipButton(key);
@@ -308,7 +392,12 @@ class _HomePageState extends State<HomePage> {
             ctx.watch<AuthService>().currentUser != null;
 
         final scaffold = Scaffold(
-          onDrawerChanged: (open) => _drawerOpen.value = open,
+          onDrawerChanged: (open) {
+            _drawerOpen.value = open;
+            if (!open) {
+              _clearDrawerBackdrop();
+            }
+          },
           extendBody: isModern,
           extendBodyBehindAppBar: isModern,
           drawerScrimColor: isModern ? Colors.black.withValues(alpha: 0.35) : null,
@@ -330,73 +419,108 @@ class _HomePageState extends State<HomePage> {
                   child: AppBar(
             centerTitle: true,
             title: isManagedModeActive
-                ? InkWell(
-                    onTap: () {
-                      showDialog(
-                        context: context,
-                        builder: (context) => const PatientSelectorDialog(),
-                      );
-                    },
-                    borderRadius: BorderRadius.circular(12),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                      decoration: BoxDecoration(
-                        color: Theme.of(context).cardColor,
-                        borderRadius: BorderRadius.circular(12),
-                        border: (preferenceNotifier.showCardBorder || preferenceNotifier.highContrast)
-                            ? Border.all(color: AppTheme.borderColor)
-                            : null,
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.04),
-                            blurRadius: 8,
-                            offset: const Offset(0, 2),
-                          ),
-                        ],
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            caregiverNotifier.isGeneralMode
-                                ? (isAnimalMode ? Icons.pets_rounded : Icons.grid_view_rounded)
-                                : (activeProfile != null
-                                    ? (activeProfile.isAnimal || isAnimalMode
-                                        ? Icons.pets_rounded
-                                        : (caregiverNotifier.modeType == CaregiverModeType.clinico
-                                            ? Icons.hotel_rounded
-                                            : Icons.person_rounded))
-                                    : (isAnimalMode ? Icons.pets_rounded : Icons.person_pin_rounded)),
-                            color: activeProfile != null
-                                ? Color(int.parse(activeProfile.colorHex.replaceFirst('#', 'FF'), radix: 16))
-                                : AppTheme.primaryColor,
-                            size: 20,
-                          ),
-                          const SizedBox(width: 8),
-                          Flexible(
-                            child: Text(
-                              caregiverNotifier.isGeneralMode
-                                  ? (isAnimalMode
-                                      ? (l10n?.generalViewPets ?? 'Vista General (Mascotas)')
-                                      : (l10n?.generalViewAll ?? 'Vista General (Todos)'))
-                                  : (activeProfile != null
-                                      ? activeProfile.name
-                                      : (isAnimalMode ? (l10n?.selectPet ?? 'Seleccionar Mascota') : (l10n?.myProfile ?? 'Mi Perfil'))),
-                              style: TextStyle(
-                                color: AppTheme.primaryTextColor,
-                                fontWeight: FontWeight.bold,
-                                fontSize: 15,
-                              ),
-                              overflow: TextOverflow.ellipsis,
+                ? Showcase.withWidget(
+                    key: _profileSelectorKey,
+                    height: 160,
+                    width: 320,
+                    disableDefaultTargetGestures: true,
+                    container: TutorialTooltip(
+                      icon: isAnimalMode
+                          ? HugeIcons.strokeRoundedPawPrint
+                          : HugeIcons.strokeRoundedUserGroup,
+                      category: isAnimalMode ? 'VETERINARIA' : 'MODO CUIDADOR',
+                      accentColor: isAnimalMode
+                          ? const Color(0xFF389E6A)
+                          : const Color(0xFF8B62D4),
+                      title: isAnimalMode
+                          ? 'Selector de Mascotas y Mi Perfil'
+                          : 'Selector de Perfil y Pacientes',
+                      description: isAnimalMode
+                          ? 'Alterna con un toque entre tus mascotas, Vista General o Mi Perfil (Mis Recetas).'
+                          : 'Alterna con un toque entre Mi Perfil (Mis Recetas), Vista General o cada familiar/paciente.',
+                      stepNumber: _stepNumberFor(_profileSelectorKey, 2),
+                      totalSteps: _effectiveTotalSteps,
+                    ),
+                    targetShapeBorder: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    targetPadding: const EdgeInsets.all(4),
+                    child: InkWell(
+                      onTap: () {
+                        showDialog(
+                          context: context,
+                          builder: (context) => const PatientSelectorDialog(),
+                        );
+                      },
+                      borderRadius: BorderRadius.circular(12),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).cardColor,
+                          borderRadius: BorderRadius.circular(12),
+                          border: (preferenceNotifier.showCardBorder || preferenceNotifier.highContrast)
+                              ? Border.all(color: AppTheme.borderColor)
+                              : null,
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.04),
+                              blurRadius: 8,
+                              offset: const Offset(0, 2),
                             ),
-                          ),
-                          const SizedBox(width: 4),
-                          Icon(
-                            Icons.keyboard_arrow_down_rounded,
-                            color: AppTheme.primaryTextColor,
-                            size: 22,
-                          ),
-                        ],
+                          ],
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            AppIcon(
+                              icon: caregiverNotifier.isGeneralMode
+                                  ? (isAnimalMode ? HugeIcons.strokeRoundedPawPrint : HugeIcons.strokeRoundedGridView)
+                                  : (activeProfile != null
+                                      ? (activeProfile.isAnimal || isAnimalMode
+                                          ? HugeIcons.strokeRoundedPawPrint
+                                          : (caregiverNotifier.modeType == CaregiverModeType.clinico
+                                              ? HugeIcons.strokeRoundedBed
+                                              : HugeIcons.strokeRoundedUser))
+                                      : (caregiverNotifier.hidePersonalProfile
+                                          ? (isAnimalMode
+                                              ? HugeIcons.strokeRoundedPawPrint
+                                              : HugeIcons.strokeRoundedUser)
+                                          : HugeIcons.strokeRoundedUserCircle)),
+                              color: activeProfile != null
+                                  ? Color(int.parse(activeProfile.colorHex.replaceFirst('#', 'FF'), radix: 16))
+                                  : AppTheme.primaryColor,
+                              size: 20,
+                            ),
+                            const SizedBox(width: 8),
+                            Flexible(
+                              child: Text(
+                                caregiverNotifier.isGeneralMode
+                                    ? (isAnimalMode
+                                        ? (l10n?.generalViewPets ?? 'Vista General (Mascotas)')
+                                        : (l10n?.generalViewAll ?? 'Vista General (Todos)'))
+                                    : (activeProfile != null
+                                        ? activeProfile.name
+                                        : (caregiverNotifier.hidePersonalProfile
+                                            ? (isAnimalMode
+                                                ? (l10n?.selectPet ?? 'Seleccionar Mascota')
+                                                : 'Seleccionar Paciente')
+                                            : (l10n?.myProfile ?? 'Mi Perfil'))),
+                                style: TextStyle(
+                                  color: AppTheme.primaryTextColor,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 15,
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            AppIcon(
+                              icon: HugeIcons.strokeRoundedArrowDown01,
+                              color: AppTheme.primaryTextColor,
+                              size: 22,
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   )
@@ -417,7 +541,7 @@ class _HomePageState extends State<HomePage> {
                   width: 320,
                   disableDefaultTargetGestures: true,
                   container: TutorialTooltip(
-                    icon: Icons.smart_toy_rounded,
+                    icon: HugeIcons.strokeRoundedRobot01,
                     title: l10n?.tutorialStep2Title ?? 'Midi, tu Asistente Virtual',
                     description: l10n?.tutorialStep2Desc ?? 'Conoce a Midi, tu asistente inteligente. Chatea con él para resolver dudas sobre medicamentos, dosis, efectos secundarios e interacciones.',
                     stepNumber: 2,
@@ -439,7 +563,7 @@ class _HomePageState extends State<HomePage> {
               width: 320,
               disableDefaultTargetGestures: true,
               container: TutorialTooltip(
-                icon: Icons.menu_rounded,
+                icon: HugeIcons.strokeRoundedMenu01,
                 title: l10n?.tutorialStep1Title ?? 'Menú Principal',
                 description: l10n?.tutorialStep1Desc ?? 'Accede al menú lateral para ver tu Perfil, Reportes de Adherencia en PDF, gestionar Pacientes (Modo Cuidador) y ajustar Notificaciones.',
                 stepNumber: 1,
@@ -450,8 +574,15 @@ class _HomePageState extends State<HomePage> {
               child: Builder(
                 builder: (BuildContext context) {
                   return IconButton(
-                    icon: const Icon(Icons.menu_outlined),
-                    onPressed: () => Scaffold.of(context).openDrawer(),
+                    icon: const AppIcon(icon: HugeIcons.strokeRoundedMenu01),
+                    onPressed: () async {
+                      final scaffoldState = Scaffold.of(context);
+                      _drawerOpen.value = true;
+                      await _captureDrawerBackdrop();
+                      if (context.mounted) {
+                        scaffoldState.openDrawer();
+                      }
+                    },
                     color: AppTheme.secondaryTextColor,
                   );
                 },
@@ -464,9 +595,13 @@ class _HomePageState extends State<HomePage> {
           ),
         drawer: CustomDrawer(
             onLogout: _handleLogout,
-            onStartTutorial: _startTutorial,
+            onStartTutorial: _openTutorialHub,
+            backdropImage: _drawerBackdropImage,
+            onRequestBackdropCapture: _captureDrawerBackdrop,
           ),
-          body: Stack(
+          body: RepaintBoundary(
+            key: _drawerBackdropKey,
+            child: Stack(
             children: [
               Column(
                 children: [
@@ -504,7 +639,14 @@ class _HomePageState extends State<HomePage> {
                     ),
                   Expanded(
                     child: PrimaryScrollController.none(
-                      child: PageView(
+                      child: ValueListenableBuilder<bool>(
+                        valueListenable: _drawerOpen,
+                        builder: (_, drawerOpen, child) => TickerMode(
+                          enabled: !drawerOpen,
+                          child: child!,
+                        ),
+                        child: RepaintBoundary(
+                          child: PageView(
                         physics: const PageScrollPhysics(parent: ClampingScrollPhysics()),
                         controller: _pageController,
                         onPageChanged: (index) {
@@ -603,6 +745,8 @@ class _HomePageState extends State<HomePage> {
                           ),
                         ],
                       ),
+                        ),
+                      ),
                     ),
                   ),
                 ],
@@ -634,6 +778,7 @@ class _HomePageState extends State<HomePage> {
                 ),
             ],
           ),
+          ),
           bottomNavigationBar: isModern
               ? SafeArea(
                   bottom: true,
@@ -649,7 +794,7 @@ class _HomePageState extends State<HomePage> {
                             width: 320,
                             disableDefaultTargetGestures: true,
                             container: TutorialTooltip(
-                              icon: Icons.navigation_rounded,
+                              icon: HugeIcons.strokeRoundedNavigation03,
                               title: l10n?.tutorialStep11Title ?? 'Navegación Principal',
                               description: l10n?.tutorialStep11Desc ?? '¡Todo listo! Usa la barra inferior para moverte cómodamente entre Receta, Calendario y Mi Progreso.',
                               stepNumber: 11,
@@ -707,8 +852,8 @@ class _HomePageState extends State<HomePage> {
                                         iconSize: 24,
                                         items: [
                                           BottomNavigationBarItem(
-                                            icon: const Icon(Icons.medication_outlined),
-                                            activeIcon: const Icon(Icons.medication_rounded),
+                                            icon: const AppIcon(icon: HugeIcons.strokeRoundedPill),
+                                            activeIcon: const AppIcon(icon: HugeIcons.strokeRoundedPill),
                                             label: l10n?.navPrescription ?? 'Receta',
                                           ),
                                           BottomNavigationBarItem(
@@ -718,7 +863,7 @@ class _HomePageState extends State<HomePage> {
                                               width: 320,
                                               disableDefaultTargetGestures: true,
                                               container: TutorialTooltip(
-                                                icon: Icons.calendar_month_rounded,
+                                                icon: HugeIcons.strokeRoundedCalendar04,
                                                 title: l10n?.tutorialStep6Title ?? 'Pestaña Calendario',
                                                 description: l10n?.tutorialStep6Desc ?? 'Accede al Calendario interactivo para ver tu historial de tomas organizado día por día.',
                                                 stepNumber: 6,
@@ -726,11 +871,11 @@ class _HomePageState extends State<HomePage> {
                                               ),
                                               targetShapeBorder: const CircleBorder(),
                                               targetPadding: const EdgeInsets.all(4),
-                                              child: Icon(
-                                                currentIndex == 1
-                                                    ? Icons.calendar_today
-                                                    : Icons.calendar_today_outlined,
-                                              ),
+                                              child: AppIcon(
+icon: currentIndex == 1
+                                                    ? HugeIcons.strokeRoundedCalendar04
+                                                    : HugeIcons.strokeRoundedCalendar04,
+),
                                             ),
                                             label: l10n?.navCalendar ?? 'Calendario',
                                           ),
@@ -741,7 +886,7 @@ class _HomePageState extends State<HomePage> {
                                               width: 320,
                                               disableDefaultTargetGestures: true,
                                               container: TutorialTooltip(
-                                                icon: Icons.bar_chart_rounded,
+                                                icon: HugeIcons.strokeRoundedPieChart01,
                                                 title: l10n?.tutorialStep8Title ?? 'Pestaña Mi Progreso',
                                                 description: l10n?.tutorialStep8Desc ?? 'Accede a la pestaña Progreso para analizar tus estadísticas de salud, cumplimiento acumulado y rachas.',
                                                 stepNumber: 8,
@@ -749,11 +894,11 @@ class _HomePageState extends State<HomePage> {
                                               ),
                                               targetShapeBorder: const CircleBorder(),
                                               targetPadding: const EdgeInsets.all(4),
-                                              child: Icon(
-                                                currentIndex == 2
-                                                    ? Icons.bar_chart_rounded
-                                                    : Icons.bar_chart_outlined,
-                                              ),
+                                              child: AppIcon(
+icon: currentIndex == 2
+                                                    ? HugeIcons.strokeRoundedPieChart01
+                                                    : HugeIcons.strokeRoundedPieChart01,
+),
                                             ),
                                             label: l10n?.navProgress ?? 'Progreso',
                                           ),
@@ -776,20 +921,16 @@ class _HomePageState extends State<HomePage> {
                                       ),
                                     ],
                                   ),
-                                  child: useGlass
-                                      ? RepaintBoundary(
-                                          child: ClipRRect(
-                                            borderRadius: BorderRadius.circular(24),
-                                            child: BackdropFilter(
-                                              filter: ImageFilter.blur(sigmaX: 12.0, sigmaY: 12.0),
-                                              child: navContent,
-                                            ),
-                                          ),
-                                        )
-                                      : ClipRRect(
-                                          borderRadius: BorderRadius.circular(24),
-                                          child: navContent,
-                                        ),
+                                  child: ValueListenableBuilder<bool>(
+                                    valueListenable: _drawerOpen,
+                                    builder: (_, drawerOpen, _) => GlassSurface(
+                                      useGlass: useGlass,
+                                      mode: GlassMode.lightBlur,
+                                      borderRadius: BorderRadius.circular(24),
+                                      suspendBlur: drawerOpen,
+                                      child: navContent,
+                                    ),
+                                  ),
                                 );
                               },
                             ),
@@ -803,7 +944,7 @@ class _HomePageState extends State<HomePage> {
                           width: 320,
                           disableDefaultTargetGestures: true,
                           container: TutorialTooltip(
-                            icon: Icons.add_circle_outline_rounded,
+                            icon: HugeIcons.strokeRoundedAddCircle,
                             title: l10n?.tutorialStep5Title ?? 'Agregar Receta o Tratamiento',
                             description: l10n?.tutorialStep5Desc ?? 'Toca el botón + para registrar nuevos medicamentos, definir frecuencias de tomas y configurar recordatorios automáticos.',
                             stepNumber: 5,
@@ -846,11 +987,11 @@ class _HomePageState extends State<HomePage> {
                                   ),
                                 ],
                               ),
-                              child: const Icon(
-                                Icons.add,
-                                color: Colors.white,
-                                size: 28,
-                              ),
+                              child: const AppIcon(
+icon: HugeIcons.strokeRoundedAdd01,
+color: Colors.white,
+size: 28,
+),
                             ),
                           ),
                         ),
@@ -864,7 +1005,7 @@ class _HomePageState extends State<HomePage> {
                   width: 320,
                   disableDefaultTargetGestures: true,
                   container: TutorialTooltip(
-                    icon: Icons.navigation_rounded,
+                    icon: HugeIcons.strokeRoundedNavigation03,
                     title: l10n?.tutorialStep11Title ?? 'Navegación Principal',
                     description: l10n?.tutorialStep11Desc ?? '¡Todo listo! Usa la barra inferior para moverte cómodamente entre Receta, Calendario y Mi Progreso.',
                     stepNumber: 11,
@@ -900,7 +1041,7 @@ class _HomePageState extends State<HomePage> {
                           elevation: 0,
                           items: [
                             BottomNavigationBarItem(
-                              icon: const Icon(Icons.medication_rounded),
+                              icon: const AppIcon(icon: HugeIcons.strokeRoundedPill),
                               label: l10n?.navPrescription ?? 'Receta',
                             ),
                             BottomNavigationBarItem(
@@ -910,7 +1051,7 @@ class _HomePageState extends State<HomePage> {
                                 width: 320,
                                 disableDefaultTargetGestures: true,
                                 container: TutorialTooltip(
-                                  icon: Icons.calendar_month_rounded,
+                                  icon: HugeIcons.strokeRoundedCalendar04,
                                   title: l10n?.tutorialStep6Title ?? 'Pestaña Calendario',
                                   description: l10n?.tutorialStep6Desc ?? 'Accede al Calendario interactivo para ver tu historial de tomas organizado día por día.',
                                   stepNumber: 6,
@@ -918,7 +1059,7 @@ class _HomePageState extends State<HomePage> {
                                 ),
                                 targetShapeBorder: const CircleBorder(),
                                 targetPadding: const EdgeInsets.all(4),
-                                child: const Icon(Icons.calendar_today),
+                                child: const AppIcon(icon: HugeIcons.strokeRoundedCalendar04),
                               ),
                               label: l10n?.navCalendar ?? 'Calendario',
                             ),
@@ -929,7 +1070,7 @@ class _HomePageState extends State<HomePage> {
                                 width: 320,
                                 disableDefaultTargetGestures: true,
                                 container: TutorialTooltip(
-                                  icon: Icons.bar_chart_rounded,
+                                  icon: HugeIcons.strokeRoundedPieChart01,
                                   title: l10n?.tutorialStep8Title ?? 'Pestaña Mi Progreso',
                                   description: l10n?.tutorialStep8Desc ?? 'Accede a la pestaña Progreso para analizar tus estadísticas de salud, cumplimiento acumulado y rachas.',
                                   stepNumber: 8,
@@ -937,7 +1078,7 @@ class _HomePageState extends State<HomePage> {
                                 ),
                                 targetShapeBorder: const CircleBorder(),
                                 targetPadding: const EdgeInsets.all(4),
-                                child: const Icon(Icons.bar_chart_rounded),
+                                child: const AppIcon(icon: HugeIcons.strokeRoundedPieChart01),
                               ),
                               label: l10n?.navProgress ?? 'Progreso',
                             ),

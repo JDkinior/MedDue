@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:meditime/core/app_icons.dart';
 import 'package:meditime/widgets/pill_icon.dart';
 
 void main() {
@@ -121,7 +122,12 @@ void main() {
           ),
         ),
       );
-      expect(find.byIcon(Icons.science_outlined), findsOneWidget);
+      expect(
+        find.byWidgetPredicate(
+          (w) => w is HugeIcon && w.icon == HugeIcons.strokeRoundedTestTube01,
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('renders medication liquid icon for Jarabes', (tester) async {
@@ -137,7 +143,13 @@ void main() {
           ),
         ),
       );
-      expect(find.byIcon(Icons.medication_liquid_rounded), findsOneWidget);
+      expect(
+        find.byWidgetPredicate(
+          (w) =>
+              w is HugeIcon && w.icon == HugeIcons.strokeRoundedMedicineSyrup,
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('renders water drop icon for Gotas', (tester) async {
@@ -153,7 +165,12 @@ void main() {
           ),
         ),
       );
-      expect(find.byIcon(Icons.water_drop_outlined), findsOneWidget);
+      expect(
+        find.byWidgetPredicate(
+          (w) => w is HugeIcon && w.icon == HugeIcons.strokeRoundedDroplet,
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('renders TabletIcon for Comprimidos and Grageas', (

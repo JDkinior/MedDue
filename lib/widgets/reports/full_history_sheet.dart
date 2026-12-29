@@ -1,4 +1,3 @@
-import 'dart:ui';
 // lib/widgets/reports/full_history_sheet.dart
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -6,7 +5,9 @@ import 'package:meditime/core/utils.dart';
 import 'package:meditime/models/tratamiento.dart';
 import 'package:meditime/notifiers/preference_notifier.dart';
 import 'package:meditime/theme/app_theme.dart';
+import 'package:meditime/widgets/glass_surface.dart';
 import 'package:provider/provider.dart';
+import 'package:meditime/core/app_icons.dart';
 
 /// Hoja modal con el historial completo interactivo de dosis pasadas y filtros.
 class FullHistorySheet extends StatefulWidget {
@@ -237,7 +238,7 @@ class _FullHistorySheetState extends State<FullHistorySheet> {
                         ],
                       ),
                       IconButton(
-                        icon: const Icon(Icons.close),
+                        icon: const AppIcon(icon: HugeIcons.strokeRoundedCancel01),
                         onPressed: () => Navigator.pop(ctx),
                       ),
                     ],
@@ -406,32 +407,32 @@ class _FullHistorySheetState extends State<FullHistorySheet> {
                               final profileColorHex = entry['profileColorHex'] as String?;
 
                               Color statusColor;
-                              IconData statusIcon;
+                              AppIconData statusIcon;
                               String statusLabel;
                               switch (status) {
                                 case DoseStatus.tomada:
                                   statusColor = AppTheme.successColor;
-                                  statusIcon = Icons.check;
+                                  statusIcon = HugeIcons.strokeRoundedTick02;
                                   statusLabel = 'Tomada';
                                   break;
                                 case DoseStatus.omitida:
                                   statusColor = AppTheme.errorColor;
-                                  statusIcon = Icons.close;
+                                  statusIcon = HugeIcons.strokeRoundedCancel01;
                                   statusLabel = 'Omitida';
                                   break;
                                 case DoseStatus.aplazada:
                                   statusColor = Colors.orange;
-                                  statusIcon = Icons.schedule;
+                                  statusIcon = HugeIcons.strokeRoundedClock01;
                                   statusLabel = 'Aplazada';
                                   break;
                                 case DoseStatus.notificada:
                                   statusColor = Colors.amber;
-                                  statusIcon = Icons.notifications;
+                                  statusIcon = HugeIcons.strokeRoundedNotification01;
                                   statusLabel = 'Notificada';
                                   break;
                                 case DoseStatus.pendiente:
                                   statusColor = Colors.grey;
-                                  statusIcon = Icons.hourglass_empty;
+                                  statusIcon = HugeIcons.strokeRoundedHourglass;
                                   statusLabel = 'Pendiente';
                                   break;
                               }
@@ -460,11 +461,11 @@ class _FullHistorySheetState extends State<FullHistorySheet> {
                                         color: statusColor.withValues(alpha: 0.12),
                                         shape: BoxShape.circle,
                                       ),
-                                      child: Icon(
-                                        statusIcon,
-                                        color: statusColor,
-                                        size: 18,
-                                      ),
+                                      child: AppIcon(
+icon: statusIcon,
+color: statusColor,
+size: 18,
+),
                                     ),
                                     const SizedBox(width: 14),
                                     Expanded(
@@ -541,19 +542,14 @@ class _FullHistorySheetState extends State<FullHistorySheet> {
             ),
           );
 
-            return ClipRRect(
+            return GlassSurface(
+              useGlass: useGlass,
+              mode: GlassMode.deferredBlur,
               borderRadius: const BorderRadius.only(
                 topLeft: Radius.circular(28),
                 topRight: Radius.circular(28),
               ),
-              child: useGlass
-                  ? RepaintBoundary(
-                      child: BackdropFilter(
-                        filter: ImageFilter.blur(sigmaX: 14.0, sigmaY: 14.0),
-                        child: sheetContent,
-                      ),
-                    )
-                  : sheetContent,
+              child: sheetContent,
             );
           },
     );

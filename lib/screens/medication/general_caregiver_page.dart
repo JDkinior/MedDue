@@ -13,6 +13,7 @@ import 'package:meditime/notifiers/preference_notifier.dart';
 import 'package:meditime/widgets/estado_vista.dart';
 import 'package:meditime/enums/view_state.dart';
 import 'package:meditime/widgets/modern_content_fade.dart';
+import 'package:meditime/core/app_icons.dart';
 
 class GeneralCaregiverPage extends StatefulWidget {
   const GeneralCaregiverPage({super.key});
@@ -72,13 +73,14 @@ class _GeneralCaregiverPageState extends State<GeneralCaregiverPage> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = AppTheme.of(context);
     final preferenceNotifier = context.watch<PreferenceNotifier>();
     final isModern = preferenceNotifier.interfaceStyle == 'modern';
     final authService = context.watch<AuthService>();
     final firestoreService = context.watch<FirestoreService>();
     final caregiverNotifier = context.watch<CaregiverNotifier>();
     final user = authService.currentUser;
-    final isAnimal = preferenceNotifier.isAnimalMode || caregiverNotifier.modeType == CaregiverModeType.veterinario;
+    final isAnimal = preferenceNotifier.isAnimalMode;
     final profiles = isAnimal
         ? caregiverNotifier.managedProfiles.where((p) => p.isAnimal).toList()
         : caregiverNotifier.managedProfiles.where((p) => !p.isAnimal).toList();
@@ -106,7 +108,7 @@ class _GeneralCaregiverPageState extends State<GeneralCaregiverPage> {
     _updateStreamIfNeeded(user.uid, profiles, firestoreService);
 
     return Scaffold(
-      backgroundColor: AppTheme.backgroundColor,
+      backgroundColor: palette.backgroundColor,
       body: StreamBuilder<List<List<Map<String, dynamic>>>>(
         stream: _combinedStream,
         builder: (context, snapshot) {
@@ -160,7 +162,7 @@ class _GeneralCaregiverPageState extends State<GeneralCaregiverPage> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               decoration: BoxDecoration(
-                color: AppTheme.surfaceColor,
+                color: palette.surfaceColor,
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(color: const Color(0xFFC3C6D7).withValues(alpha: 0.3)),
               ),
@@ -172,15 +174,15 @@ class _GeneralCaregiverPageState extends State<GeneralCaregiverPage> {
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
-                      color: AppTheme.secondaryTextColor,
+                      color: palette.secondaryTextColor,
                     ),
                   ),
                   const SizedBox(width: 6),
-                  Icon(
-                    Icons.calendar_today_outlined,
-                    size: 14,
-                    color: AppTheme.secondaryTextColor,
-                  ),
+                  AppIcon(
+icon: HugeIcons.strokeRoundedCalendar04,
+size: 14,
+color: palette.secondaryTextColor,
+),
                 ],
               ),
             ),
@@ -204,7 +206,7 @@ class _GeneralCaregiverPageState extends State<GeneralCaregiverPage> {
                     style: TextStyle(
                       fontSize: 26,
                       fontWeight: FontWeight.bold,
-                      color: AppTheme.primaryTextColor,
+                      color: palette.primaryTextColor,
                     ),
                   ),
                   const SizedBox(height: 4),
@@ -214,13 +216,13 @@ class _GeneralCaregiverPageState extends State<GeneralCaregiverPage> {
                         : 'Medicamentos de todos los pacientes',
                     style: TextStyle(
                       fontSize: 15,
-                      color: AppTheme.secondaryTextColor,
+                      color: palette.secondaryTextColor,
                     ),
                   ),
                   const SizedBox(height: 12),
                   datePill,
                   const SizedBox(height: 16),
-                  _buildCategoryFilter(profiles),
+                  _buildCategoryFilter(profiles, palette),
                 ],
               ),
               const SizedBox(height: 24),
@@ -232,7 +234,7 @@ class _GeneralCaregiverPageState extends State<GeneralCaregiverPage> {
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
-                  color: AppTheme.primaryTextColor,
+                  color: palette.primaryTextColor,
                 ),
               ),
               const SizedBox(height: 16),
@@ -249,7 +251,7 @@ class _GeneralCaregiverPageState extends State<GeneralCaregiverPage> {
                           : (isAnimal
                               ? 'No hay dosis programadas para este día en ninguna mascota.'
                               : 'No hay dosis programadas para este día en ningún paciente.'),
-                      style: TextStyle(color: AppTheme.secondaryTextColor),
+                      style: TextStyle(color: palette.secondaryTextColor),
                     ),
                   ),
                 )
@@ -259,7 +261,7 @@ class _GeneralCaregiverPageState extends State<GeneralCaregiverPage> {
                     final dose = hoyDosis[index];
                     final isFirst = index == 0;
                     final isLast = index == hoyDosis.length - 1;
-                    return _buildTimelineRow(dose, isFirst, isLast);
+                    return _buildTimelineRow(dose, isFirst, isLast, palette);
                   }),
                 ),
             ],
@@ -270,7 +272,7 @@ class _GeneralCaregiverPageState extends State<GeneralCaregiverPage> {
     );
   }
 
-  Widget _buildCategoryFilter(List<CaregiverProfile> profiles) {
+  Widget _buildCategoryFilter(List<CaregiverProfile> profiles, AppThemePalette palette) {
     // Extract unique categories
     final Set<String> categories = {'Todos'};
     for (var p in profiles) {
@@ -299,14 +301,14 @@ class _GeneralCaregiverPageState extends State<GeneralCaregiverPage> {
                   });
                 }
               },
-              selectedColor: AppTheme.primaryColor.withValues(alpha: 0.2),
-              backgroundColor: AppTheme.surfaceColor,
+              selectedColor: palette.primaryColor.withValues(alpha: 0.2),
+              backgroundColor: palette.surfaceColor,
               labelStyle: TextStyle(
-                color: isSelected ? AppTheme.primaryColor : AppTheme.secondaryTextColor,
+                color: isSelected ? palette.primaryColor : palette.secondaryTextColor,
                 fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
               ),
               side: BorderSide(
-                color: isSelected ? AppTheme.primaryColor : AppTheme.borderColor,
+                color: isSelected ? palette.primaryColor : palette.borderColor,
               ),
             ),
           );
@@ -394,7 +396,7 @@ class _GeneralCaregiverPageState extends State<GeneralCaregiverPage> {
     return hoyDosis;
   }
 
-  Widget _buildTimelineRow(Map<String, dynamic> doseInfo, bool isFirst, bool isLast) {
+  Widget _buildTimelineRow(Map<String, dynamic> doseInfo, bool isFirst, bool isLast, AppThemePalette palette) {
     final Tratamiento tratamiento = doseInfo['tratamiento'];
     final CaregiverProfile profile = doseInfo['profile'];
     final DateTime doseTime = doseInfo['doseTime'];
@@ -414,7 +416,7 @@ class _GeneralCaregiverPageState extends State<GeneralCaregiverPage> {
     } else if (isPast || isSkipped) {
       statusColor = Colors.orange;
     } else if (isNotified) {
-      statusColor = AppTheme.primaryColor;
+      statusColor = palette.primaryColor;
     } else {
       statusColor = const Color(0xFFC3C6D7);
     }
@@ -436,7 +438,7 @@ class _GeneralCaregiverPageState extends State<GeneralCaregiverPage> {
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
                     fontSize: 16,
-                    color: AppTheme.primaryTextColor,
+                    color: palette.primaryTextColor,
                   ),
                 ),
                 Text(
@@ -444,7 +446,7 @@ class _GeneralCaregiverPageState extends State<GeneralCaregiverPage> {
                   style: TextStyle(
                     fontWeight: FontWeight.w600,
                     fontSize: 12,
-                    color: AppTheme.secondaryTextColor,
+                    color: palette.secondaryTextColor,
                   ),
                 ),
               ],
@@ -458,7 +460,7 @@ class _GeneralCaregiverPageState extends State<GeneralCaregiverPage> {
                 Container(
                   width: 2,
                   height: 20,
-                  color: isFirst ? Colors.transparent : AppTheme.borderColor,
+                  color: isFirst ? Colors.transparent : palette.borderColor,
                 ),
                 Container(
                   width: 16,
@@ -475,7 +477,7 @@ class _GeneralCaregiverPageState extends State<GeneralCaregiverPage> {
                 Expanded(
                   child: Container(
                     width: 2,
-                    color: isLast ? Colors.transparent : AppTheme.borderColor,
+                    color: isLast ? Colors.transparent : palette.borderColor,
                   ),
                 ),
               ],
@@ -494,12 +496,12 @@ class _GeneralCaregiverPageState extends State<GeneralCaregiverPage> {
                 child: Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: isCompleted ? AppTheme.successColor.withValues(alpha: 0.05) : AppTheme.cardColor,
+                    color: isCompleted ? AppTheme.successColor.withValues(alpha: 0.05) : palette.cardColor,
                     borderRadius: BorderRadius.circular(16),
                     border: (context.watch<PreferenceNotifier>().showCardBorder || context.watch<PreferenceNotifier>().highContrast)
-                        ? Border.all(color: isCompleted ? AppTheme.successColor.withValues(alpha: 0.3) : AppTheme.borderColor)
+                        ? Border.all(color: isCompleted ? AppTheme.successColor.withValues(alpha: 0.3) : palette.borderColor)
                         : null,
-                    boxShadow: AppTheme.cardShadow,
+                    boxShadow: palette.cardShadow,
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -509,7 +511,7 @@ class _GeneralCaregiverPageState extends State<GeneralCaregiverPage> {
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
-                          color: isCompleted ? AppTheme.successColor : AppTheme.primaryTextColor,
+                          color: isCompleted ? AppTheme.successColor : palette.primaryTextColor,
                           decoration: isOmitted ? TextDecoration.lineThrough : null,
                         ),
                       ),
@@ -518,7 +520,7 @@ class _GeneralCaregiverPageState extends State<GeneralCaregiverPage> {
                         'Dosis: ${tratamiento.dosisPorToma} ${tratamiento.presentacion}',
                         style: TextStyle(
                           fontSize: 13,
-                          color: AppTheme.secondaryTextColor,
+                          color: palette.secondaryTextColor,
                         ),
                       ),
                       const SizedBox(height: 12),
@@ -536,7 +538,7 @@ class _GeneralCaregiverPageState extends State<GeneralCaregiverPage> {
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(Icons.person, size: 12, color: patientColor),
+                                AppIcon(icon: HugeIcons.strokeRoundedUser, size: 12, color: patientColor),
                                 const SizedBox(width: 4),
                                 Text(
                                   _shortenName(profile.name),
@@ -546,9 +548,9 @@ class _GeneralCaregiverPageState extends State<GeneralCaregiverPage> {
                             ),
                           ),
                           if (profile.roomNumber != null)
-                            _buildBadge(Icons.hotel, 'Hab: ${profile.roomNumber}'),
+                            _buildBadge(palette, HugeIcons.strokeRoundedBed, 'Hab: ${profile.roomNumber}'),
                           if (profile.bloodType != null)
-                            _buildBadge(Icons.bloodtype, profile.bloodType!),
+                            _buildBadge(palette, HugeIcons.strokeRoundedBloodType, profile.bloodType!),
                         ],
                       ),
                     ],
@@ -562,20 +564,20 @@ class _GeneralCaregiverPageState extends State<GeneralCaregiverPage> {
     );
   }
 
-  Widget _buildBadge(IconData icon, String text) {
+  Widget _buildBadge(AppThemePalette palette, AppIconData icon, String text) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: BoxDecoration(
-        color: AppTheme.primaryColor.withValues(alpha: 0.05),
+        color: palette.primaryColor.withValues(alpha: 0.05),
         borderRadius: BorderRadius.circular(4),
-        border: Border.all(color: AppTheme.primaryColor.withValues(alpha: 0.2)),
+        border: Border.all(color: palette.primaryColor.withValues(alpha: 0.2)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 12, color: AppTheme.primaryColor),
+          AppIcon(icon: icon, size: 12, color: palette.primaryColor),
           const SizedBox(width: 4),
-          Text(text, style: TextStyle(fontSize: 11, color: AppTheme.primaryColor, fontWeight: FontWeight.w600)),
+          Text(text, style: TextStyle(fontSize: 11, color: palette.primaryColor, fontWeight: FontWeight.w600)),
         ],
       ),
     );

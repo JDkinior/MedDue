@@ -1,4 +1,5 @@
 // lib/services/widget_service.dart
+import 'dart:convert';
 import 'dart:ui';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
@@ -42,8 +43,8 @@ Future<void> homeWidgetBackgroundCallback(Uri? uri) async {
 
   if (docId != null && doseTimeStr != null) {
     try {
-      DartPluginRegistrant.ensureInitialized();
       WidgetsFlutterBinding.ensureInitialized();
+      DartPluginRegistrant.ensureInitialized();
       if (Firebase.apps.isEmpty) {
         await Firebase.initializeApp(
           options: DefaultFirebaseOptions.currentPlatform,
@@ -172,6 +173,8 @@ Future<void> homeWidgetBackgroundCallback(Uri? uri) async {
 class WidgetService {
   static const String androidDoseWidget = 'MediTimeDoseWidgetProvider';
   static const String androidQuickWidget = 'MediTimeQuickWidgetProvider';
+  static const String androidMiniWidget = 'MediTimeMiniWidgetProvider';
+  static const String androidMidiWidget = 'MediTimeMidiWidgetProvider';
 
   /// Registra los callbacks de interactividad en segundo plano con HomeWidget.
   static Future<void> initialize() async {
@@ -191,21 +194,33 @@ class WidgetService {
     try {
       await HomeWidget.saveWidgetData<String>(
         'next_dose_med_name',
-        'No hay dosis pendientes',
+        'Todo al día',
       );
       await HomeWidget.saveWidgetData<String>('next_dose_time', '--:--');
       await HomeWidget.saveWidgetData<String>(
         'next_dose_detail',
-        'Inicia sesión en MedDue para ver tus recordatorios.',
+        'Inicia sesión para ver tus dosis',
       );
       await HomeWidget.saveWidgetData<String>('next_dose_doc_id', '');
       await HomeWidget.saveWidgetData<String>('next_dose_iso_time', '');
+      await HomeWidget.saveWidgetData<String>('next_dose_presentation', '');
       await HomeWidget.saveWidgetData<String>(
         'widget_summary',
         'Hoy: 0/0 tomadas',
       );
+      await HomeWidget.saveWidgetData<String>(
+        'widget_short_count',
+        '0/0 hoy',
+      );
+      await HomeWidget.saveWidgetData<String>(
+        'widget_mini_count',
+        '0/0',
+      );
+      await HomeWidget.saveWidgetData<String>('pending_doses_json', '[]');
       await HomeWidget.updateWidget(androidName: androidDoseWidget);
       await HomeWidget.updateWidget(androidName: androidQuickWidget);
+      await HomeWidget.updateWidget(androidName: androidMiniWidget);
+      await HomeWidget.updateWidget(androidName: androidMidiWidget);
     } catch (e) {
       debugPrint('Error limpiando datos de HomeWidget: $e');
     }
@@ -244,8 +259,8 @@ class WidgetService {
       int tomadasHoy = 0;
       int totalHoy = 0;
 
-      Tratamiento? proximaTratamiento;
-      DateTime? proximaFechaDosis;
+      final List<({Tratamiento tratamiento, DateTime effectiveTime})>
+      pendingDoses = [];
 
       for (final t in list) {
         if (t.intervaloDosis.inMinutes <= 0) continue;
@@ -285,14 +300,40 @@ class WidgetService {
           if (status == DoseStatus.tomada) {
             tomadasHoy++;
           } else if (status != DoseStatus.omitida) {
-            if (proximaFechaDosis == null ||
-                effectiveTime.isBefore(proximaFechaDosis)) {
-              proximaFechaDosis = effectiveTime;
-              proximaTratamiento = t;
-            }
+            pendingDoses.add((tratamiento: t, effectiveTime: effectiveTime));
           }
         }
       }
+
+      pendingDoses.sort((a, b) => a.effectiveTime.compareTo(b.effectiveTime));
+
+      final List<Map<String, String>> serializedDoses = pendingDoses
+          .map((item) {
+            final t = item.tratamiento;
+            final time = item.effectiveTime;
+            final displayMedName = hideMedName
+                ? 'Medicamento programado'
+                : t.nombreMedicamento;
+            return <String, String>{
+              'docId': t.id,
+              'medName': displayMedName,
+              'time': AppUtils.formatDoseTime(time),
+              'detail': '${t.dosisPorToma} ${t.presentacion}',
+              'presentation': t.presentacion,
+              'isoTime': time.toIso8601String(),
+            };
+          })
+          .toList();
+
+      await HomeWidget.saveWidgetData<String>(
+        'pending_doses_json',
+        jsonEncode(serializedDoses),
+      );
+
+      final proximaTratamiento =
+          pendingDoses.isNotEmpty ? pendingDoses.first.tratamiento : null;
+      final proximaFechaDosis =
+          pendingDoses.isNotEmpty ? pendingDoses.first.effectiveTime : null;
 
       if (proximaTratamiento != null && proximaFechaDosis != null) {
         final formattedTime = AppUtils.formatDoseTime(proximaFechaDosis);
@@ -310,7 +351,7 @@ class WidgetService {
         );
         await HomeWidget.saveWidgetData<String>(
           'next_dose_detail',
-          '$formattedTime • Dosis: ${proximaTratamiento.dosisPorToma} (${proximaTratamiento.presentacion})',
+          '${proximaTratamiento.dosisPorToma} ${proximaTratamiento.presentacion}',
         );
         await HomeWidget.saveWidgetData<String>(
           'next_dose_doc_id',
@@ -320,15 +361,19 @@ class WidgetService {
           'next_dose_iso_time',
           proximaFechaDosis.toIso8601String(),
         );
+        await HomeWidget.saveWidgetData<String>(
+          'next_dose_presentation',
+          proximaTratamiento.presentacion,
+        );
       } else {
         await HomeWidget.saveWidgetData<String>(
           'next_dose_med_name',
-          'No hay dosis pendientes',
+          'Todo al día',
         );
         await HomeWidget.saveWidgetData<String>('next_dose_time', '--:--');
         await HomeWidget.saveWidgetData<String>(
           'next_dose_detail',
-          '¡Todas tus dosis de hoy están al día!',
+          'Sin dosis pendientes hoy',
         );
         await HomeWidget.saveWidgetData<String>('next_dose_doc_id', '');
         await HomeWidget.saveWidgetData<String>('next_dose_iso_time', '');
@@ -338,10 +383,20 @@ class WidgetService {
         'widget_summary',
         'Hoy: $tomadasHoy/$totalHoy tomadas',
       );
+      await HomeWidget.saveWidgetData<String>(
+        'widget_short_count',
+        '$tomadasHoy/$totalHoy hoy',
+      );
+      await HomeWidget.saveWidgetData<String>(
+        'widget_mini_count',
+        '$tomadasHoy/$totalHoy',
+      );
 
       // Enviar señal de actualización a Android RemoteViews
       await HomeWidget.updateWidget(androidName: androidDoseWidget);
       await HomeWidget.updateWidget(androidName: androidQuickWidget);
+      await HomeWidget.updateWidget(androidName: androidMiniWidget);
+      await HomeWidget.updateWidget(androidName: androidMidiWidget);
     } catch (e) {
       debugPrint('Error actualizando datos de HomeWidget: $e');
     }

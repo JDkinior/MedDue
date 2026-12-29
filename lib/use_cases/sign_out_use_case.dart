@@ -2,8 +2,11 @@
 import 'package:flutter/material.dart';
 import 'package:meditime/core/result.dart';
 import 'package:meditime/repositories/treatment_repository.dart';
+import 'package:meditime/services/alarm_sound_service.dart';
+import 'package:meditime/services/firestore_service.dart';
 import 'package:meditime/services/notification_service.dart';
 import 'package:meditime/services/preference_service.dart';
+import 'package:meditime/services/system_settings_service.dart';
 import 'package:meditime/services/widget_service.dart';
 
 /// Use case for handling user sign out operations.
@@ -44,7 +47,10 @@ class SignOutUseCase {
           final alarmId = tratamiento.prescriptionAlarmId;
           if (alarmId != 0) {
             try {
-              await NotificationService.cancelTreatmentAlarms(alarmId);
+              await NotificationService.cancelTreatmentAlarms(
+                alarmId,
+                docId: tratamiento.id,
+              );
               debugPrint('SignOutUseCase: Canceled alarms for treatment ${tratamiento.id}');
             } catch (e) {
               debugPrint('SignOutUseCase: Error canceling alarms for treatment ${tratamiento.id}: $e');
@@ -58,10 +64,46 @@ class SignOutUseCase {
         }
       }
 
+      // Also cancel every alarm tracked in the local schedule cache (covers offline sign-out,
+      // caregiver/animal profiles, and any orphaned entries from previous sessions)
+      try {
+        final cachedSchedules = await prefs.getAllTreatmentScheduleCaches();
+        for (final cached in cachedSchedules) {
+          final cachedUserId = cached['userId'] as String?;
+          final cachedDocId = cached['docId'] as String?;
+          final cachedAlarmId = cached['prescriptionAlarmId'] as int?;
+          if (cachedAlarmId != null && cachedAlarmId != 0) {
+            try {
+              await NotificationService.cancelTreatmentAlarms(
+                cachedAlarmId,
+                docId: cachedDocId,
+              );
+            } catch (_) {}
+          }
+          if (cachedUserId == userId && cachedDocId != null && cachedDocId.isNotEmpty) {
+            try {
+              await NotificationService.revokeTreatmentLocally(userId, cachedDocId);
+            } catch (_) {}
+          }
+        }
+      } catch (e) {
+        debugPrint('SignOutUseCase: Error canceling cached schedule alarms: $e');
+      }
+
       // Also cancel caregiver and animal mode alarms if any were scheduled
       try {
         await NotificationService.deactivateCaregiverAlarms(userId: userId);
         await NotificationService.deactivateAnimalAlarms(userId: userId);
+      } catch (_) {}
+
+      // Stop any active alarm sound immediately
+      try {
+        await AlarmSoundService.stopAlarm();
+      } catch (_) {}
+
+      // Clear any stale Android launch notification intent so the next account won't see it
+      try {
+        await SystemSettingsService.clearLaunchNotificationIntent();
       } catch (_) {}
       
       // Cancel all local notifications
@@ -74,8 +116,10 @@ class SignOutUseCase {
       }
       // Also cancel any active visible notifications
       await NotificationService.cancelAllActiveAndroidNotifications();
-      // Clear any remembered current user, so future callbacks are blocked by guard.
-      // Note: Do NOT clear revokedTreatments here so in-flight native alarms remain blocked until next login.
+      // Reset workspace state and cross-account session preferences.
+      // Note: Do NOT clear revokedTreatments here so in-flight native alarms remain blocked.
+      FirestoreService.activeWorkspaceOwnerUid = null;
+      await prefs.clearSessionState();
       await prefs.clearCurrentUserId();
       try {
         await WidgetService.clearWidgetData();

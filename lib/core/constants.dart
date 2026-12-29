@@ -41,6 +41,13 @@ class AppConstants {
   static const String isPremiumField = 'isPremium';
   static const String subscriptionTierField = 'subscriptionTier';
   static const String subscriptionExpiresAtField = 'subscriptionExpiresAt';
+  static const String subscriptionPlanIdField = 'subscriptionPlanId';
+  static const String subscriptionMaxSeatsField = 'subscriptionMaxSeats';
+  static const String subscriptionInviteCodeField = 'subscriptionInviteCode';
+  static const String subscriptionMembersField = 'subscriptionMembers';
+  static const String subscriptionOrganizationNameField = 'subscriptionOrganizationName';
+  static const String subscriptionOwnerUidField = 'subscriptionOwnerUid';
+  static const String subscriptionInvitesCollection = 'subscription_invites';
   
   // Treatment fields
   static const String nombreMedicamentoField = 'nombreMedicamento';

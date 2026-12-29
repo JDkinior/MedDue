@@ -5,6 +5,7 @@ import 'package:meditime/widgets/treatment_form/form_field_wrapper.dart';
 import 'package:meditime/theme/app_theme.dart';
 
 import 'package:meditime/l10n/generated/app_localizations.dart';
+import 'package:meditime/core/app_icons.dart';
 
 /// Widget para seleccionar la duración del tratamiento
 class DurationSelector extends StatelessWidget {
@@ -104,7 +105,7 @@ class DurationSelector extends StatelessWidget {
                       onDuracionNumeroChanged(numero);
                     }
                   },
-                  icon: const Icon(Icons.keyboard_arrow_down),
+                  icon: const AppIcon(icon: HugeIcons.strokeRoundedArrowDown01),
                 ),
               ),
             ],
@@ -129,11 +130,11 @@ class DurationSelector extends StatelessWidget {
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Icon(
-                        Icons.info_outline,
-                        color: isDark ? const Color(0xFF60A5FA) : AppTheme.primaryColor,
-                        size: 20,
-                      ),
+                      AppIcon(
+icon: HugeIcons.strokeRoundedInformationCircle,
+color: isDark ? const Color(0xFF60A5FA) : AppTheme.primaryColor,
+size: 20,
+),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Text(

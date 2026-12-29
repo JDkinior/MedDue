@@ -1,4 +1,5 @@
-import 'dart:ui';
+import 'dart:ui' as ui;
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -17,20 +18,29 @@ import 'package:meditime/screens/shared/modo_cuidador_opciones_page.dart';
 import 'package:meditime/screens/shared/modo_animales_opciones_page.dart';
 import 'package:meditime/theme/app_theme.dart';
 import 'package:meditime/l10n/generated/app_localizations.dart';
+import 'package:meditime/models/caregiver_profile.dart';
+import 'package:meditime/models/subscription_plan.dart';
 import 'package:meditime/notifiers/subscription_notifier.dart';
 import 'package:meditime/screens/subscription/subscription_page.dart';
+import 'package:meditime/widgets/subscription/qr_invite_card.dart';
 import 'package:meditime/widgets/profile_avatar.dart';
+import 'package:meditime/widgets/frosted_drawer_backdrop.dart';
+import 'package:meditime/core/app_icons.dart';
 
 class CustomDrawer extends StatelessWidget {
   static final Future<PackageInfo> _packageInfoFuture = PackageInfo.fromPlatform();
 
   final VoidCallback onLogout;
   final VoidCallback? onStartTutorial;
+  final ValueListenable<ui.Image?>? backdropImage;
+  final VoidCallback? onRequestBackdropCapture;
 
   const CustomDrawer({
     super.key,
     required this.onLogout,
     this.onStartTutorial,
+    this.backdropImage,
+    this.onRequestBackdropCapture,
   });
 
   String _obtenerSaludo(BuildContext context) {
@@ -39,6 +49,7 @@ class CustomDrawer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = AppTheme.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final l10n = AppLocalizations.of(context);
 
@@ -54,29 +65,12 @@ class CustomDrawer extends StatelessWidget {
     final isCaregiverActive = caregiver.isCaregiverModeActive;
     final isAnimalActive = preferences.isAnimalMode;
 
-    final headerBgColor = AppTheme.backgroundColor;
-    final sectionHeaderColor = AppTheme.secondaryTextColor;
-    final dividerColor = AppTheme.borderColor;
+    final headerBgColor = palette.backgroundColor;
+    final sectionHeaderColor = palette.secondaryTextColor;
+    final dividerColor = palette.borderColor;
 
-    final themeIconColor = isDark
-        ? (isAnimalActive
-            ? const Color(0xFF65C895)
-            : (isCaregiverActive
-                ? const Color(0xFFBCA2F3)
-                : const Color(0xFF60A5FA)))
-        : AppTheme.primaryColor;
-
-    final themeIconBgColor = isDark
-        ? (isAnimalActive
-            ? const Color(0xFF163824)
-            : (isCaregiverActive
-                ? const Color(0xFF2E2242)
-                : const Color(0xFF1E2D4A)))
-        : (isAnimalActive
-            ? const Color(0xFFEAF5ED)
-            : (isCaregiverActive
-                ? const Color(0xFFF3ECFA)
-                : const Color(0xFFEFF6FF)));
+    final themeIconColor = palette.drawerIconColor;
+    final themeIconBgColor = palette.drawerIconBgColor;
 
     final isModern = preferences.interfaceStyle == 'modern';
     final highContrast = preferences.highContrast;
@@ -84,11 +78,7 @@ class CustomDrawer extends StatelessWidget {
 
     final drawerBody = Container(
       decoration: BoxDecoration(
-        color: useGlass
-            ? (isDark
-                ? AppTheme.backgroundColor.withValues(alpha: 0.75)
-                : Colors.white.withValues(alpha: 0.82))
-            : AppTheme.backgroundColor,
+        color: useGlass ? Colors.transparent : palette.backgroundColor,
         border: useGlass
             ? Border(
                 right: BorderSide(
@@ -141,7 +131,7 @@ class CustomDrawer extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
-                          color: AppTheme.primaryTextColor,
+                          color: palette.primaryTextColor,
                         ),
                       ),
                       const SizedBox(height: 2),
@@ -150,7 +140,7 @@ class CustomDrawer extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w500,
-                          color: AppTheme.secondaryTextColor,
+                          color: palette.secondaryTextColor,
                         ),
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -166,14 +156,16 @@ class CustomDrawer extends StatelessWidget {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(
-                                Icons.pets_rounded,
-                                size: 14,
-                                color: isDark ? const Color(0xFF65C895) : const Color(0xFF389E6A),
-                              ),
+                              AppIcon(
+icon: HugeIcons.strokeRoundedPawPrint,
+size: 14,
+color: isDark ? const Color(0xFF65C895) : const Color(0xFF389E6A),
+),
                               const SizedBox(width: 5),
                               Text(
-                                l10n?.drawerAnimalsMode ?? 'Modo Animales',
+                                subscription.canUseAnimalClinic
+                                    ? 'Veterinaria'
+                                    : 'Mascotas',
                                 style: TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w600,
@@ -195,14 +187,20 @@ class CustomDrawer extends StatelessWidget {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(
-                                Icons.shield_outlined,
-                                size: 14,
-                                color: isDark ? const Color(0xFFBCA2F3) : const Color(0xFF8B62D4),
-                              ),
+                              AppIcon(
+icon: HugeIcons.strokeRoundedShield01,
+size: 14,
+color: isDark ? const Color(0xFFBCA2F3) : const Color(0xFF8B62D4),
+),
                               const SizedBox(width: 5),
                               Text(
-                                l10n?.drawerCaregiverMode ?? 'Modo Cuidador',
+                                caregiver.modeType == CaregiverModeType.clinico
+                                    ? (subscription.subscriptionPlanId ==
+                                            SubscriptionPlans
+                                                .hospitalEnterprise.id
+                                        ? 'Hospital'
+                                        : 'Clínica')
+                                    : 'Modo Familia',
                                 style: TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w600,
@@ -228,7 +226,7 @@ class CustomDrawer extends StatelessWidget {
                 // PRINCIPAL SECTION
                 _buildSectionHeader(l10n?.drawerSectionMain ?? 'PRINCIPAL', sectionHeaderColor),
                 _DrawerTile(
-                  icon: Icons.person_outline_rounded,
+                  icon: HugeIcons.strokeRoundedUser,
                   title: l10n?.drawerProfile ?? 'Mi Perfil',
                   subtitle: l10n?.drawerProfileSubtitle ?? 'Ver y editar tu información',
                   iconColor: themeIconColor,
@@ -244,27 +242,41 @@ class CustomDrawer extends StatelessWidget {
                 ),
                 _DrawerTile(
                   icon: subscription.isPremium
-                      ? Icons.workspace_premium_rounded
-                      : Icons.auto_awesome_rounded,
-                  title: subscription.isPremium ? 'MedDue Pro Activo' : 'Obtener MedDue Pro',
+                      ? subscription.activePlan.icon
+                      : HugeIcons.strokeRoundedSparkles,
+                  title: subscription.isPremium
+                      ? subscription.activePlan.name
+                      : 'Obtener MedDue Pro',
                   subtitle: subscription.isPremium
-                      ? (subscription.subscriptionTier == 'annual' ? 'Plan Anual Activo' : 'Plan Mensual Activo')
+                      ? (subscription.organizationName ??
+                          (subscription.isSharedMember
+                              ? 'Acceso compartido activo'
+                              : (subscription.subscriptionTier == 'annual'
+                                  ? 'Plan Anual Activo'
+                                  : 'Plan Mensual Activo')))
                       : 'Tratamientos y reportes sin límites',
-                  iconColor: subscription.isPremium ? const Color(0xFFEAB308) : const Color(0xFF7C3AED),
+                  iconColor: subscription.isPremium
+                      ? subscription.activePlan.accentColor
+                      : const Color(0xFF7C3AED),
                   iconBgColor: subscription.isPremium
-                      ? (isDark ? const Color(0xFF332900) : const Color(0xFFFEFCE8))
-                      : (isDark ? const Color(0xFF2E1065) : const Color(0xFFF5F3FF)),
+                      ? subscription.activePlan.accentColor
+                          .withValues(alpha: isDark ? 0.22 : 0.12)
+                      : (isDark
+                          ? const Color(0xFF2E1065)
+                          : const Color(0xFFF5F3FF)),
                   isDark: isDark,
                   onTap: () {
                     Navigator.pop(context);
                     Navigator.push(
                       context,
-                      MaterialPageRoute(builder: (context) => const SubscriptionPage()),
+                      MaterialPageRoute(
+                        builder: (context) => const SubscriptionPage(),
+                      ),
                     );
                   },
                 ),
                 _DrawerTile(
-                  icon: Icons.bar_chart_rounded,
+                  icon: HugeIcons.strokeRoundedAnalyticsUp,
                   title: l10n?.drawerAdherenceReport ?? 'Reporte de Adherencia',
                   subtitle: l10n?.drawerAdherenceReportSubtitle ?? 'Estadísticas y reportes',
                   iconColor: themeIconColor,
@@ -279,7 +291,7 @@ class CustomDrawer extends StatelessWidget {
                   },
                 ),
                 _DrawerTile(
-                  icon: Icons.settings_outlined,
+                  icon: HugeIcons.strokeRoundedSettings01,
                   title: l10n?.optionsTitle ?? 'Opciones',
                   subtitle: l10n?.drawerOptionsSubtitle ?? 'Ajustes de la aplicación',
                   iconColor: themeIconColor,
@@ -294,12 +306,301 @@ class CustomDrawer extends StatelessWidget {
                   },
                 ),
 
+                // ESPACIO DE TRABAJO DEL PLAN ACTIVO (unificado)
+                if (subscription.isPremium) ...[
+                  Divider(height: 24, thickness: 1, color: dividerColor),
+                  if (subscription.subscriptionPlanId ==
+                      SubscriptionPlans.vetClinic.id) ...[
+                    _buildSectionHeader(
+                      (subscription.organizationName ?? 'MI VETERINARIA')
+                          .toUpperCase(),
+                      sectionHeaderColor,
+                    ),
+                    _DrawerTile(
+                      icon: HugeIcons.strokeRoundedQrCode,
+                      title: 'Equipo Veterinario (QR / Enlace)',
+                      subtitle: subscription.isSharedMember
+                          ? 'Ver plan compartido y salir'
+                          : 'Invita veterinarios o auxiliares',
+                      iconColor: const Color(0xFF059669),
+                      iconBgColor: const Color(0xFF059669)
+                          .withValues(alpha: isDark ? 0.2 : 0.12),
+                      isDark: isDark,
+                      onTap: () {
+                        Navigator.pop(context);
+                        if (!subscription.isSharedMember) {
+                          TeamAccessSheet.show(context);
+                        } else {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const SubscriptionPage(),
+                            ),
+                          );
+                        }
+                      },
+                    ),
+                    _DrawerTile(
+                      icon: HugeIcons.strokeRoundedPawPrint,
+                      title: 'Pacientes Veterinarios',
+                      subtitle: 'Agregar, editar o dar de alta',
+                      iconColor: const Color(0xFF059669),
+                      iconBgColor: const Color(0xFF059669)
+                          .withValues(alpha: isDark ? 0.2 : 0.12),
+                      isDark: isDark,
+                      onTap: () async {
+                        final nav = Navigator.of(context);
+                        nav.pop();
+                        if (!preferences.isAnimalMode) {
+                          await preferences.setAnimalModeType('veterinaria');
+                          await preferences.setAnimalMode(true,
+                              manageAlarms: false);
+                          await caregiver
+                              .setModeType(CaregiverModeType.veterinario);
+                          await caregiver.onAnimalModeToggled(true);
+                        }
+                        nav.push(
+                          MaterialPageRoute(
+                            builder: (_) => const ManageCaregiverProfilesPage(
+                              isAnimalMode: true,
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                    _DrawerTile(
+                      icon: HugeIcons.strokeRoundedSlidersHorizontal,
+                      title: 'Alertas y Ajustes Veterinarios',
+                      subtitle: 'Avisos de dosis pendientes y boxes',
+                      iconColor: const Color(0xFF059669),
+                      iconBgColor: const Color(0xFF059669)
+                          .withValues(alpha: isDark ? 0.2 : 0.12),
+                      isDark: isDark,
+                      onTap: () {
+                        Navigator.pop(context);
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const ModoAnimalesOpcionesPage(),
+                          ),
+                        );
+                      },
+                    ),
+                  ] else if (subscription.subscriptionPlanId ==
+                      SubscriptionPlans.proFamily.id) ...[
+                    _buildSectionHeader(
+                      (subscription.organizationName ?? 'MI FAMILIA')
+                          .toUpperCase(),
+                      sectionHeaderColor,
+                    ),
+                    _DrawerTile(
+                      icon: HugeIcons.strokeRoundedQrCode,
+                      title: 'Familia y Acceso (QR / Enlace)',
+                      subtitle: subscription.isSharedMember
+                          ? 'Ver grupo familiar y salir'
+                          : 'Invita familiares o edita alertas',
+                      iconColor: const Color(0xFF7C3AED),
+                      iconBgColor: const Color(0xFF7C3AED)
+                          .withValues(alpha: isDark ? 0.2 : 0.12),
+                      isDark: isDark,
+                      onTap: () {
+                        Navigator.pop(context);
+                        if (!subscription.isSharedMember) {
+                          TeamAccessSheet.show(context);
+                        } else {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const SubscriptionPage(),
+                            ),
+                          );
+                        }
+                      },
+                    ),
+                    _DrawerTile(
+                      icon: HugeIcons.strokeRoundedUserMultiple,
+                      title: 'Gestionar Familiares',
+                      subtitle: 'Pacientes, cuidadores y vínculos',
+                      iconColor: const Color(0xFF8B62D4),
+                      iconBgColor: const Color(0xFF8B62D4)
+                          .withValues(alpha: isDark ? 0.2 : 0.12),
+                      isDark: isDark,
+                      onTap: () async {
+                        final nav = Navigator.of(context);
+                        nav.pop();
+                        if (preferences.isAnimalMode) {
+                          await preferences.setAnimalMode(false,
+                              manageAlarms: false);
+                        }
+                        if (!caregiver.isCaregiverModeActive) {
+                          await caregiver
+                              .setModeType(CaregiverModeType.familiar);
+                          await caregiver.setCaregiverModeActive(true);
+                        }
+                        nav.push(
+                          MaterialPageRoute(
+                            builder: (_) => const ManageCaregiverProfilesPage(
+                              isAnimalMode: false,
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                    _DrawerTile(
+                      icon: HugeIcons.strokeRoundedPawPrint,
+                      title: 'Mascotas en casa',
+                      subtitle: 'Cambiar a fichas de mascotas',
+                      iconColor: const Color(0xFF389E6A),
+                      iconBgColor: const Color(0xFF389E6A)
+                          .withValues(alpha: isDark ? 0.2 : 0.12),
+                      isDark: isDark,
+                      onTap: () async {
+                        final nav = Navigator.of(context);
+                        nav.pop();
+                        await preferences.setAnimalModeType('individual');
+                        await preferences.setAnimalMode(true,
+                            manageAlarms: false);
+                        await caregiver
+                            .setModeType(CaregiverModeType.veterinario);
+                        await caregiver.onAnimalModeToggled(true);
+                        nav.push(
+                          MaterialPageRoute(
+                            builder: (_) => const ManageCaregiverProfilesPage(
+                              isAnimalMode: true,
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                    _DrawerTile(
+                      icon: HugeIcons.strokeRoundedSlidersHorizontal,
+                      title: 'Alertas de Familia',
+                      subtitle: 'Seguimiento si olvidan una dosis',
+                      iconColor: const Color(0xFF8B62D4),
+                      iconBgColor: const Color(0xFF8B62D4)
+                          .withValues(alpha: isDark ? 0.2 : 0.12),
+                      isDark: isDark,
+                      onTap: () {
+                        Navigator.pop(context);
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const ModoCuidadorOpcionesPage(),
+                          ),
+                        );
+                      },
+                    ),
+                  ] else if (subscription.canUseCaregiverClinical) ...[
+                    _buildSectionHeader(
+                      (subscription.organizationName ??
+                              (subscription.subscriptionPlanId ==
+                                      SubscriptionPlans.hospitalEnterprise.id
+                                  ? 'MI HOSPITAL'
+                                  : 'MI CLÍNICA'))
+                          .toUpperCase(),
+                      sectionHeaderColor,
+                    ),
+                    _DrawerTile(
+                      icon: HugeIcons.strokeRoundedQrCode,
+                      title: 'Equipo Médico (QR / Enlace)',
+                      subtitle: subscription.isSharedMember
+                          ? 'Ver equipo compartido y salir'
+                          : 'Invita médicos o enfermeros/as',
+                      iconColor: subscription.activePlan.accentColor,
+                      iconBgColor: subscription.activePlan.accentColor
+                          .withValues(alpha: isDark ? 0.2 : 0.12),
+                      isDark: isDark,
+                      onTap: () {
+                        Navigator.pop(context);
+                        if (!subscription.isSharedMember) {
+                          TeamAccessSheet.show(context);
+                        } else {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const SubscriptionPage(),
+                            ),
+                          );
+                        }
+                      },
+                    ),
+                    _DrawerTile(
+                      icon: HugeIcons.strokeRoundedUserMultiple,
+                      title: 'Gestionar Pacientes',
+                      subtitle: 'Habitaciones, camas y tratamientos',
+                      iconColor: subscription.activePlan.accentColor,
+                      iconBgColor: subscription.activePlan.accentColor
+                          .withValues(alpha: isDark ? 0.2 : 0.12),
+                      isDark: isDark,
+                      onTap: () async {
+                        final nav = Navigator.of(context);
+                        nav.pop();
+                        if (preferences.isAnimalMode) {
+                          await preferences.setAnimalMode(false,
+                              manageAlarms: false);
+                        }
+                        if (!caregiver.isCaregiverModeActive ||
+                            caregiver.modeType != CaregiverModeType.clinico) {
+                          await caregiver
+                              .setModeType(CaregiverModeType.clinico);
+                          await caregiver.setCaregiverModeActive(true);
+                        }
+                        nav.push(
+                          MaterialPageRoute(
+                            builder: (_) => const ManageCaregiverProfilesPage(
+                              isAnimalMode: false,
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                    _DrawerTile(
+                      icon: HugeIcons.strokeRoundedSlidersHorizontal,
+                      title: 'Alertas y Ajustes Clínicos',
+                      subtitle: 'Avisos de dosis pendientes y pisos',
+                      iconColor: subscription.activePlan.accentColor,
+                      iconBgColor: subscription.activePlan.accentColor
+                          .withValues(alpha: isDark ? 0.2 : 0.12),
+                      isDark: isDark,
+                      onTap: () {
+                        Navigator.pop(context);
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const ModoCuidadorOpcionesPage(),
+                          ),
+                        );
+                      },
+                    ),
+                  ] else if (subscription.canUseAnimalHome) ...[
+                    _buildSectionHeader('MASCOTA EN CASA', sectionHeaderColor),
+                    _DrawerTile(
+                      icon: HugeIcons.strokeRoundedPawPrint,
+                      title: 'Mi Mascota',
+                      subtitle: 'Activa o configura tu mascota en casa',
+                      iconColor: const Color(0xFF389E6A),
+                      iconBgColor: const Color(0xFF389E6A)
+                          .withValues(alpha: isDark ? 0.2 : 0.12),
+                      isDark: isDark,
+                      onTap: () {
+                        Navigator.pop(context);
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const ModoAnimalesOpcionesPage(),
+                          ),
+                        );
+                      },
+                    ),
+                  ],
+                ],
+
                 Divider(height: 24, thickness: 1, color: dividerColor),
 
                 // AYUDA SECTION
                 _buildSectionHeader(l10n?.drawerSectionHelp ?? 'AYUDA', sectionHeaderColor),
                 _DrawerTile(
-                  icon: Icons.help_outline_rounded,
+                  icon: HugeIcons.strokeRoundedHelpCircle,
                   title: l10n?.drawerHelp ?? 'Ayuda',
                   subtitle: l10n?.drawerHelpSubtitle ?? 'Centro de ayuda y soporte',
                   iconColor: themeIconColor,
@@ -314,9 +615,9 @@ class CustomDrawer extends StatelessWidget {
                   },
                 ),
                 _DrawerTile(
-                  icon: Icons.school_outlined,
+                  icon: HugeIcons.strokeRoundedGraduationCap,
                   title: l10n?.drawerTutorial ?? 'Tutorial',
-                  subtitle: l10n?.drawerTutorialSubtitle ?? 'Guías y consejos de uso',
+                  subtitle: 'Recorrido guiado, modos y funciones Pro',
                   iconColor: themeIconColor,
                   iconBgColor: themeIconBgColor,
                   isDark: isDark,
@@ -328,7 +629,7 @@ class CustomDrawer extends StatelessWidget {
                   },
                 ),
                 _DrawerTile(
-                  icon: Icons.smart_toy_outlined,
+                  icon: HugeIcons.strokeRoundedRobot01,
                   title: l10n?.drawerChatbot ?? 'Chatbot MedDue',
                   subtitle: l10n?.drawerChatbotSubtitle ?? 'Asistente inteligente',
                   iconColor: themeIconColor,
@@ -340,91 +641,11 @@ class CustomDrawer extends StatelessWidget {
                   },
                 ),
 
-                if (isAnimalActive) ...[
-                  Divider(height: 24, thickness: 1, color: dividerColor),
-
-                  // GESTIÓN VETERINARIA SECTION
-                  _buildSectionHeader('GESTIÓN VETERINARIA', sectionHeaderColor),
-                  _DrawerTile(
-                    icon: Icons.pets_rounded,
-                    title: l10n?.drawerManageAnimals ?? 'Gestionar Mascotas / Animales',
-                    subtitle: l10n?.drawerManageAnimalsSubtitle ?? 'Agregar, editar o dar de alta',
-                    iconColor: themeIconColor,
-                    iconBgColor: themeIconBgColor,
-                    isDark: isDark,
-                    onTap: () {
-                      Navigator.pop(context);
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => const ManageCaregiverProfilesPage(isAnimalMode: true),
-                        ),
-                      );
-                    },
-                  ),
-                  _DrawerTile(
-                    icon: Icons.tune_rounded,
-                    title: l10n?.drawerAnimalsSettings ?? 'Configuración Modo Animales',
-                    subtitle: l10n?.drawerAnimalsSettingsSubtitle ?? 'Preferencias veterinarias y de mascotas',
-                    iconColor: themeIconColor,
-                    iconBgColor: themeIconBgColor,
-                    isDark: isDark,
-                    onTap: () {
-                      Navigator.pop(context);
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => const ModoAnimalesOpcionesPage(),
-                        ),
-                      );
-                    },
-                  ),
-                ] else if (isCaregiverActive) ...[
-                  Divider(height: 24, thickness: 1, color: dividerColor),
-
-                  // GESTIÓN SECTION
-                  _buildSectionHeader(l10n?.drawerSectionManage ?? 'GESTIÓN', sectionHeaderColor),
-                  _DrawerTile(
-                    icon: Icons.people_outline_rounded,
-                    title: l10n?.drawerManagePatients ?? 'Gestionar Pacientes',
-                    subtitle: l10n?.drawerManagePatientsSubtitle ?? 'Agregar, editar o eliminar',
-                    iconColor: themeIconColor,
-                    iconBgColor: themeIconBgColor,
-                    isDark: isDark,
-                    onTap: () {
-                      Navigator.pop(context);
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => const ManageCaregiverProfilesPage(),
-                        ),
-                      );
-                    },
-                  ),
-                  _DrawerTile(
-                    icon: Icons.tune_rounded,
-                    title: l10n?.drawerCaregiverSettings ?? 'Configuración Cuidador',
-                    subtitle: l10n?.drawerCaregiverSettingsSubtitle ?? 'Preferencias del modo cuidador',
-                    iconColor: themeIconColor,
-                    iconBgColor: themeIconBgColor,
-                    isDark: isDark,
-                    onTap: () {
-                      Navigator.pop(context);
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => const ModoCuidadorOpcionesPage(),
-                        ),
-                      );
-                    },
-                  ),
-                ],
-
                 Divider(height: 24, thickness: 1, color: dividerColor),
 
                 // SALIR
                 _DrawerTile(
-                  icon: Icons.logout_rounded,
+                  icon: HugeIcons.strokeRoundedLogout01,
                   title: l10n?.drawerLogout ?? 'Salir',
                   subtitle: l10n?.drawerLogoutSubtitle ?? 'Cerrar sesión',
                   iconColor: AppTheme.errorColor,
@@ -444,7 +665,7 @@ class CustomDrawer extends StatelessWidget {
                         'MedDue v$version',
                         style: TextStyle(
                           fontSize: 12,
-                          color: AppTheme.secondaryTextColor,
+                          color: palette.secondaryTextColor,
                         ),
                       );
                     },
@@ -458,19 +679,24 @@ class CustomDrawer extends StatelessWidget {
       ),
     );
 
+    final tintColor = isDark
+        ? palette.backgroundColor.withValues(alpha: 0.70)
+        : Colors.white.withValues(alpha: 0.76);
+    final fallbackTintColor = isDark
+        ? palette.backgroundColor.withValues(alpha: 0.90)
+        : Colors.white.withValues(alpha: 0.92);
+
     return Drawer(
-      backgroundColor: useGlass ? Colors.transparent : AppTheme.backgroundColor,
+      backgroundColor: useGlass ? Colors.transparent : palette.backgroundColor,
       elevation: useGlass ? 0 : 16,
-      child: useGlass
-          ? RepaintBoundary(
-              child: ClipRect(
-                child: BackdropFilter(
-                  filter: ImageFilter.blur(sigmaX: 12.0, sigmaY: 12.0),
-                  child: drawerBody,
-                ),
-              ),
-            )
-          : drawerBody,
+      child: FrostedDrawerBackdrop(
+        useGlass: useGlass,
+        backdropImage: backdropImage,
+        onRequestCapture: onRequestBackdropCapture,
+        tintColor: tintColor,
+        fallbackTintColor: fallbackTintColor,
+        child: drawerBody,
+      ),
     );
   }
 
@@ -491,7 +717,7 @@ class CustomDrawer extends StatelessWidget {
 }
 
 class _DrawerTile extends StatelessWidget {
-  final IconData icon;
+  final AppIconData icon;
   final String title;
   final String subtitle;
   final Color iconColor;
@@ -513,8 +739,9 @@ class _DrawerTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final defaultTitleColor = AppTheme.primaryTextColor;
-    final subtitleColor = AppTheme.secondaryTextColor;
+    final palette = AppTheme.of(context);
+    final defaultTitleColor = palette.primaryTextColor;
+    final subtitleColor = palette.secondaryTextColor;
 
     return InkWell(
       onTap: onTap,
@@ -529,11 +756,11 @@ class _DrawerTile extends StatelessWidget {
                 color: iconBgColor,
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: Icon(
-                icon,
-                color: iconColor,
-                size: 22,
-              ),
+              child: AppIcon(
+icon: icon,
+color: iconColor,
+size: 22,
+),
             ),
             const SizedBox(width: 14),
             Expanded(
@@ -559,11 +786,11 @@ class _DrawerTile extends StatelessWidget {
                 ],
               ),
             ),
-            Icon(
-              Icons.chevron_right_rounded,
-              size: 20,
-              color: subtitleColor,
-            ),
+            AppIcon(
+icon: HugeIcons.strokeRoundedArrowRight01,
+size: 20,
+color: subtitleColor,
+),
           ],
         ),
       ),
