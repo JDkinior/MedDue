@@ -10,7 +10,7 @@ MedDue es una aplicación móvil multiplataforma desarrollada con Flutter, dise�
 
 La aplicación utiliza Firebase como backend para ofrecer una experiencia de usuario fluida y sincronizada en tiempo real, desde la autenticación hasta el almacenamiento seguro de tus datos de salud, siguiendo una arquitectura de software limpia y escalable.
 
-**Versión actual:** 2.38.0
+**Versión actual:** 2.39.0
 
 ## 🔥 Características Principales
 
@@ -501,28 +501,37 @@ Agradecimientos especiales a la **Universidad de Cundinamarca**, seccional Ubat�
 
 ---
 
-**MedDue v2.38.0** - Tu salud, nuestra prioridad 💊✨
+**MedDue v2.39.0** - Tu salud, nuestra prioridad 💊✨
 
-### 🆕 Novedades en v2.38.0
+### 🆕 Novedades en v2.39.0
 
-#### 🏷️ Rebranding Integral a MedDue
-- **Identidad Unificada Multiplataforma:** Actualización completa de la marca de MediTime a **MedDue** en manifiestos y configuraciones nativas (`AndroidManifest.xml`, `Info.plist` en iOS/macOS, `manifest.json` e `index.html` en Web, `Runner.rc` y `main.cpp` en Windows, `my_application.cc` en Linux).
-- **Localización y Textos Legales:** Actualización trilingüe completa (`.arb` en español, inglés y portugués), marco legal (`LegalContent`, `privacidad@meddue.app`, `soporte@meddue.app`), prompts del asistente Midi y reportes PDF.
+#### 📱 Widgets de Escritorio Android Renovados
+- **Nuevos Proveedores y Servicios:** Incorporación de `MediTimeDoseListService.kt`, `MediTimeMidiWidgetProvider.kt`, `MediTimeMiniWidgetProvider.kt` y `WidgetIconHelper.kt`.
+- **Soporte Visual Avanzado:** Nuevos drawables por forma farmacéutica (`ic_med_drop`, `ic_med_sachet`, `ic_med_suspension`, `ic_med_syrup`, `ic_med_tablet`), diseños compactos y paleta adaptativa para modo oscuro (`values-night/widget_colors.xml`).
 
-#### ⚡ Optimización de Renderizado y Rendimiento UI
-- **Selectores Reactivos en `MyApp` (`main.dart`):** Sustitución de `Consumer2` por `Selector2<PreferenceNotifier, CaregiverNotifier, _AppThemeConfig>` evitando reconstrucciones globales innecesarias del árbol `MaterialApp`.
-- **Aislamiento de Capas GPU (`RepaintBoundary`):** Optimización de efectos *frosted glass* (`BackdropFilter`) en `CustomDrawer`, `FrostedGlassBottomSheet`, `DrugInteractionDialog`, `ModernAppBar` y hojas de reportes para mantener fluidez constante.
-- **Refinamiento de Navegación y Calendario:** Ajustes en `ModernAppBar`, `ModernContentFade`, `HomePage` y `CalendarioPage` respaldados por nuevas pruebas de usabilidad y renderizado.
+#### 🤖 Asistente Midi Inteligente y Voz Neural
+- **Sugerencias y Normalización:** Nuevos servicios `ChatFollowUpSuggester`, `NeuralVoiceSelector` y `VoiceTextNormalizer` para respuestas más fluidas y locución natural.
+- **Experiencia Conversacional:** Mejoras integrales en `ChatBotScreen`, `VoiceService`, `ChatBubble` y `PrescriptionFormCard`.
 
-#### 🧪 Aseguramiento de Calidad
-- **Cobertura Expandida:** Suite automatizada ampliada a **210 pruebas unitarias y de widgets** superadas al 100% y análisis estático limpio.
+#### 🚀 Onboarding Personalizado y Sistema de Tutoriales
+- **Asistente de Bienvenida Rediseñado:** Renovación completa de `OnboardingPage` con componentes modulares (`onboarding_widgets.dart`) y personalización guiada.
+- **Módulo de Tutoriales:** Nueva estructura en `lib/screens/tutorial/` y refinamiento de `tutorial_tooltip.dart`.
+
+#### 💎 Planes de Suscripción y Seguridad
+- **Gestión de Planes:** Nuevo modelo `SubscriptionPlan`, componentes en `lib/widgets/subscription/`, rediseño de `SubscriptionPage` y mejoras en `SubscriptionService` y `firestore.rules`.
+
+#### 🎨 Sistema de Temas, Cristal y Resiliencia de Alarmas
+- **Componentes Visuales:** Nuevos `GlassSurface`, `FrostedDrawerBackdrop` y catálogo centralizado de iconos (`AppIcons`).
+- **Guardia de Alarmas:** Refuerzos en `NotificationService` y `alarm_callback_handler.dart` para prevenir alarmas fantasma.
 
 ---
 
 ### 📋 Historial de Versiones Anteriores
 
 <details>
-<summary><b>v2.26.5 - v2.37.0</b> (Click para desplegar)</summary>
+<summary><b>v2.26.5 - v2.38.0</b> (Click para desplegar)</summary>
+
+- **v2.38.0:** Rebranding integral a MedDue en todas las plataformas, `Selector2` en `MyApp`, aislamiento GPU (`RepaintBoundary`) y 210 pruebas superadas.
 
 - **v2.37.0:** Diseño transmateria `FrostedGlassBottomSheet` con desenfoque de 20px, encapsulamiento One UI en `ModernAppBar` (`encapsulateOnScroll`), celebración de rachas estilo Duolingo (`StreakCelebrationSheet`), barra de progreso segmentada en `TreatmentAccordionCard` y diapositivas oficiales C3.
 
