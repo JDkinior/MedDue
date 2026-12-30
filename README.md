@@ -10,7 +10,7 @@ MedDue es una aplicación móvil multiplataforma desarrollada con Flutter, dise�
 
 La aplicación utiliza Firebase como backend para ofrecer una experiencia de usuario fluida y sincronizada en tiempo real, desde la autenticación hasta el almacenamiento seguro de tus datos de salud, siguiendo una arquitectura de software limpia y escalable.
 
-**Versión actual:** 2.39.0
+**Versión actual:** 2.40.0
 
 ## 🔥 Características Principales
 
@@ -501,35 +501,33 @@ Agradecimientos especiales a la **Universidad de Cundinamarca**, seccional Ubat�
 
 ---
 
-**MedDue v2.39.0** - Tu salud, nuestra prioridad 💊✨
+**MedDue v2.40.0** - Tu salud, nuestra prioridad 💊✨
 
-### 🆕 Novedades en v2.39.0
+### 🆕 Novedades en v2.40.0
 
-#### 📱 Widgets de Escritorio Android Renovados
-- **Nuevos Proveedores y Servicios:** Incorporación de `MediTimeDoseListService.kt`, `MediTimeMidiWidgetProvider.kt`, `MediTimeMiniWidgetProvider.kt` y `WidgetIconHelper.kt`.
-- **Soporte Visual Avanzado:** Nuevos drawables por forma farmacéutica (`ic_med_drop`, `ic_med_sachet`, `ic_med_suspension`, `ic_med_syrup`, `ic_med_tablet`), diseños compactos y paleta adaptativa para modo oscuro (`values-night/widget_colors.xml`).
+#### 🌍 Localización Trilingüe Masiva (es / en / pt)
+- **Expansión Integral de Traducciones:** Más de 2.600 nuevas líneas en `app_es.arb`, `app_en.arb` y `app_pt.arb` con regeneración completa de `app_localizations`.
+- **Soporte Localizado en Contenido Legal y Ayuda:** Incorporación de `lib/core/l10n_helper.dart`, ampliación de `LegalContent` y pruebas de localización secundaria (`secondary_localization_test.dart`).
 
-#### 🤖 Asistente Midi Inteligente y Voz Neural
-- **Sugerencias y Normalización:** Nuevos servicios `ChatFollowUpSuggester`, `NeuralVoiceSelector` y `VoiceTextNormalizer` para respuestas más fluidas y locución natural.
-- **Experiencia Conversacional:** Mejoras integrales en `ChatBotScreen`, `VoiceService`, `ChatBubble` y `PrescriptionFormCard`.
+#### 🤖 Asistente Midi: Feedback, Reportes y Efectos AI Glow
+- **Nuevos Componentes de Chat:** Incorporación de `ai_glow_widgets.dart`, `midi_report_sheet.dart` y servicio `midi_feedback_service.dart` para retroalimentación y reportes contextuales.
+- **Refinamiento de Conversación y Voz:** Mejoras en `ChatBotScreen`, `AdherenceChartCard`, `ChatBubble`, `VoiceService` y `VoiceTextNormalizer`.
 
-#### 🚀 Onboarding Personalizado y Sistema de Tutoriales
-- **Asistente de Bienvenida Rediseñado:** Renovación completa de `OnboardingPage` con componentes modulares (`onboarding_widgets.dart`) y personalización guiada.
-- **Módulo de Tutoriales:** Nueva estructura en `lib/screens/tutorial/` y refinamiento de `tutorial_tooltip.dart`.
+#### 📊 Progreso Animado y Optimización de UI
+- **Widgets de Progreso Animado:** Nuevo `animated_progress_widgets.dart` y pruebas de morphing (`progreso_morph_animation_test.dart`) en `ProgresoPage`.
+- **Refinamiento de Opciones y Accesibilidad:** Auditoría integral de pantallas de configuración (`options_comprehensive_audit_test.dart`, `options_adversarial_stress_test.dart`, `accessibility_borders_visual_test.dart`).
 
-#### 💎 Planes de Suscripción y Seguridad
-- **Gestión de Planes:** Nuevo modelo `SubscriptionPlan`, componentes en `lib/widgets/subscription/`, rediseño de `SubscriptionPage` y mejoras en `SubscriptionService` y `firestore.rules`.
-
-#### 🎨 Sistema de Temas, Cristal y Resiliencia de Alarmas
-- **Componentes Visuales:** Nuevos `GlassSurface`, `FrostedDrawerBackdrop` y catálogo centralizado de iconos (`AppIcons`).
-- **Guardia de Alarmas:** Refuerzos en `NotificationService` y `alarm_callback_handler.dart` para prevenir alarmas fantasma.
+#### ⚙️ Arquitectura y Resiliencia
+- **Utilidades de Streams:** Nuevo `lib/core/stream_utils.dart` y mejoras en `StreamCache`, `NotificationService` y `alarm_callback_handler.dart`.
 
 ---
 
 ### 📋 Historial de Versiones Anteriores
 
 <details>
-<summary><b>v2.26.5 - v2.38.0</b> (Click para desplegar)</summary>
+<summary><b>v2.26.5 - v2.39.0</b> (Click para desplegar)</summary>
+
+- **v2.39.0:** Widgets de escritorio Android renovados (`MediTimeDoseListService`, `MediTimeMidiWidgetProvider`, `MediTimeMiniWidgetProvider`, `WidgetIconHelper`), voz neural en Midi, onboarding personalizado, módulo de tutoriales, planes de suscripción y guardia contra alarmas fantasma.
 
 - **v2.38.0:** Rebranding integral a MedDue en todas las plataformas, `Selector2` en `MyApp`, aislamiento GPU (`RepaintBoundary`) y 210 pruebas superadas.
 
