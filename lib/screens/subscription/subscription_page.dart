@@ -466,7 +466,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
         isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
 
     final l10n = AppLocalizations.of(context);
-    final shortName = plan.name.replaceFirst('MedDue ', '');
+    final shortName = _localizedShortName(plan, l10n);
     final capacity = plan.isMultiUser
         ? (l10n?.subUpToUsers('${plan.maxSeats}') ??
             'Hasta ${plan.maxSeats} usuarios')
@@ -564,6 +564,19 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
     );
   }
 
+  String _localizedShortName(SubscriptionPlan plan, AppLocalizations? l10n) {
+    final fallback = plan.name.replaceFirst('MedDue ', '');
+    if (l10n == null) return fallback;
+    return switch (plan.id) {
+      'pro_personal' => l10n.planShortPersonal,
+      'pro_family' => l10n.planShortFamily,
+      'vet_clinic' => l10n.planShortVet,
+      'clinic_pro' => l10n.planShortClinic,
+      'hospital_enterprise' => l10n.planShortHospital,
+      _ => fallback,
+    };
+  }
+
   List<String> _localizedFeaturesFor(
     SubscriptionPlan plan,
     AppLocalizations? l10n,
@@ -607,7 +620,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
 
   Widget _buildIncludedBenefitsSection(SubscriptionPlan plan, bool isDark) {
     final l10n = AppLocalizations.of(context);
-    final shortName = plan.name.replaceFirst('MedDue ', '');
+    final shortName = _localizedShortName(plan, l10n);
     final localizedFeatures = _localizedFeaturesFor(plan, l10n);
     final textPrimary = isDark ? Colors.white : const Color(0xFF0F172A);
     final textSecondary =

@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meditime/core/l10n_helper.dart';
@@ -18,7 +19,10 @@ import 'package:meditime/services/subscription_service.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-class _FakeAuth extends Fake implements AuthService {}
+class _FakeAuth extends Fake implements AuthService {
+  @override
+  User? get currentUser => null;
+}
 
 class _FakeSubService extends Fake implements SubscriptionService {}
 
@@ -132,7 +136,7 @@ void main() {
     expect(find.text('Monthly'), findsOneWidget);
     expect(find.text('Choose your plan'), findsOneWidget);
     expect(find.text('1 user'), findsOneWidget);
-    expect(find.text('Unlimited treatments and medications'), findsOneWidget);
+    expect(find.text('Up to 5 users linked via QR, link, or email'), findsOneWidget);
     expect(find.textContaining('Continue ·'), findsOneWidget);
     expect(find.text('Tu salud, sin límites'), findsNothing);
     expect(find.text('Elige tu plan'), findsNothing);
@@ -166,6 +170,7 @@ void main() {
           ChangeNotifierProvider(create: (_) => PreferenceNotifier(prefService)),
           ChangeNotifierProvider(create: (_) => CaregiverNotifier(prefService, firestore)),
           ChangeNotifierProvider(create: (_) => SubscriptionNotifier()),
+          Provider<AuthService>(create: (_) => _FakeAuth()),
         ],
         child: const MaterialApp(
           locale: Locale('pt'),

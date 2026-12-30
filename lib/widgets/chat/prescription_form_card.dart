@@ -6,6 +6,9 @@ import 'package:meditime/notifiers/caregiver_notifier.dart';
 import 'package:meditime/notifiers/preference_notifier.dart';
 import 'package:meditime/theme/app_theme.dart';
 import 'package:meditime/core/app_icons.dart';
+import 'package:meditime/core/caregiver_l10n.dart';
+import 'package:meditime/core/utils.dart';
+import 'package:meditime/l10n/generated/app_localizations.dart';
 
 class PrescriptionFormCard extends StatefulWidget {
   final Map<String, dynamic> prescriptionData;
@@ -175,6 +178,7 @@ class PrescriptionFormCardState extends State<PrescriptionFormCard> {
   @override
   Widget build(BuildContext context) {
     final isSaved = widget.prescriptionData['isSaved'] == true;
+    final l10n = AppLocalizations.of(context);
     final prefNotifier = context.watch<PreferenceNotifier>();
     final caregiverNotifier = context.watch<CaregiverNotifier>();
     final isAnimal = prefNotifier.isAnimalMode;
@@ -217,7 +221,10 @@ color: isSaved ? Colors.green : AppTheme.primaryColor,
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  isSaved ? 'Receta Guardada' : 'Datos Extraídos de la Receta',
+                  isSaved
+                      ? (l10n?.rxCardSavedTitle ?? 'Receta Guardada')
+                      : (l10n?.rxCardExtractedTitle ??
+                          'Datos Extraídos de la Receta'),
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
@@ -259,8 +266,10 @@ color: isAnimal ? Colors.teal : AppTheme.primaryColor,
                         children: [
                           Text(
                             isAnimal
-                                ? 'Mascota / Paciente'
-                                : 'Paciente asignado',
+                                ? (l10n?.rxCardPetPatientLabel ??
+                                    'Mascota / Paciente')
+                                : (l10n?.rxCardAssignedPatientLabel ??
+                                    'Paciente asignado'),
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w600,
@@ -273,8 +282,9 @@ color: isAnimal ? Colors.teal : AppTheme.primaryColor,
                           const SizedBox(height: 2),
                           Text(
                             _selectedProfile != null
-                                ? '${_selectedProfile!.name} (${isAnimal ? (_selectedProfile!.species ?? "Mascota") : _selectedProfile!.relationship})'
-                                : 'Mi Perfil Personal (Yo)',
+                                ? '${_selectedProfile!.name} (${isAnimal ? CaregiverL10n.species(l10n, _selectedProfile!.species ?? (l10n?.chatBannerPetDefaultSpecies ?? "Mascota")) : CaregiverL10n.relationship(l10n, _selectedProfile!.relationship)})'
+                                : (l10n?.rxCardPersonalMe ??
+                                    'Mi Perfil Personal (Yo)'),
                             style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.bold,
@@ -311,8 +321,10 @@ color: isAnimal ? Colors.teal : AppTheme.primaryColor,
                         const SizedBox(width: 6),
                         Text(
                           isAnimal
-                              ? 'Paciente / Mascota a tratar'
-                              : 'Paciente asignado',
+                              ? (l10n?.rxCardPetToTreatLabel ??
+                                  'Paciente / Mascota a tratar')
+                              : (l10n?.rxCardAssignedPatientLabel ??
+                                  'Paciente asignado'),
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
@@ -337,19 +349,20 @@ color: isAnimal ? Colors.teal : AppTheme.primaryColor,
                       ),
                       items: [
                         if (!isAnimal)
-                          const DropdownMenuItem<CaregiverProfile?>(
+                          DropdownMenuItem<CaregiverProfile?>(
                             value: null,
                             child: Row(
                               children: [
-                                AppIcon(
+                                const AppIcon(
 icon: HugeIcons.strokeRoundedUserCircle,
 size: 18,
 color: Colors.grey,
 ),
-                                SizedBox(width: 8),
+                                const SizedBox(width: 8),
                                 Text(
-                                  'Mi Perfil Personal (Yo)',
-                                  style: TextStyle(fontWeight: FontWeight.w500),
+                                  l10n?.rxCardPersonalMe ??
+                                      'Mi Perfil Personal (Yo)',
+                                  style: const TextStyle(fontWeight: FontWeight.w500),
                                 ),
                               ],
                             ),
@@ -377,7 +390,7 @@ color: Colors.grey,
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: Text(
-                                    '${p.name} (${isAnimal ? (p.species ?? "Mascota") : p.relationship})',
+                                    '${p.name} (${isAnimal ? CaregiverL10n.species(l10n, p.species ?? (l10n?.chatBannerPetDefaultSpecies ?? "Mascota")) : CaregiverL10n.relationship(l10n, p.relationship)})',
                                     overflow: TextOverflow.ellipsis,
                                   ),
                                 ),
@@ -422,13 +435,13 @@ color: Colors.grey,
               ),
           ],
           _buildField(
-            label: 'Nombre del Medicamento',
+            label: l10n?.rxCardMedNameLabel ?? 'Nombre del Medicamento',
             controller: _nameController,
             enabled: !isSaved,
           ),
           const SizedBox(height: 12),
           Text(
-            'Presentación',
+            l10n?.editTreatPresentationLabel ?? 'Presentación',
             style: TextStyle(fontSize: 12, color: AppTheme.secondaryTextColor),
           ),
           const SizedBox(height: 4),
@@ -441,7 +454,10 @@ color: Colors.grey,
             ),
             items:
                 _presentaciones.map((p) {
-                  return DropdownMenuItem<String>(value: p, child: Text(p));
+                  return DropdownMenuItem<String>(
+                    value: p,
+                    child: Text(AppUtils.localizePresentation(context, p)),
+                  );
                 }).toList(),
             onChanged:
                 isSaved
@@ -476,7 +492,7 @@ color: Colors.grey,
             children: [
               Expanded(
                 child: _buildField(
-                  label: 'Dosis por toma',
+                  label: l10n?.rxCardDosePerIntake ?? 'Dosis por toma',
                   controller: _dosisController,
                   keyboardType: TextInputType.number,
                   enabled: !isSaved,
@@ -485,7 +501,7 @@ color: Colors.grey,
               const SizedBox(width: 12),
               Expanded(
                 child: _buildField(
-                  label: 'Intervalo (horas)',
+                  label: l10n?.rxCardIntervalHours ?? 'Intervalo (horas)',
                   controller: _intervaloController,
                   keyboardType: TextInputType.number,
                   enabled: !isSaved,
@@ -495,14 +511,14 @@ color: Colors.grey,
           ),
           const SizedBox(height: 12),
           _buildField(
-            label: 'Duración (días)',
+            label: l10n?.rxCardDurationDays ?? 'Duración (días)',
             controller: _duracionController,
             keyboardType: TextInputType.number,
             enabled: !isSaved,
           ),
           const SizedBox(height: 12),
           _buildField(
-            label: 'Notas adicionales',
+            label: l10n?.rxCardExtraNotes ?? 'Notas adicionales',
             controller: _notasController,
             enabled: !isSaved,
           ),
@@ -529,9 +545,10 @@ color: Colors.grey,
 
                   if (name.isEmpty) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
+                      SnackBar(
                         content: Text(
-                          'El nombre del medicamento es requerido.',
+                          l10n?.rxCardValidationName ??
+                              'El nombre del medicamento es requerido.',
                         ),
                       ),
                     );
@@ -542,9 +559,10 @@ color: Colors.grey,
                       (rawDosis != null && rawDosis <= 0) ||
                       (rawDuration != null && rawDuration <= 0)) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
+                      SnackBar(
                         content: Text(
-                          'La dosis, el intervalo y la duración deben ser mayores a 0.',
+                          l10n?.rxCardValidationPositive ??
+                              'La dosis, el intervalo y la duración deben ser mayores a 0.',
                         ),
                       ),
                     );
@@ -565,7 +583,7 @@ color: Colors.grey,
                     _selectedProfile,
                   );
                 },
-                child: const Text('Confirmar y Guardar'),
+                child: Text(l10n?.rxCardConfirmSave ?? 'Confirmar y Guardar'),
               ),
             ),
         ],

@@ -12,6 +12,8 @@ import 'package:meditime/core/subscription_guard.dart';
 import 'package:meditime/widgets/modern_app_bar.dart';
 import 'package:meditime/widgets/modern_content_fade.dart';
 import 'package:meditime/core/app_icons.dart';
+import 'package:meditime/core/caregiver_l10n.dart';
+import 'package:meditime/l10n/generated/app_localizations.dart';
 
 class ManageCaregiverProfilesPage extends StatefulWidget {
   final bool isAnimalMode;
@@ -31,6 +33,7 @@ class _ManageCaregiverProfilesPageState extends State<ManageCaregiverProfilesPag
   }
 
   Future<void> _deleteProfile(String profileId, String profileName) async {
+    final l10n = AppLocalizations.of(context);
     final isAnimal = _getEffectiveAnimalMode();
     final confirm = await showDialog<bool>(
       context: context,
@@ -40,18 +43,26 @@ class _ManageCaregiverProfilesPageState extends State<ManageCaregiverProfilesPag
           children: [
             const AppIcon(icon: HugeIcons.strokeRoundedAlert02, color: AppTheme.errorColor),
             const SizedBox(width: 8),
-            Text(isAnimal ? 'Eliminar Mascota' : 'Eliminar Paciente'),
+            Expanded(
+              child: Text(
+                isAnimal
+                    ? (l10n?.cgDeletePetTitle ?? 'Eliminar Mascota')
+                    : (l10n?.cgDeletePatientTitle ?? 'Eliminar Paciente'),
+              ),
+            ),
           ],
         ),
         content: Text(
           isAnimal
-              ? '¿Estás seguro de que deseas eliminar a "$profileName"?\n\nEsta acción borrará permanentemente sus medicamentos y tratamientos asociados.'
-              : '¿Estás seguro de que deseas eliminar a "$profileName"?\n\nEsta acción borrará permanentemente sus medicamentos e historial asociados.',
+              ? (l10n?.cgDeletePetBody(profileName) ??
+                  '¿Estás seguro de que deseas eliminar a "$profileName"?\n\nEsta acción borrará permanentemente sus medicamentos y tratamientos asociados.')
+              : (l10n?.cgDeletePatientBody(profileName) ??
+                  '¿Estás seguro de que deseas eliminar a "$profileName"?\n\nEsta acción borrará permanentemente sus medicamentos e historial asociados.'),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancelar'),
+            child: Text(l10n?.commonCancel ?? 'Cancelar'),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
@@ -60,7 +71,7 @@ class _ManageCaregiverProfilesPageState extends State<ManageCaregiverProfilesPag
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             ),
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Eliminar'),
+            child: Text(l10n?.commonDelete ?? 'Eliminar'),
           ),
         ],
       ),
@@ -99,8 +110,9 @@ class _ManageCaregiverProfilesPageState extends State<ManageCaregiverProfilesPag
           SnackBar(
             content: Text(
               isAnimal
-                  ? 'Mascota eliminada exitosamente.'
-                  : 'Paciente eliminado exitosamente.',
+                  ? (l10n?.cgDeletedPetSnack ?? 'Mascota eliminada exitosamente.')
+                  : (l10n?.cgDeletedPatientSnack ??
+                      'Paciente eliminado exitosamente.'),
             ),
           ),
         );
@@ -108,7 +120,11 @@ class _ManageCaregiverProfilesPageState extends State<ManageCaregiverProfilesPag
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error al eliminar: $e')),
+          SnackBar(
+            content: Text(
+              l10n?.cgDeleteErrorSnack('$e') ?? 'Error al eliminar: $e',
+            ),
+          ),
         );
       }
     } finally {
@@ -158,6 +174,7 @@ class _ManageCaregiverProfilesPageState extends State<ManageCaregiverProfilesPag
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final prefNotifier = context.watch<PreferenceNotifier>();
     final caregiverNotifier = context.watch<CaregiverNotifier>();
     final isAnimal = widget.isAnimalMode ||
@@ -180,7 +197,11 @@ class _ManageCaregiverProfilesPageState extends State<ManageCaregiverProfilesPag
       appBar: ModernAppBar(
         child: AppBar(
           centerTitle: true,
-          title: Text(isAnimal ? 'Gestión de Mascotas / Pacientes' : 'Gestión de Pacientes'),
+          title: Text(
+            isAnimal
+                ? (l10n?.cgManagePetsTitle ?? 'Gestión de Mascotas / Pacientes')
+                : (l10n?.cgManagePatientsTitle ?? 'Gestión de Pacientes'),
+          ),
           elevation: 0,
           backgroundColor: Colors.transparent,
           foregroundColor: AppTheme.primaryTextColor,
@@ -191,7 +212,9 @@ class _ManageCaregiverProfilesPageState extends State<ManageCaregiverProfilesPag
         backgroundColor: AppTheme.primaryColor,
         icon: AppIcon(icon: isAnimal ? HugeIcons.strokeRoundedPawPrint : HugeIcons.strokeRoundedUserAdd01, color: Colors.white),
         label: Text(
-          isAnimal ? 'Agregar Mascota' : 'Agregar Paciente',
+          isAnimal
+              ? (l10n?.cgAddPetButton ?? 'Agregar Mascota')
+              : (l10n?.cgAddPatientButton ?? 'Agregar Paciente'),
           style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
         ),
       ),
@@ -228,7 +251,11 @@ class _ManageCaregiverProfilesPageState extends State<ManageCaregiverProfilesPag
                             AppIcon(icon: isAnimal ? HugeIcons.strokeRoundedPawPrint : HugeIcons.strokeRoundedChartNoAxesColumn, color: AppTheme.primaryColor, size: 22),
                             const SizedBox(width: 8),
                             Text(
-                              isAnimal ? 'Resumen de Mascotas' : 'Resumen de Pacientes',
+                              isAnimal
+                                  ? (l10n?.cgSummaryPetsTitle ??
+                                      'Resumen de Mascotas')
+                                  : (l10n?.cgSummaryPatientsTitle ??
+                                      'Resumen de Pacientes'),
                               style: TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.bold,
@@ -244,7 +271,13 @@ class _ManageCaregiverProfilesPageState extends State<ManageCaregiverProfilesPag
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: Text(
-                            isAnimal ? 'Modo Animales' : (isClinico ? 'Modo Clínico' : 'Modo Familiar'),
+                            isAnimal
+                                ? (l10n?.cgModeBadgeAnimals ?? 'Modo Animales')
+                                : (isClinico
+                                    ? (l10n?.cgModeBadgeClinical ??
+                                        'Modo Clínico')
+                                    : (l10n?.cgModeBadgeFamily ??
+                                        'Modo Familiar')),
                             style: const TextStyle(
                               color: Colors.white,
                               fontSize: 11,
@@ -257,13 +290,13 @@ class _ManageCaregiverProfilesPageState extends State<ManageCaregiverProfilesPag
                     const SizedBox(height: 16),
                     Row(
                       children: [
-                        _buildStatItem('Total', countTotal.toString(), isAnimal ? HugeIcons.strokeRoundedPawPrint : HugeIcons.strokeRoundedUserGroup, Colors.blue),
+                        _buildStatItem(l10n?.cgStatTotal ?? 'Total', countTotal.toString(), isAnimal ? HugeIcons.strokeRoundedPawPrint : HugeIcons.strokeRoundedUserGroup, Colors.blue),
                         if (isAnimal)
-                          _buildStatItem('Con Microchip', countWithMicrochip.toString(), HugeIcons.strokeRoundedQrCode, Colors.teal)
+                          _buildStatItem(l10n?.cgStatMicrochip ?? 'Con Microchip', countWithMicrochip.toString(), HugeIcons.strokeRoundedQrCode, Colors.teal)
                         else if (isClinico)
-                          _buildStatItem('En Habitación', countWithRoom.toString(), HugeIcons.strokeRoundedBed, Colors.amber.shade700)
+                          _buildStatItem(l10n?.cgStatInRoom ?? 'En Habitación', countWithRoom.toString(), HugeIcons.strokeRoundedBed, Colors.amber.shade700)
                         else
-                          _buildStatItem('Vinculados', countLinked.toString(), HugeIcons.strokeRoundedLink01, Colors.teal),
+                          _buildStatItem(l10n?.cgStatLinked ?? 'Vinculados', countLinked.toString(), HugeIcons.strokeRoundedLink01, Colors.teal),
                       ],
                     ),
                   ],
@@ -272,7 +305,9 @@ class _ManageCaregiverProfilesPageState extends State<ManageCaregiverProfilesPag
               const SizedBox(height: 24),
 
               Text(
-                isAnimal ? 'Listado de Mascotas' : 'Listado de Pacientes',
+                isAnimal
+                    ? (l10n?.cgListPetsTitle ?? 'Listado de Mascotas')
+                    : (l10n?.cgListPatientsTitle ?? 'Listado de Pacientes'),
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
@@ -300,7 +335,11 @@ color: AppTheme.secondaryTextColor.withValues(alpha: 0.5),
 ),
                       const SizedBox(height: 12),
                       Text(
-                        isAnimal ? 'No tienes mascotas registradas' : 'No tienes pacientes registrados',
+                        isAnimal
+                            ? (l10n?.cgEmptyPetsTitle ??
+                                'No tienes mascotas registradas')
+                            : (l10n?.cgEmptyPatientsTitle ??
+                                'No tienes pacientes registrados'),
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
@@ -310,8 +349,10 @@ color: AppTheme.secondaryTextColor.withValues(alpha: 0.5),
                       const SizedBox(height: 6),
                       Text(
                         isAnimal
-                            ? 'Agrega a tus mascotas o pacientes veterinarios para gestionar sus medicamentos y dosis.'
-                            : 'Agrega pacientes familiares o de hospital para gestionar sus medicamentos.',
+                            ? (l10n?.cgEmptyPetsDesc ??
+                                'Agrega a tus mascotas o pacientes veterinarios para gestionar sus medicamentos y dosis.')
+                            : (l10n?.cgEmptyPatientsDesc ??
+                                'Agrega pacientes familiares o de hospital para gestionar sus medicamentos.'),
                         textAlign: TextAlign.center,
                         style: TextStyle(fontSize: 13, color: AppTheme.secondaryTextColor),
                       ),
@@ -319,7 +360,13 @@ color: AppTheme.secondaryTextColor.withValues(alpha: 0.5),
                       OutlinedButton.icon(
                         onPressed: _addProfile,
                         icon: const AppIcon(icon: HugeIcons.strokeRoundedAdd01),
-                        label: Text(isAnimal ? 'Agregar Primera Mascota' : 'Agregar Primer Paciente'),
+                        label: Text(
+                          isAnimal
+                              ? (l10n?.cgAddFirstPet ??
+                                  'Agregar Primera Mascota')
+                              : (l10n?.cgAddFirstPatient ??
+                                  'Agregar Primer Paciente'),
+                        ),
                         style: OutlinedButton.styleFrom(
                           foregroundColor: AppTheme.primaryColor,
                           side: BorderSide(color: AppTheme.primaryColor),
@@ -387,10 +434,26 @@ color: AppTheme.secondaryTextColor.withValues(alpha: 0.5),
                                     const SizedBox(height: 2),
                                     Text(
                                       profile.isAnimal
-                                          ? [profile.species, profile.breed, profile.relationship]
-                                              .where((s) => s != null && s.isNotEmpty)
-                                              .join(' • ')
-                                          : profile.relationship,
+                                          ? [
+                                              if (profile.species != null &&
+                                                  profile.species!.isNotEmpty)
+                                                CaregiverL10n.species(
+                                                  l10n,
+                                                  profile.species!,
+                                                ),
+                                              if (profile.breed != null &&
+                                                  profile.breed!.isNotEmpty)
+                                                profile.breed!,
+                                              if (profile.relationship.isNotEmpty)
+                                                CaregiverL10n.relationship(
+                                                  l10n,
+                                                  profile.relationship,
+                                                ),
+                                            ].join(' • ')
+                                          : CaregiverL10n.relationship(
+                                              l10n,
+                                              profile.relationship,
+                                            ),
                                       style: TextStyle(fontSize: 13, color: AppTheme.secondaryTextColor),
                                     ),
                                   ],
@@ -398,12 +461,12 @@ color: AppTheme.secondaryTextColor.withValues(alpha: 0.5),
                               ),
                               IconButton(
                                 icon: AppIcon(icon: HugeIcons.strokeRoundedPencilEdit02, color: AppTheme.primaryColor),
-                                tooltip: 'Editar',
+                                tooltip: l10n?.commonEdit ?? 'Editar',
                                 onPressed: () => _editProfile(profile),
                               ),
                               IconButton(
                                 icon: const AppIcon(icon: HugeIcons.strokeRoundedDelete02, color: AppTheme.errorColor),
-                                tooltip: 'Eliminar',
+                                tooltip: l10n?.commonDelete ?? 'Eliminar',
                                 onPressed: () => _deleteProfile(profile.id, profile.name),
                               ),
                             ],
@@ -414,25 +477,31 @@ color: AppTheme.secondaryTextColor.withValues(alpha: 0.5),
                             runSpacing: 6,
                             children: [
                               if (profile.species != null && profile.species!.isNotEmpty)
-                                _buildBadge(HugeIcons.strokeRoundedPawPrint, profile.species!, AppTheme.primaryColor),
+                                _buildBadge(HugeIcons.strokeRoundedPawPrint, CaregiverL10n.species(l10n, profile.species!), AppTheme.primaryColor),
                               if (profile.breed != null && profile.breed!.isNotEmpty)
                                 _buildBadge(HugeIcons.strokeRoundedInformationCircle, profile.breed!, Colors.teal),
                               if (profile.weight != null)
                                 _buildBadge(HugeIcons.strokeRoundedJusticeScale01, '${profile.weight} kg', Colors.purple),
                               if (profile.microchip != null && profile.microchip!.isNotEmpty)
-                                _buildBadge(HugeIcons.strokeRoundedQrCode, 'Chip: ${profile.microchip}', Colors.indigo),
+                                _buildBadge(HugeIcons.strokeRoundedQrCode, l10n?.cgBadgeChip(profile.microchip!) ?? 'Chip: ${profile.microchip}', Colors.indigo),
                               if (profile.category != null && profile.category!.isNotEmpty)
-                                _buildBadge(HugeIcons.strokeRoundedDashboardSquare01, profile.category!, AppTheme.primaryColor),
+                                _buildBadge(HugeIcons.strokeRoundedDashboardSquare01, CaregiverL10n.category(l10n, profile.category!), AppTheme.primaryColor),
                               if (profile.roomNumber != null && profile.roomNumber!.isNotEmpty)
-                                _buildBadge(HugeIcons.strokeRoundedDoor01, profile.isAnimal ? 'Box: ${profile.roomNumber}' : 'Hab: ${profile.roomNumber}', Colors.amber.shade800),
+                                _buildBadge(
+                                  HugeIcons.strokeRoundedDoor01,
+                                  profile.isAnimal
+                                      ? (l10n?.cgBadgeBox(profile.roomNumber!) ?? 'Box: ${profile.roomNumber}')
+                                      : (l10n?.cgBadgeRoom(profile.roomNumber!) ?? 'Hab: ${profile.roomNumber}'),
+                                  Colors.amber.shade800,
+                                ),
                               if (profile.bloodType != null && profile.bloodType!.isNotEmpty)
-                                _buildBadge(HugeIcons.strokeRoundedBloodType, profile.bloodType!, AppTheme.errorColor),
+                                _buildBadge(HugeIcons.strokeRoundedBloodType, CaregiverL10n.bloodType(l10n, profile.bloodType!), AppTheme.errorColor),
                               if (profile.isExternalUser)
-                                _buildBadge(HugeIcons.strokeRoundedLink01, 'Vinculado', Colors.teal),
+                                _buildBadge(HugeIcons.strokeRoundedLink01, l10n?.cgBadgeLinked ?? 'Vinculado', Colors.teal),
                               if (profile.allergies != null && profile.allergies!.isNotEmpty)
-                                _buildBadge(HugeIcons.strokeRoundedAlert02, 'Alergias: ${profile.allergies}', Colors.orange.shade800),
+                                _buildBadge(HugeIcons.strokeRoundedAlert02, l10n?.cgBadgeAllergies(profile.allergies!) ?? 'Alergias: ${profile.allergies}', Colors.orange.shade800),
                               if (profile.notes != null && profile.notes!.isNotEmpty)
-                                _buildBadge(HugeIcons.strokeRoundedNote01, 'Con notas', Colors.blueGrey),
+                                _buildBadge(HugeIcons.strokeRoundedNote01, l10n?.cgBadgeHasNotes ?? 'Con notas', Colors.blueGrey),
                             ],
                           ),
                         ],

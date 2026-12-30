@@ -29,6 +29,7 @@ class _DatosPrivacidadPageState extends State<DatosPrivacidadPage> {
   bool _isLoading = false;
 
   Future<void> _clearMedicationHistory() async {
+    final l10n = AppLocalizations.of(context);
     final authService = context.read<AuthService>();
     final firestoreService = context.read<FirestoreService>();
     final subNotifier = context.read<SubscriptionNotifier>();
@@ -75,7 +76,10 @@ class _DatosPrivacidadPageState extends State<DatosPrivacidadPage> {
           ..hideCurrentSnackBar()
           ..showSnackBar(
             SnackBar(
-              content: const Text('Historial de medicamentos eliminado con éxito.'),
+              content: Text(
+                l10n?.privacyHistoryDeletedSnack ??
+                    'Historial de medicamentos eliminado con éxito.',
+              ),
               backgroundColor: AppTheme.successColor,
               duration: const Duration(seconds: 3),
             ),
@@ -87,7 +91,10 @@ class _DatosPrivacidadPageState extends State<DatosPrivacidadPage> {
           ..hideCurrentSnackBar()
           ..showSnackBar(
             SnackBar(
-              content: Text('Error al eliminar historial: $e'),
+              content: Text(
+                l10n?.privacyHistoryDeleteErrorSnack('$e') ??
+                    'Error al eliminar historial: $e',
+              ),
               backgroundColor: AppTheme.errorColor,
               duration: const Duration(seconds: 3),
             ),
@@ -103,25 +110,32 @@ class _DatosPrivacidadPageState extends State<DatosPrivacidadPage> {
   }
 
   void _confirmClearHistory(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     showDialog(
       context: context,
       builder: (BuildContext dialogContext) {
         return AlertDialog(
           backgroundColor: Theme.of(context).cardColor,
-          title: const Row(
+          title: Row(
             children: [
-              AppIcon(icon: HugeIcons.strokeRoundedAlert02, color: AppTheme.errorColor),
-              SizedBox(width: 8),
-              Expanded(child: Text('¿Eliminar historial médico?')),
+              const AppIcon(icon: HugeIcons.strokeRoundedAlert02, color: AppTheme.errorColor),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  l10n?.privacyClearHistoryDialogTitle ??
+                      '¿Eliminar historial médico?',
+                ),
+              ),
             ],
           ),
-          content: const Text(
-            'Esta acción eliminará de forma permanente todos tus medicamentos registrados y sus recordatorios programados. Esta acción no se puede deshacer.\n\n¿Deseas continuar?',
+          content: Text(
+            l10n?.privacyClearHistoryDialogBody ??
+                'Esta acción eliminará de forma permanente todos tus medicamentos registrados y sus recordatorios programados. Esta acción no se puede deshacer.\n\n¿Deseas continuar?',
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Cancelar'),
+              child: Text(l10n?.commonCancel ?? 'Cancelar'),
             ),
             TextButton(
               onPressed: () {
@@ -129,7 +143,7 @@ class _DatosPrivacidadPageState extends State<DatosPrivacidadPage> {
                 _clearMedicationHistory();
               },
               style: TextButton.styleFrom(foregroundColor: AppTheme.errorColor),
-              child: const Text('Eliminar Todo'),
+              child: Text(l10n?.privacyDeleteAllButton ?? 'Eliminar Todo'),
             ),
           ],
         );
@@ -138,6 +152,7 @@ class _DatosPrivacidadPageState extends State<DatosPrivacidadPage> {
   }
 
   Future<void> _clearChatHistory() async {
+    final l10n = AppLocalizations.of(context);
     final authService = context.read<AuthService>();
     final firestoreService = context.read<FirestoreService>();
     final user = authService.currentUser;
@@ -161,7 +176,10 @@ class _DatosPrivacidadPageState extends State<DatosPrivacidadPage> {
           ..hideCurrentSnackBar()
           ..showSnackBar(
             SnackBar(
-              content: const Text('Historial de chats con Midi eliminado con éxito.'),
+              content: Text(
+                l10n?.privacyChatsDeletedSnack ??
+                    'Historial de chats con Midi eliminado con éxito.',
+              ),
               backgroundColor: AppTheme.successColor,
               duration: const Duration(seconds: 3),
             ),
@@ -173,7 +191,10 @@ class _DatosPrivacidadPageState extends State<DatosPrivacidadPage> {
           ..hideCurrentSnackBar()
           ..showSnackBar(
             SnackBar(
-              content: Text('Error al eliminar chats: $e'),
+              content: Text(
+                l10n?.privacyChatsDeleteErrorSnack('$e') ??
+                    'Error al eliminar chats: $e',
+              ),
               backgroundColor: AppTheme.errorColor,
               duration: const Duration(seconds: 3),
             ),
@@ -189,25 +210,32 @@ class _DatosPrivacidadPageState extends State<DatosPrivacidadPage> {
   }
 
   void _confirmClearChatHistory(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     showDialog(
       context: context,
       builder: (BuildContext dialogContext) {
         return AlertDialog(
           backgroundColor: Theme.of(context).cardColor,
-          title: const Row(
+          title: Row(
             children: [
-              AppIcon(icon: HugeIcons.strokeRoundedAlert02, color: AppTheme.errorColor),
-              SizedBox(width: 8),
-              Expanded(child: Text('¿Eliminar chats con Midi?')),
+              const AppIcon(icon: HugeIcons.strokeRoundedAlert02, color: AppTheme.errorColor),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  l10n?.privacyClearChatsDialogTitle ??
+                      '¿Eliminar chats con Midi?',
+                ),
+              ),
             ],
           ),
-          content: const Text(
-            'Esta acción eliminará de forma permanente todo tu historial de conversaciones con el asistente Midi. Esta acción no se puede deshacer.\n\n¿Deseas continuar?',
+          content: Text(
+            l10n?.privacyClearChatsDialogBody ??
+                'Esta acción eliminará de forma permanente todo tu historial de conversaciones con el asistente Midi. Esta acción no se puede deshacer.\n\n¿Deseas continuar?',
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Cancelar'),
+              child: Text(l10n?.commonCancel ?? 'Cancelar'),
             ),
             TextButton(
               onPressed: () {
@@ -215,7 +243,7 @@ class _DatosPrivacidadPageState extends State<DatosPrivacidadPage> {
                 _clearChatHistory();
               },
               style: TextButton.styleFrom(foregroundColor: AppTheme.errorColor),
-              child: const Text('Eliminar Todo'),
+              child: Text(l10n?.privacyDeleteAllButton ?? 'Eliminar Todo'),
             ),
           ],
         );
@@ -227,6 +255,7 @@ class _DatosPrivacidadPageState extends State<DatosPrivacidadPage> {
     String? password,
     bool reauthenticated = false,
   }) async {
+    final l10n = AppLocalizations.of(context);
     final authService = context.read<AuthService>();
     final profileNotifier = context.read<ProfileNotifier>();
     final caregiverNotifier = context.read<CaregiverNotifier>();
@@ -255,7 +284,10 @@ class _DatosPrivacidadPageState extends State<DatosPrivacidadPage> {
         ..hideCurrentSnackBar()
         ..showSnackBar(
           SnackBar(
-            content: const Text('Tu cuenta y todos tus datos fueron eliminados correctamente.'),
+            content: Text(
+              l10n?.privacyAccountDeletedSnack ??
+                  'Tu cuenta y todos tus datos fueron eliminados correctamente.',
+            ),
             backgroundColor: AppTheme.successColor,
             duration: const Duration(seconds: 4),
           ),
@@ -276,7 +308,11 @@ class _DatosPrivacidadPageState extends State<DatosPrivacidadPage> {
         ..hideCurrentSnackBar()
         ..showSnackBar(
           SnackBar(
-            content: Text(result.error ?? 'Error al eliminar la cuenta.'),
+            content: Text(
+              result.error ??
+                  (l10n?.privacyAccountDeleteErrorFallback ??
+                      'Error al eliminar la cuenta.'),
+            ),
             backgroundColor: AppTheme.errorColor,
           ),
         );
@@ -284,6 +320,7 @@ class _DatosPrivacidadPageState extends State<DatosPrivacidadPage> {
   }
 
   void _promptGoogleReauth() async {
+    final l10n = AppLocalizations.of(context);
     final authService = context.read<AuthService>();
     final reauthResult = await authService.reauthenticateWithGoogle();
     if (!mounted) return;
@@ -294,7 +331,11 @@ class _DatosPrivacidadPageState extends State<DatosPrivacidadPage> {
         ..hideCurrentSnackBar()
         ..showSnackBar(
           SnackBar(
-            content: Text(reauthResult.error ?? 'Error al reautenticar con Google.'),
+            content: Text(
+              reauthResult.error ??
+                  (l10n?.privacyGoogleReauthErrorFallback ??
+                      'Error al reautenticar con Google.'),
+            ),
             backgroundColor: AppTheme.errorColor,
           ),
         );
@@ -302,27 +343,29 @@ class _DatosPrivacidadPageState extends State<DatosPrivacidadPage> {
   }
 
   void _promptPasswordReauth() {
+    final l10n = AppLocalizations.of(context);
     final passwordController = TextEditingController();
     showDialog<void>(
       context: context,
       builder: (dialogCtx) => AlertDialog(
-        title: const Text('Confirma tu contraseña'),
+        title: Text(l10n?.privacyReauthTitle ?? 'Confirma tu contraseña'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Por motivos de seguridad, introduce tu contraseña actual para confirmar la eliminación definitiva de tu cuenta:',
-              style: TextStyle(fontSize: 13),
+            Text(
+              l10n?.privacyReauthBody ??
+                  'Por motivos de seguridad, introduce tu contraseña actual para confirmar la eliminación definitiva de tu cuenta:',
+              style: const TextStyle(fontSize: 13),
             ),
             const SizedBox(height: 16),
             TextField(
               controller: passwordController,
               obscureText: true,
-              decoration: const InputDecoration(
-                labelText: 'Contraseña',
-                border: OutlineInputBorder(),
-                prefixIcon: AppIcon(icon: HugeIcons.strokeRoundedSquareLock02),
+              decoration: InputDecoration(
+                labelText: l10n?.privacyReauthPasswordLabel ?? 'Contraseña',
+                border: const OutlineInputBorder(),
+                prefixIcon: const AppIcon(icon: HugeIcons.strokeRoundedSquareLock02),
               ),
             ),
           ],
@@ -330,7 +373,7 @@ class _DatosPrivacidadPageState extends State<DatosPrivacidadPage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogCtx),
-            child: const Text('Cancelar'),
+            child: Text(l10n?.commonCancel ?? 'Cancelar'),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: AppTheme.errorColor),
@@ -341,7 +384,10 @@ class _DatosPrivacidadPageState extends State<DatosPrivacidadPage> {
                 _handleDeleteAccount(password: pwd);
               }
             },
-            child: const Text('Confirmar Eliminación', style: TextStyle(color: Colors.white)),
+            child: Text(
+              l10n?.privacyReauthConfirmButton ?? 'Confirmar Eliminación',
+              style: const TextStyle(color: Colors.white),
+            ),
           ),
         ],
       ),
@@ -349,31 +395,34 @@ class _DatosPrivacidadPageState extends State<DatosPrivacidadPage> {
   }
 
   void _confirmDeleteAccount(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     showDialog(
       context: context,
       builder: (BuildContext dialogContext) {
         return AlertDialog(
           backgroundColor: Theme.of(context).cardColor,
-          title: const Row(
+          title: Row(
             children: [
-              AppIcon(icon: HugeIcons.strokeRoundedAlert02, color: AppTheme.errorColor, size: 28),
-              SizedBox(width: 8),
+              const AppIcon(icon: HugeIcons.strokeRoundedAlert02, color: AppTheme.errorColor, size: 28),
+              const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  '¿Eliminar cuenta permanentemente?',
-                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+                  l10n?.privacyDeleteAccountDialogTitle ??
+                      '¿Eliminar cuenta permanentemente?',
+                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
                 ),
               ),
             ],
           ),
-          content: const Text(
-            'Esta acción es definitiva e IRREVERSIBLE.\n\nSe eliminarán permanentemente de la base de datos de MedDue:\n• Tu cuenta y credenciales de acceso\n• Todos tus tratamientos y recordatorios\n• Tus perfiles de cuidadores o mascotas gestionados\n• Tu historial médico y de consultas con Midi\n\n¿Estás seguro de que deseas continuar?',
-            style: TextStyle(fontSize: 13.5, height: 1.4),
+          content: Text(
+            l10n?.privacyDeleteAccountDialogBody ??
+                'Esta acción es definitiva e IRREVERSIBLE.\n\nSe eliminarán permanentemente de la base de datos de MedDue:\n• Tu cuenta y credenciales de acceso\n• Todos tus tratamientos y recordatorios\n• Tus perfiles de cuidadores o mascotas gestionados\n• Tu historial médico y de consultas con Midi\n\n¿Estás seguro de que deseas continuar?',
+            style: const TextStyle(fontSize: 13.5, height: 1.4),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Cancelar'),
+              child: Text(l10n?.commonCancel ?? 'Cancelar'),
             ),
             TextButton(
               onPressed: () {
@@ -384,7 +433,9 @@ class _DatosPrivacidadPageState extends State<DatosPrivacidadPage> {
                 foregroundColor: AppTheme.errorColor,
                 textStyle: const TextStyle(fontWeight: FontWeight.bold),
               ),
-              child: const Text('Eliminar Mi Cuenta'),
+              child: Text(
+                l10n?.privacyDeleteMyAccountButton ?? 'Eliminar Mi Cuenta',
+              ),
             ),
           ],
         );

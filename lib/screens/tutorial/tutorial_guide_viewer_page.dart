@@ -126,7 +126,7 @@ class _TutorialGuideViewerPageState extends State<TutorialGuideViewerPage> {
                     children: [
                       IconButton(
                         onPressed: () => Navigator.pop(context, _markedCompleted),
-                        tooltip: 'Cerrar guía',
+                        tooltip: AppLocalizations.of(context)?.tutorialGuideCloseTooltip ?? 'Cerrar guía',
                         icon: AppIcon(
                           icon: HugeIcons.strokeRoundedCancel01,
                           size: 22,
@@ -163,7 +163,7 @@ class _TutorialGuideViewerPageState extends State<TutorialGuideViewerPage> {
                       TextButton(
                         onPressed: _finish,
                         child: Text(
-                          'Saltar',
+                          AppLocalizations.of(context)?.tutorialSkip ?? 'Saltar',
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
@@ -518,6 +518,7 @@ class _TutorialIllustrationCard extends StatelessWidget {
   }
 
   Widget _buildContent(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final titleColor = isDark ? Colors.white : const Color(0xFF0F172A);
     final subColor =
         isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
@@ -532,8 +533,8 @@ class _TutorialIllustrationCard extends StatelessWidget {
               titleColor: titleColor,
               subColor: subColor,
               time: '08:00 a.m.',
-              name: 'Losartán 50 mg',
-              status: 'Tomada',
+              name: l10n?.tutorialIllusCoreLosartan ?? 'Losartán 50 mg',
+              status: l10n?.doseStatusTaken ?? 'Tomada',
               statusColor: const Color(0xFF059669),
             ),
             const SizedBox(height: 8),
@@ -542,19 +543,26 @@ class _TutorialIllustrationCard extends StatelessWidget {
               titleColor: titleColor,
               subColor: subColor,
               time: '02:00 p.m.',
-              name: 'Vitamina D3',
-              status: 'Pendiente',
+              name: l10n?.tutorialIllusCoreVitaminD ?? 'Vitamina D3',
+              status: l10n?.doseStatusPending ?? 'Pendiente',
               statusColor: accentColor,
             ),
           ],
         );
 
       case TutorialIllustrationType.coreCalendar:
+        final isEn = l10n?.localeName.startsWith('en') ?? false;
+        final isPt = l10n?.localeName.startsWith('pt') ?? false;
+        final days = isEn
+            ? ['M', 'T', 'W', 'T', 'F', 'S', 'S']
+            : (isPt
+                ? ['S', 'T', 'Q', 'Q', 'S', 'S', 'D']
+                : ['L', 'M', 'X', 'J', 'V', 'S', 'D']);
         return Column(
           children: [
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: ['L', 'M', 'X', 'J', 'V', 'S', 'D'].asMap().entries.map((e) {
+              children: days.asMap().entries.map((e) {
                 final selected = e.key == 4;
                 return Expanded(
                   child: Container(
@@ -593,7 +601,8 @@ class _TutorialIllustrationCard extends StatelessWidget {
             _miniBadgeRow(
               innerBg: innerBg,
               icon: HugeIcons.strokeRoundedCalendar01,
-              text: 'Vista semanal y mensual sincronizada',
+              text: l10n?.tutorialIllusCoreCalendarSync ??
+                  'Vista semanal y mensual sincronizada',
               color: accentColor,
               titleColor: titleColor,
             ),
@@ -626,7 +635,7 @@ class _TutorialIllustrationCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Adherencia óptima',
+                    l10n?.tutorialIllusCoreOptimalAdh ?? 'Adherencia óptima',
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w800,
@@ -635,7 +644,8 @@ class _TutorialIllustrationCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Racha de 14 días sin olvidar tus tomas.',
+                    l10n?.tutorialIllusCoreStreak ??
+                        'Racha de 14 días sin olvidar tus tomas.',
                     style: TextStyle(fontSize: 12, color: subColor),
                   ),
                 ],
@@ -648,7 +658,8 @@ class _TutorialIllustrationCard extends StatelessWidget {
         return _miniBadgeRow(
           innerBg: innerBg,
           icon: HugeIcons.strokeRoundedRobot01,
-          text: '“¿Puedo tomar este medicamento con el desayuno?”',
+          text: l10n?.tutorialIllusCoreMidiQ ??
+              '“¿Puedo tomar este medicamento con el desayuno?”',
           color: accentColor,
           titleColor: titleColor,
         );
@@ -674,7 +685,7 @@ class _TutorialIllustrationCard extends StatelessWidget {
                   const SizedBox(width: 8),
                   Flexible(
                     child: Text(
-                      'Abuelo Carlos',
+                      l10n?.tutorialIllusCaregiverGrandpa ?? 'Abuelo Carlos',
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 13,
@@ -698,9 +709,27 @@ class _TutorialIllustrationCard extends StatelessWidget {
               runSpacing: 6,
               alignment: WrapAlignment.center,
               children: [
-                _chip('Mi Perfil', accentColor, innerBg, titleColor, false),
-                _chip('Todos', accentColor, innerBg, titleColor, false),
-                _chip('Abuelo', accentColor, innerBg, titleColor, true),
+                _chip(
+                  l10n?.tutorialIllusCaregiverMyProfile ?? 'Mi Perfil',
+                  accentColor,
+                  innerBg,
+                  titleColor,
+                  false,
+                ),
+                _chip(
+                  l10n?.tutorialIllusCaregiverAll ?? 'Todos',
+                  accentColor,
+                  innerBg,
+                  titleColor,
+                  false,
+                ),
+                _chip(
+                  l10n?.tutorialIllusCaregiverShortName ?? 'Abuelo',
+                  accentColor,
+                  innerBg,
+                  titleColor,
+                  true,
+                ),
               ],
             ),
           ],
@@ -712,7 +741,8 @@ class _TutorialIllustrationCard extends StatelessWidget {
             _miniBadgeRow(
               innerBg: innerBg,
               icon: HugeIcons.strokeRoundedUserGroup,
-              text: 'Abuelo Carlos · Familiar vinculado',
+              text: l10n?.tutorialIllusCaregiverLinked ??
+                  'Abuelo Carlos · Familiar vinculado',
               color: accentColor,
               titleColor: titleColor,
             ),
@@ -720,7 +750,8 @@ class _TutorialIllustrationCard extends StatelessWidget {
             _miniBadgeRow(
               innerBg: innerBg,
               icon: HugeIcons.strokeRoundedQrCode,
-              text: 'Vinculado en vivo por QR o enlace',
+              text: l10n?.tutorialIllusCaregiverLiveQr ??
+                  'Vinculado en vivo por QR o enlace',
               color: const Color(0xFF0D9488),
               titleColor: titleColor,
             ),
@@ -730,8 +761,9 @@ class _TutorialIllustrationCard extends StatelessWidget {
       case TutorialIllustrationType.caregiverMissedAlert:
       case TutorialIllustrationType.animalMissedAlert:
         final msg = type == TutorialIllustrationType.animalMissedAlert
-            ? '⚠️ Dosis pendiente para Michi'
-            : '⚠️ Abuelo Carlos aún no marcó su dosis';
+            ? (l10n?.tutorialIllusAnimalAlert ?? '⚠️ Dosis pendiente para Michi')
+            : (l10n?.tutorialIllusCaregiverAlert ??
+                '⚠️ Abuelo Carlos aún no marcó su dosis');
         return Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
@@ -754,7 +786,8 @@ class _TutorialIllustrationCard extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               Text(
-                'Pasaron 5 min. Puedes marcarla o avisarle.',
+                l10n?.tutorialIllusAlertDelay ??
+                    'Pasaron 5 min. Puedes marcarla o avisarle.',
                 style: TextStyle(fontSize: 11.5, color: subColor),
               ),
               const SizedBox(height: 10),
@@ -762,9 +795,9 @@ class _TutorialIllustrationCard extends StatelessWidget {
                 spacing: 6,
                 runSpacing: 6,
                 children: [
-                  _chip('Tomar', const Color(0xFF059669), innerBg, titleColor, true),
-                  _chip('Omitir', const Color(0xFFEF4444), innerBg, titleColor, false),
-                  _chip('Aplazar', const Color(0xFFD97706), innerBg, titleColor, false),
+                  _chip(l10n?.tutorialIllusActionTake ?? 'Tomar', const Color(0xFF059669), innerBg, titleColor, true),
+                  _chip(l10n?.tutorialIllusActionSkip ?? 'Omitir', const Color(0xFFEF4444), innerBg, titleColor, false),
+                  _chip(l10n?.tutorialIllusActionSnooze ?? 'Aplazar', const Color(0xFFD97706), innerBg, titleColor, false),
                 ],
               ),
             ],
@@ -775,7 +808,8 @@ class _TutorialIllustrationCard extends StatelessWidget {
         return _miniBadgeRow(
           innerBg: innerBg,
           icon: HugeIcons.strokeRoundedUserCircle,
-          text: 'Ocultar "Mi Perfil": Desactivado (tus recetas siguen visibles)',
+          text: l10n?.tutorialIllusHideMyProfile ??
+              'Ocultar "Mi Perfil": Desactivado (tus recetas siguen visibles)',
           color: accentColor,
           titleColor: titleColor,
         );
@@ -804,7 +838,7 @@ class _TutorialIllustrationCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Michi · Felino',
+                      l10n?.tutorialIllusAnimalCardTitle ?? 'Michi · Felino',
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w800,
@@ -813,7 +847,8 @@ class _TutorialIllustrationCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '4.2 kg · Box 3 · Chip activo',
+                      l10n?.tutorialIllusAnimalCardSub ??
+                          '4.2 kg · Box 3 · Chip activo',
                       style: TextStyle(fontSize: 12, color: subColor),
                     ),
                   ],
@@ -829,9 +864,9 @@ class _TutorialIllustrationCard extends StatelessWidget {
           runSpacing: 8,
           alignment: WrapAlignment.center,
           children: [
-            _chip('Familia', const Color(0xFF7C3AED), innerBg, titleColor, false),
-            _chip('Mascotas', accentColor, innerBg, titleColor, true),
-            _chip('Mi Perfil', const Color(0xFF2563EB), innerBg, titleColor, false),
+            _chip(l10n?.tutorialIllusFamilyChip ?? 'Familia', const Color(0xFF7C3AED), innerBg, titleColor, false),
+            _chip(l10n?.tutorialIllusPetsChip ?? 'Mascotas', accentColor, innerBg, titleColor, true),
+            _chip(l10n?.tutorialIllusCaregiverMyProfile ?? 'Mi Perfil', const Color(0xFF2563EB), innerBg, titleColor, false),
           ],
         );
 
@@ -839,7 +874,8 @@ class _TutorialIllustrationCard extends StatelessWidget {
         return _miniBadgeRow(
           innerBg: innerBg,
           icon: HugeIcons.strokeRoundedUserGroup,
-          text: 'Equipo Veterinario sincronizado en tiempo real',
+          text: l10n?.tutorialIllusVetTeamSync ??
+              'Equipo Veterinario sincronizado en tiempo real',
           color: accentColor,
           titleColor: titleColor,
         );
@@ -850,7 +886,8 @@ class _TutorialIllustrationCard extends StatelessWidget {
             _miniBadgeRow(
               innerBg: innerBg,
               icon: HugeIcons.strokeRoundedCrown,
-              text: 'Recetas y perfiles ilimitados',
+              text: l10n?.tutorialIllusProUnlimited ??
+                  'Recetas y perfiles ilimitados',
               color: accentColor,
               titleColor: titleColor,
             ),
@@ -858,7 +895,8 @@ class _TutorialIllustrationCard extends StatelessWidget {
             _miniBadgeRow(
               innerBg: innerBg,
               icon: HugeIcons.strokeRoundedTick02,
-              text: 'Widgets interactivos en inicio',
+              text: l10n?.tutorialIllusProWidgets ??
+                  'Widgets interactivos en inicio',
               color: const Color(0xFF059669),
               titleColor: titleColor,
             ),
@@ -869,7 +907,8 @@ class _TutorialIllustrationCard extends StatelessWidget {
         return _miniBadgeRow(
           innerBg: innerBg,
           icon: HugeIcons.strokeRoundedSparkles,
-          text: 'Asistente Midi IA con voz en tiempo real',
+          text: l10n?.tutorialIllusProMidiVoice ??
+              'Asistente Midi IA con voz en tiempo real',
           color: accentColor,
           titleColor: titleColor,
         );
@@ -878,7 +917,8 @@ class _TutorialIllustrationCard extends StatelessWidget {
         return _miniBadgeRow(
           innerBg: innerBg,
           icon: HugeIcons.strokeRoundedFile02,
-          text: 'Informe clínico de adherencia listo en PDF',
+          text: l10n?.tutorialIllusProPdfReady ??
+              'Informe clínico de adherencia listo en PDF',
           color: accentColor,
           titleColor: titleColor,
         );
@@ -904,7 +944,8 @@ class _TutorialIllustrationCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Comparte por QR o enlace',
+                    l10n?.tutorialIllusProShareTitle ??
+                        'Comparte por QR o enlace',
                     style: TextStyle(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w800,
@@ -913,7 +954,8 @@ class _TutorialIllustrationCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 3),
                   Text(
-                    'Hasta 5 familiares o 50 miembros de equipo.',
+                    l10n?.tutorialIllusProShareSub ??
+                        'Hasta 5 familiares o 50 miembros de equipo.',
                     style: TextStyle(fontSize: 11.8, color: subColor),
                   ),
                 ],

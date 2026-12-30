@@ -2,6 +2,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
+import 'package:meditime/core/l10n_helper.dart';
+import 'package:meditime/core/utils.dart';
+import 'package:meditime/l10n/generated/app_localizations.dart';
 import 'package:meditime/models/tratamiento.dart';
 import 'package:meditime/screens/medication/detalle_receta_page.dart';
 import 'package:meditime/theme/app_theme.dart';
@@ -93,16 +96,23 @@ class _TreatmentAccordionCardState extends State<TreatmentAccordionCard>
 
     final palette = AppTheme.of(context);
     final showBorder = AppTheme.showCardBorderOf(context);
+    final l10n = AppLocalizations.of(context);
+    final dateLocale = resolveDateLocale(context);
 
     final tierColor = _getAdherenceTierColor(adherence);
 
     // Subtítulo con presentación y posología si están disponibles
     final subtitleParts = <String>[];
     if (widget.tratamiento.presentacion.trim().isNotEmpty) {
-      subtitleParts.add(widget.tratamiento.presentacion.trim());
+      subtitleParts.add(
+        AppUtils.localizePresentation(context, widget.tratamiento.presentacion.trim()),
+      );
     }
     if (widget.tratamiento.intervaloDosis.inHours > 0) {
-      subtitleParts.add("Cada ${widget.tratamiento.intervaloDosis.inHours}h");
+      final hours = widget.tratamiento.intervaloDosis.inHours;
+      subtitleParts.add(
+        l10n?.treatmentEveryHoursCompact(hours) ?? "Cada ${hours}h",
+      );
     }
     final subtitleText = subtitleParts.join(" · ");
 
@@ -251,20 +261,22 @@ size: 22,
                               children: [
                                 _buildDetailItem(
                                   HugeIcons.strokeRoundedCalendar04,
-                                  "Inicio",
-                                  DateFormat('dd MMM yyyy', 'es')
+                                  l10n?.treatmentStartLabel ?? "Inicio",
+                                  DateFormat('dd MMM yyyy', dateLocale)
                                       .format(widget.tratamiento.fechaInicioTratamiento),
                                 ),
                                 _buildDetailItem(
                                   HugeIcons.strokeRoundedCalendar04,
-                                  "Fin",
-                                  DateFormat('dd MMM yyyy', 'es')
+                                  l10n?.treatmentEndLabel ?? "Fin",
+                                  DateFormat('dd MMM yyyy', dateLocale)
                                       .format(widget.tratamiento.fechaFinTratamiento),
                                 ),
                                 _buildDetailItem(
                                   HugeIcons.strokeRoundedClock01,
-                                  "Dosis",
-                                  "Cada ${widget.tratamiento.intervaloDosis.inHours} h",
+                                  l10n?.treatmentDoseLabel ?? "Dosis",
+                                  l10n?.treatmentEveryHoursSpaced(
+                                          widget.tratamiento.intervaloDosis.inHours) ??
+                                      "Cada ${widget.tratamiento.intervaloDosis.inHours} h",
                                 ),
                               ],
                             ),
@@ -273,7 +285,7 @@ size: 22,
                               children: [
                                 Expanded(
                                   child: _buildMiniStatChip(
-                                    "Tomadas",
+                                    l10n?.reportsTakenDoses ?? "Tomadas",
                                     tomadas,
                                     AppTheme.successColor,
                                     showBorder: showBorder,
@@ -282,7 +294,7 @@ size: 22,
                                 const SizedBox(width: 6),
                                 Expanded(
                                   child: _buildMiniStatChip(
-                                    "Omitidas",
+                                    l10n?.reportsSkippedDoses ?? "Omitidas",
                                     omitidas,
                                     AppTheme.errorColor,
                                     showBorder: showBorder,
@@ -291,7 +303,7 @@ size: 22,
                                 const SizedBox(width: 6),
                                 Expanded(
                                   child: _buildMiniStatChip(
-                                    "Notificadas",
+                                    l10n?.reportsNotifiedDoses ?? "Notificadas",
                                     notificadasCount,
                                     Colors.amber,
                                     showBorder: showBorder,
@@ -300,7 +312,7 @@ size: 22,
                                 const SizedBox(width: 6),
                                 Expanded(
                                   child: _buildMiniStatChip(
-                                    "Aplazadas",
+                                    l10n?.reportsSnoozedDoses ?? "Aplazadas",
                                     aplazadasCount,
                                     Colors.orange,
                                     showBorder: showBorder,
@@ -350,7 +362,8 @@ color: AppTheme.primaryColor,
 ),
                                         const SizedBox(width: 8),
                                         Text(
-                                          "Ver detalle completo del medicamento",
+                                          l10n?.treatmentViewFullDetail ??
+                                              "Ver detalle completo del medicamento",
                                           style: TextStyle(
                                             fontSize: 12,
                                             fontWeight: FontWeight.bold,

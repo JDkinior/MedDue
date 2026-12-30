@@ -83,6 +83,7 @@ class _TutorialHubPageState extends State<TutorialHubPage> {
     SubscriptionNotifier sub,
   ) async {
     HapticFeedback.lightImpact();
+    final l10n = AppLocalizations.of(context);
     final navigator = Navigator.of(context);
 
     VoidCallback? cta;
@@ -90,7 +91,7 @@ class _TutorialHubPageState extends State<TutorialHubPage> {
 
     switch (module.id) {
       case TutorialModuleId.core:
-        ctaLabel = 'Iniciar recorrido en pantalla';
+        ctaLabel = l10n?.tutorialCtaStartTour ?? 'Iniciar recorrido en pantalla';
         cta = () {
           navigator.pop(true);
           navigator.pop(true);
@@ -98,7 +99,7 @@ class _TutorialHubPageState extends State<TutorialHubPage> {
         break;
       case TutorialModuleId.caregiver:
         if (sub.canUseCaregiverMode) {
-          ctaLabel = 'Gestionar Pacientes';
+          ctaLabel = l10n?.tutorialCtaManagePatients ?? 'Gestionar Pacientes';
           cta = () {
             navigator.pop(true);
             navigator.push(
@@ -109,13 +110,15 @@ class _TutorialHubPageState extends State<TutorialHubPage> {
             );
           };
         } else {
-          ctaLabel = 'Ver MedDue Pro Familiar';
+          ctaLabel =
+              l10n?.tutorialCtaViewProFamily ?? 'Ver MedDue Pro Familiar';
           cta = () {
             navigator.pop(true);
             navigator.push(
               MaterialPageRoute(
                 builder: (_) => SubscriptionPage(
-                  sourceFeature: 'el Modo Cuidador Familiar y alertas',
+                  sourceFeature: l10n?.tutorialCtaSourceCaregiver ??
+                      'el Modo Cuidador Familiar y alertas',
                   initialSegment: PlanSegment.personalFamily,
                   initialPlanId: SubscriptionPlans.proFamily.id,
                   openCatalogDirectly: true,
@@ -127,7 +130,7 @@ class _TutorialHubPageState extends State<TutorialHubPage> {
         break;
       case TutorialModuleId.animals:
         if (sub.canUseAnimalMode) {
-          ctaLabel = 'Gestionar Mascotas';
+          ctaLabel = l10n?.tutorialCtaManagePets ?? 'Gestionar Mascotas';
           cta = () {
             navigator.pop(true);
             navigator.push(
@@ -138,13 +141,15 @@ class _TutorialHubPageState extends State<TutorialHubPage> {
             );
           };
         } else {
-          ctaLabel = 'Ver Planes con Mascotas';
+          ctaLabel =
+              l10n?.tutorialCtaViewPetPlans ?? 'Ver Planes con Mascotas';
           cta = () {
             navigator.pop(true);
             navigator.push(
               MaterialPageRoute(
                 builder: (_) => SubscriptionPage(
-                  sourceFeature: 'el Modo Mascotas y Veterinaria',
+                  sourceFeature: l10n?.tutorialCtaSourceAnimal ??
+                      'el Modo Mascotas y Veterinaria',
                   initialSegment: PlanSegment.enterprise,
                   initialPlanId: SubscriptionPlans.vetClinic.id,
                   openCatalogDirectly: true,
@@ -155,7 +160,9 @@ class _TutorialHubPageState extends State<TutorialHubPage> {
         }
         break;
       case TutorialModuleId.pro:
-        ctaLabel = sub.isPremium ? 'Gestionar mi plan' : 'Explorar MedDue Pro';
+        ctaLabel = sub.isPremium
+            ? (l10n?.tutorialCtaManageMyPlan ?? 'Gestionar mi plan')
+            : (l10n?.tutorialCtaExplorePro ?? 'Explorar MedDue Pro');
         cta = () {
           navigator.pop(true);
           navigator.push(

@@ -13,6 +13,8 @@ import 'package:meditime/theme/app_theme.dart';
 import 'package:meditime/screens/reports/reportes_page.dart';
 import 'package:meditime/widgets/chat/chat_helpers.dart';
 import 'package:meditime/core/app_icons.dart';
+import 'package:meditime/core/l10n_helper.dart';
+import 'package:meditime/l10n/generated/app_localizations.dart';
 
 class AdherenceChartCard extends StatefulWidget {
   final Map<String, dynamic>? arguments;
@@ -34,26 +36,14 @@ class _AdherenceChartCardState extends State<AdherenceChartCard> {
     String label,
     ReportInterval targetInterval,
   })
-  _resolvePeriodConfig() {
+  _resolvePeriodConfig(BuildContext context, AppLocalizations? l10n) {
     final now = DateTime.now();
     DateTime startDate;
     DateTime endDate = DateTime(now.year, now.month, now.day, 23, 59, 59, 999);
     ReportInterval targetInterval = ReportInterval.semana;
 
-    const months = [
-      'ene',
-      'feb',
-      'mar',
-      'abr',
-      'may',
-      'jun',
-      'jul',
-      'ago',
-      'sep',
-      'oct',
-      'nov',
-      'dic',
-    ];
+    final dateLocale = resolveDateLocale(context);
+    String fmtDayMonth(DateTime d) => DateFormat('d MMM', dateLocale).format(d);
     final args = widget.arguments ?? {};
     final String? periodoType =
         args['periodo']?.toString().toLowerCase().trim();
@@ -92,23 +82,27 @@ class _AdherenceChartCardState extends State<AdherenceChartCard> {
       );
       targetInterval = ReportInterval.todo;
       label =
-          '${startDate.day} ${months[startDate.month - 1]} - ${endDate.day} ${months[endDate.month - 1]} ${endDate.year}';
+          '${fmtDayMonth(startDate)} - ${fmtDayMonth(endDate)} ${endDate.year}';
     } else if (periodoType == 'dia' || periodoType == 'hoy' || daysCount == 1) {
       startDate = DateTime(now.year, now.month, now.day);
       endDate = DateTime(now.year, now.month, now.day, 23, 59, 59, 999);
       targetInterval = ReportInterval.semana;
-      label = '${now.day} ${months[now.month - 1]} ${now.year} (Hoy)';
+      final dateStr = '${fmtDayMonth(now)} ${now.year}';
+      label = l10n?.adhCardPeriodToday(dateStr) ?? '$dateStr (Hoy)';
     } else if (periodoType == 'mes' || daysCount == 30) {
       startDate = DateTime(now.year, now.month, 1);
       targetInterval = ReportInterval.mes;
-      label =
-          '${startDate.day} ${months[startDate.month - 1]} - ${now.day} ${months[now.month - 1]} ${now.year} (Mes en curso)';
+      final rangeStr =
+          '${fmtDayMonth(startDate)} - ${fmtDayMonth(now)} ${now.year}';
+      label = l10n?.adhCardPeriodThisMonth(rangeStr) ??
+          '$rangeStr (Mes en curso)';
     } else if (periodoType == 'anio' ||
         periodoType == 'año' ||
         daysCount == 365) {
       startDate = DateTime(now.year, 1, 1);
       targetInterval = ReportInterval.anio;
-      label = '${now.year} (Año en curso)';
+      final yearStr = '${now.year}';
+      label = l10n?.adhCardPeriodThisYear(yearStr) ?? '$yearStr (Año en curso)';
     } else if (daysCount != null && daysCount > 0) {
       startDate = now.subtract(Duration(days: daysCount - 1));
       startDate = DateTime(startDate.year, startDate.month, startDate.day);
@@ -116,14 +110,18 @@ class _AdherenceChartCardState extends State<AdherenceChartCard> {
           daysCount <= 7
               ? ReportInterval.semana
               : (daysCount <= 31 ? ReportInterval.mes : ReportInterval.anio);
-      label =
-          '${startDate.day} ${months[startDate.month - 1]} - ${now.day} ${months[now.month - 1]} ${now.year} (Últimos $daysCount días)';
+      final rangeStr =
+          '${fmtDayMonth(startDate)} - ${fmtDayMonth(now)} ${now.year}';
+      label = l10n?.adhCardPeriodLastDays(rangeStr, daysCount) ??
+          '$rangeStr (Últimos $daysCount días)';
     } else {
       startDate = now.subtract(const Duration(days: 6));
       startDate = DateTime(startDate.year, startDate.month, startDate.day);
       targetInterval = ReportInterval.semana;
-      label =
-          '${startDate.day} ${months[startDate.month - 1]} - ${now.day} ${months[now.month - 1]} ${now.year} (Últimos 7 días)';
+      final rangeStr =
+          '${fmtDayMonth(startDate)} - ${fmtDayMonth(now)} ${now.year}';
+      label = l10n?.adhCardPeriodLastDays(rangeStr, 7) ??
+          '$rangeStr (Últimos 7 días)';
     }
 
     return (
@@ -249,13 +247,14 @@ class _AdherenceChartCardState extends State<AdherenceChartCard> {
     int totalOmitidas,
     DateTime startDate,
     String periodLabel,
+    AppLocalizations? l10n,
   ) {
     if (totalOmitidas == 0) {
       return (
         icon: HugeIcons.strokeRoundedTrophy,
         color: AppTheme.successColor,
-        title: '¡Gran constancia!',
-        subtitle:
+        title: l10n?.adhCardGreatConsistency ?? '¡Gran constancia!',
+        subtitle: l10n?.adhCardNoOmissions ??
             'No presentas omisiones registradas en el período evaluado.',
       );
     }
@@ -301,29 +300,32 @@ class _AdherenceChartCardState extends State<AdherenceChartCard> {
         return (
           icon: HugeIcons.strokeRoundedSunCloud01,
           color: const Color(0xFFF59E0B),
-          title: 'Mayor omisión: Mañana',
-          subtitle: 'Tip: Deja tu pastillero cerca del desayuno.',
+          title: l10n?.adhCardMostMissedMorning ?? 'Mayor omisión: Mañana',
+          subtitle: l10n?.adhCardTipMorning ??
+              'Tip: Deja tu pastillero cerca del desayuno.',
         );
       } else if (maxVal == afternoonOmissions) {
         return (
           icon: HugeIcons.strokeRoundedSun03,
           color: const Color(0xFFF97316),
-          title: 'Mayor omisión: Tarde',
-          subtitle: 'Tip: Activa recordatorios extra en ese horario.',
+          title: l10n?.adhCardMostMissedAfternoon ?? 'Mayor omisión: Tarde',
+          subtitle: l10n?.adhCardTipAfternoon ??
+              'Tip: Activa recordatorios extra en ese horario.',
         );
       } else if (maxVal == nightOmissions) {
         return (
           icon: HugeIcons.strokeRoundedMoon02,
           color: const Color(0xFF818CF8),
-          title: 'Mayor omisión: Noche',
-          subtitle: 'Tip: Alarma 15 min antes de dormir.',
+          title: l10n?.adhCardMostMissedNight ?? 'Mayor omisión: Noche',
+          subtitle: l10n?.adhCardTipNight ?? 'Tip: Alarma 15 min antes de dormir.',
         );
       } else {
         return (
           icon: HugeIcons.strokeRoundedAlarmClock,
           color: const Color(0xFF60A5FA),
-          title: 'Mayor omisión: Madrugada',
-          subtitle: 'Tip: Ajusta horarios para no interrumpir el sueño.',
+          title: l10n?.adhCardMostMissedEarly ?? 'Mayor omisión: Madrugada',
+          subtitle: l10n?.adhCardTipEarly ??
+              'Tip: Ajusta horarios para no interrumpir el sueño.',
         );
       }
     }
@@ -331,8 +333,8 @@ class _AdherenceChartCardState extends State<AdherenceChartCard> {
     return (
       icon: HugeIcons.strokeRoundedBulb,
       color: const Color(0xFFF59E0B),
-      title: 'Oportunidad de mejora',
-      subtitle:
+      title: l10n?.adhCardRoomToImprove ?? 'Oportunidad de mejora',
+      subtitle: l10n?.adhCardPendingCount(totalOmitidas) ??
           'Registras $totalOmitidas dosis pendientes o no confirmadas en este período.',
     );
   }
@@ -341,6 +343,8 @@ class _AdherenceChartCardState extends State<AdherenceChartCard> {
   Widget build(BuildContext context) {
     final authService = context.watch<AuthService>();
     final firestoreService = context.watch<FirestoreService>();
+    final l10n = AppLocalizations.of(context);
+    final dateLocale = resolveDateLocale(context);
     final user = authService.currentUser;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     bool showBorder = false;
@@ -358,7 +362,9 @@ class _AdherenceChartCardState extends State<AdherenceChartCard> {
           borderRadius: BorderRadius.circular(20),
           border: Border.all(color: AppTheme.borderColor),
         ),
-        child: const Text('Inicia sesión para ver tu progreso.'),
+        child: Text(
+          l10n?.adhCardLoginRequired ?? 'Inicia sesión para ver tu progreso.',
+        ),
       );
     }
 
@@ -403,15 +409,16 @@ class _AdherenceChartCardState extends State<AdherenceChartCard> {
               borderRadius: BorderRadius.circular(20),
               border: Border.all(color: AppTheme.borderColor),
             ),
-            child: const Text(
-              'Aún no tienes medicamentos activos registrados para calcular tu progreso de adherencia.',
-              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+            child: Text(
+              l10n?.adhCardEmptyActive ??
+                  'Aún no tienes medicamentos activos registrados para calcular tu progreso de adherencia.',
+              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
             ),
           );
         }
 
         // Calculate global stats
-        final periodConfig = _resolvePeriodConfig();
+        final periodConfig = _resolvePeriodConfig(context, l10n);
         final startDate = periodConfig.startDate;
         final endDate = periodConfig.endDate;
         final periodLabel = periodConfig.label;
@@ -444,6 +451,7 @@ class _AdherenceChartCardState extends State<AdherenceChartCard> {
           totalOmitidas,
           startDate,
           periodLabel,
+          l10n,
         );
 
         final bool isGoodAdherence = overallAdherence >= 80;
@@ -496,9 +504,9 @@ size: 20,
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text(
-                                'Reporte de Adherencia',
-                                style: TextStyle(
+                              Text(
+                                l10n?.adhCardTitle ?? 'Reporte de Adherencia',
+                                style: const TextStyle(
                                   fontSize: 16,
                                   fontWeight: FontWeight.bold,
                                 ),
@@ -531,7 +539,9 @@ size: 20,
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: Text(
-                            isGoodAdherence ? '✓ Buena' : '⚠ Mejorable',
+                            isGoodAdherence
+                                ? (l10n?.adhCardBadgeGood ?? '✓ Buena')
+                                : (l10n?.adhCardBadgeFair ?? '⚠ Mejorable'),
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.bold,
@@ -602,25 +612,25 @@ color: AppTheme.secondaryTextColor,
                             children: [
                               _buildLegendItem(
                                 AppTheme.successColor,
-                                'Tomadas',
+                                l10n?.adhCardTaken ?? 'Tomadas',
                                 totalTomadas,
                               ),
                               const SizedBox(height: 6),
                               _buildLegendItem(
                                 AppTheme.errorColor,
-                                'Omitidas',
+                                l10n?.adhCardMissed ?? 'Omitidas',
                                 totalOmitidas,
                               ),
                               const SizedBox(height: 6),
                               _buildLegendItem(
                                 Colors.amber,
-                                'Notificadas',
+                                l10n?.adhCardNotified ?? 'Notificadas',
                                 totalNotificadas,
                               ),
                               const SizedBox(height: 6),
                               _buildLegendItem(
                                 AppTheme.primaryColor,
-                                'Programadas',
+                                l10n?.adhCardScheduled ?? 'Programadas',
                                 totalProgramadas,
                               ),
                             ],
@@ -641,7 +651,7 @@ color: AppTheme.secondaryTextColor,
                           icon: HugeIcons.strokeRoundedCheckmarkCircle01,
                           color: AppTheme.successColor,
                           value: totalTomadas.toString(),
-                          label: 'Tomadas',
+                          label: l10n?.adhCardTaken ?? 'Tomadas',
                           isDark: isDark,
                         ),
                         const SizedBox(width: 6),
@@ -649,7 +659,7 @@ color: AppTheme.secondaryTextColor,
                           icon: HugeIcons.strokeRoundedCancelCircle,
                           color: AppTheme.errorColor,
                           value: totalOmitidas.toString(),
-                          label: 'Omitidas',
+                          label: l10n?.adhCardMissed ?? 'Omitidas',
                           isDark: isDark,
                         ),
                         const SizedBox(width: 6),
@@ -657,7 +667,7 @@ color: AppTheme.secondaryTextColor,
                           icon: HugeIcons.strokeRoundedNotification01,
                           color: Colors.amber[700]!,
                           value: totalNotificadas.toString(),
-                          label: 'Notificadas',
+                          label: l10n?.adhCardNotified ?? 'Notificadas',
                           isDark: isDark,
                         ),
                         const SizedBox(width: 6),
@@ -684,9 +694,9 @@ color: AppTheme.secondaryTextColor,
                   // ─── 4. PER-TREATMENT BREAKDOWN ───
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: const Text(
-                      'Desglose por tratamiento',
-                      style: TextStyle(
+                    child: Text(
+                      l10n?.adhCardBreakdownTitle ?? 'Desglose por tratamiento',
+                      style: const TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.bold,
                       ),
@@ -792,7 +802,12 @@ color: AppTheme.secondaryTextColor,
                           ),
                           const SizedBox(height: 3),
                           Text(
-                            'Tomadas $tomadas · Omitidas $omitidas · Notif. $notificadas',
+                            l10n?.adhCardBreakdownStats(
+                                  tomadas,
+                                  omitidas,
+                                  notificadas,
+                                ) ??
+                                'Tomadas $tomadas · Omitidas $omitidas · Notif. $notificadas',
                             style: TextStyle(
                               fontSize: 10,
                               color: Colors.grey[500],
@@ -814,9 +829,9 @@ color: AppTheme.secondaryTextColor,
                     const SizedBox(height: 12),
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: const Text(
-                        'Historial reciente',
-                        style: TextStyle(
+                      child: Text(
+                        l10n?.adhCardRecentHistory ?? 'Historial reciente',
+                        style: const TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.bold,
                         ),
@@ -836,22 +851,23 @@ color: AppTheme.secondaryTextColor,
                         case DoseStatus.tomada:
                           statusColor = AppTheme.successColor;
                           statusIcon = HugeIcons.strokeRoundedCheckmarkCircle02;
-                          statusText = 'Tomada';
+                          statusText = l10n?.adhCardStatusTaken ?? 'Tomada';
                           break;
                         case DoseStatus.omitida:
                           statusColor = AppTheme.errorColor;
                           statusIcon = HugeIcons.strokeRoundedCancelCircle;
-                          statusText = 'Omitida';
+                          statusText = l10n?.adhCardStatusMissed ?? 'Omitida';
                           break;
                         case DoseStatus.notificada:
                           statusColor = Colors.amber;
                           statusIcon = HugeIcons.strokeRoundedNotification01;
-                          statusText = 'Notificada';
+                          statusText =
+                              l10n?.adhCardStatusNotified ?? 'Notificada';
                           break;
                         default:
                           statusColor = Colors.grey;
                           statusIcon = HugeIcons.strokeRoundedHourglass;
-                          statusText = 'Pendiente';
+                          statusText = l10n?.adhCardStatusPending ?? 'Pendiente';
                       }
 
                       return Padding(
@@ -885,7 +901,8 @@ size: 14,
                                     overflow: TextOverflow.ellipsis,
                                   ),
                                   Text(
-                                    DateFormat('dd MMM, hh:mm a').format(date),
+                                    DateFormat('dd MMM, hh:mm a', dateLocale)
+                                        .format(date),
                                     style: TextStyle(
                                       fontSize: 10,
                                       color: Colors.grey[500],
@@ -1023,8 +1040,10 @@ size: 20,
                           Expanded(
                             child: Text(
                               isGoodAdherence
-                                  ? '¡Excelente trabajo! Mantén esta constancia con tus medicamentos.'
-                                  : 'Tu adherencia puede mejorar. Intenta activar recordatorios 15 min antes de cada dosis.',
+                                  ? (l10n?.adhCardBannerGood ??
+                                      '¡Excelente trabajo! Mantén esta constancia con tus medicamentos.')
+                                  : (l10n?.adhCardBannerFair ??
+                                      'Tu adherencia puede mejorar. Intenta activar recordatorios 15 min antes de cada dosis.'),
                               style: TextStyle(
                                 fontSize: 11,
                                 color:
@@ -1073,12 +1092,16 @@ size: 15,
 color: AppTheme.primaryColor,
 ),
                         const SizedBox(width: 6),
-                        Text(
-                          'Toca para ver el reporte completo y tendencias',
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color: AppTheme.primaryColor,
+                        Flexible(
+                          child: Text(
+                            l10n?.adhCardTapFooter ??
+                                'Toca para ver el reporte completo y tendencias',
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: AppTheme.primaryColor,
+                            ),
                           ),
                         ),
                         const SizedBox(width: 4),

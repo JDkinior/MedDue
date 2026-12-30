@@ -1,5 +1,6 @@
 // lib/screens/shared/guia_optimizacion_page.dart
 import 'package:flutter/material.dart';
+import 'package:meditime/l10n/generated/app_localizations.dart';
 import 'package:meditime/services/system_settings_service.dart';
 import 'package:meditime/theme/app_theme.dart';
 import 'package:meditime/widgets/primary_button.dart';
@@ -72,6 +73,7 @@ class _GuiaOptimizacionPageState extends State<GuiaOptimizacionPage>
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final primaryTextColor = isDark ? Colors.white : AppTheme.primaryTextColor;
     final secondaryTextColor =
@@ -83,7 +85,7 @@ class _GuiaOptimizacionPageState extends State<GuiaOptimizacionPage>
         child: AppBar(
           centerTitle: true,
           title: Text(
-            'Optimización de Alarmas',
+            l10n?.optTitle ?? 'Optimización de Alarmas',
             style: TextStyle(
               color: primaryTextColor,
               fontWeight: FontWeight.bold,
@@ -96,7 +98,7 @@ class _GuiaOptimizacionPageState extends State<GuiaOptimizacionPage>
           actions: [
             IconButton(
               icon: AppIcon(icon: HugeIcons.strokeRoundedRefresh, color: AppTheme.primaryColor),
-              tooltip: 'Actualizar estado',
+              tooltip: l10n?.optRefreshTooltip ?? 'Actualizar estado',
               onPressed: () {
                 setState(() => _isLoading = true);
                 _checkStatus();
@@ -111,62 +113,63 @@ class _GuiaOptimizacionPageState extends State<GuiaOptimizacionPage>
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
                 children: [
-                  const SettingsSectionHeader(
-                    title: 'Diagnóstico y Permisos',
+                  SettingsSectionHeader(
+                    title: l10n?.optSectionDiagnosis ?? 'Diagnóstico y Permisos',
                     topPadding: 0,
                   ),
 
                   // Tarjeta 1: Diagnóstico en Vivo
                   SettingsCardWrapper(
-                    title: 'Estado de Permisos y Batería',
-                    subtitle:
+                    title: l10n?.optStatusCardTitle ?? 'Estado de Permisos y Batería',
+                    subtitle: l10n?.optStatusCardSubtitle ??
                         'Verifica si el sistema operativo permite que MedDue suene en segundo plano.',
-                    trailingHeader: _buildStatusBadge(),
+                    trailingHeader: _buildStatusBadge(l10n),
                     child: _buildLiveDiagnosisContent(
-                        primaryTextColor, secondaryTextColor),
+                        l10n, primaryTextColor, secondaryTextColor),
                   ),
 
                   // Tarjeta 2: Accesos Directos a Configuraciones
                   SettingsCardWrapper(
-                    title: 'Accesos Directos del Sistema',
-                    subtitle:
+                    title: l10n?.optShortcutsTitle ?? 'Accesos Directos del Sistema',
+                    subtitle: l10n?.optShortcutsSubtitle ??
                         'Abre directamente las pantallas de configuración de tu teléfono.',
                     child: _buildDirectAccessList(
-                        primaryTextColor, secondaryTextColor),
+                        l10n, primaryTextColor, secondaryTextColor),
                   ),
 
-                  const SettingsSectionHeader(
-                    title: 'Guías por Marca y Ayuda Técnica',
+                  SettingsSectionHeader(
+                    title: l10n?.optSectionGuides ?? 'Guías por Marca y Ayuda Técnica',
                     topPadding: 8,
                   ),
 
                   // Tarjeta 3: ¿Por qué ocurre esto?
                   SettingsCardWrapper(
-                    title: '¿Por qué ocurre esto en Android?',
-                    subtitle:
+                    title: l10n?.optReasonsTitle ?? '¿Por qué ocurre esto en Android?',
+                    subtitle: l10n?.optReasonsSubtitle ??
                         'Conoce los motivos técnicos por los que el sistema puede silenciar recordatorios.',
                     child: _buildReasonsList(
-                        primaryTextColor, secondaryTextColor),
+                        l10n, primaryTextColor, secondaryTextColor),
                   ),
 
                   // Tarjeta 4: Guía por Fabricante
                   SettingsCardWrapper(
-                    title: 'Guía por Fabricante',
-                    subtitle:
+                    title: l10n?.optBrandGuideTitle ?? 'Guía por Fabricante',
+                    subtitle: l10n?.optBrandGuideSubtitle(_manufacturer) ??
                         'Dispositivo detectado: $_manufacturer. Pasos específicos según la marca:',
                     child: _buildBrandGuideList(
-                        primaryTextColor, secondaryTextColor),
+                        l10n, primaryTextColor, secondaryTextColor),
                   ),
 
                   // Tarjeta 5: Enlace Web DontKillMyApp
                   _buildDontKillMyAppCard(
+                    l10n: l10n,
                     primaryTextColor: primaryTextColor,
                     secondaryTextColor: secondaryTextColor,
                   ),
                   const SizedBox(height: 16),
 
                   PrimaryButton(
-                    text: 'Entendido y Configurado',
+                    text: l10n?.optDoneButton ?? 'Entendido y Configurado',
                     onPressed: () => Navigator.of(context).pop(),
                   ),
                 ],
@@ -176,7 +179,7 @@ class _GuiaOptimizacionPageState extends State<GuiaOptimizacionPage>
   }
 
   /// Badge indicador de estado general
-  Widget _buildStatusBadge() {
+  Widget _buildStatusBadge(AppLocalizations? l10n) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
@@ -195,7 +198,9 @@ color: _allOk ? AppTheme.successColor : Colors.amber.shade800,
 ),
           const SizedBox(width: 4),
           Text(
-            _allOk ? 'Óptimo' : 'Requiere Ajustes',
+            _allOk
+                ? (l10n?.notificationsStatusOptimal ?? 'Óptimo')
+                : (l10n?.optBadgeNeedsSetup ?? 'Requiere Ajustes'),
             style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.bold,
@@ -208,17 +213,20 @@ color: _allOk ? AppTheme.successColor : Colors.amber.shade800,
   }
 
   /// Contenido de la tarjeta de diagnóstico en vivo
-  Widget _buildLiveDiagnosisContent(
+  Widget _buildLiveDiagnosisContent(AppLocalizations? l10n,
       Color primaryTextColor, Color secondaryTextColor) {
     return Column(
       children: [
         _buildDiagnosisRow(
-          title: 'Optimización de Batería',
+          title: l10n?.optBatteryTitle ?? 'Optimización de Batería',
           statusText: _isIgnoringBattery
-              ? 'Sin restricciones (Óptimo)'
-              : 'Optimizada (Android puede demorar alarmas)',
+              ? (l10n?.optBatteryOk ?? 'Sin restricciones (Óptimo)')
+              : (l10n?.optBatteryWarn ??
+                  'Optimizada (Android puede demorar alarmas)'),
           isOk: _isIgnoringBattery,
-          actionLabel: _isIgnoringBattery ? 'Revisar' : 'Desactivar',
+          actionLabel: _isIgnoringBattery
+              ? (l10n?.optActionReview ?? 'Revisar')
+              : (l10n?.optActionDisable ?? 'Desactivar'),
           onAction: () =>
               SystemSettingsService.openBatteryOptimizationSettings(),
           primaryTextColor: primaryTextColor,
@@ -226,36 +234,46 @@ color: _allOk ? AppTheme.successColor : Colors.amber.shade800,
         ),
         const Divider(height: 20, thickness: 0.7),
         _buildDiagnosisRow(
-          title: 'Alarmas Exactas',
+          title: l10n?.optExactTitle ?? 'Alarmas Exactas',
           statusText: _canScheduleExactAlarms
-              ? 'Permitido (Sonará a la hora programada)'
-              : 'Restringido (El sistema agrupa avisos)',
+              ? (l10n?.optExactOk ?? 'Permitido (Sonará a la hora programada)')
+              : (l10n?.optExactWarn ??
+                  'Restringido (El sistema agrupa avisos)'),
           isOk: _canScheduleExactAlarms,
-          actionLabel: _canScheduleExactAlarms ? 'Configurado' : 'Permitir',
+          actionLabel: _canScheduleExactAlarms
+              ? (l10n?.optActionConfigured ?? 'Configurado')
+              : (l10n?.optActionAllow ?? 'Permitir'),
           onAction: () => SystemSettingsService.openExactAlarmSettings(),
           primaryTextColor: primaryTextColor,
           secondaryTextColor: secondaryTextColor,
         ),
         const Divider(height: 20, thickness: 0.7),
         _buildDiagnosisRow(
-          title: 'Notificaciones del Sistema',
+          title: l10n?.optNotifTitle ?? 'Notificaciones del Sistema',
           statusText: _notificationsEnabled
-              ? 'Activas y autorizadas'
-              : 'Desactivadas (No recibirás avisos)',
+              ? (l10n?.optNotifOk ?? 'Activas y autorizadas')
+              : (l10n?.optNotifWarn ?? 'Desactivadas (No recibirás avisos)'),
           isOk: _notificationsEnabled,
-          actionLabel: _notificationsEnabled ? 'Ver' : 'Activar',
+          actionLabel: _notificationsEnabled
+              ? (l10n?.optActionView ?? 'Ver')
+              : (l10n?.optActionEnable ?? 'Activar'),
           onAction: () => SystemSettingsService.openNotificationSettings(),
           primaryTextColor: primaryTextColor,
           secondaryTextColor: secondaryTextColor,
         ),
         const Divider(height: 20, thickness: 0.7),
         _buildDiagnosisRow(
-          title: 'Avisos en Pantalla Completa (Android 14+)',
+          title: l10n?.optFullScreenTitle ??
+              'Avisos en Pantalla Completa (Android 14+)',
           statusText: _canUseFullScreen
-              ? 'Autorizado (Enciende y muestra alarma al sonar)'
-              : 'Restringido (Solo mostrará banner flotante)',
+              ? (l10n?.optFullScreenOk ??
+                  'Autorizado (Enciende y muestra alarma al sonar)')
+              : (l10n?.optFullScreenWarn ??
+                  'Restringido (Solo mostrará banner flotante)'),
           isOk: _canUseFullScreen,
-          actionLabel: _canUseFullScreen ? 'Configurado' : 'Permitir',
+          actionLabel: _canUseFullScreen
+              ? (l10n?.optActionConfigured ?? 'Configurado')
+              : (l10n?.optActionAllow ?? 'Permitir'),
           onAction: () => SystemSettingsService.openFullScreenIntentSettings(),
           primaryTextColor: primaryTextColor,
           secondaryTextColor: secondaryTextColor,
@@ -347,48 +365,56 @@ size: 20,
   }
 
   /// Lista agrupada de accesos directos
-  Widget _buildDirectAccessList(
+  Widget _buildDirectAccessList(AppLocalizations? l10n,
       Color primaryTextColor, Color secondaryTextColor) {
     final actions = [
       {
-        'title': 'Ahorro de Batería',
-        'subtitle': 'Selecciona "Sin restricciones" o "No optimizar"',
+        'title': l10n?.optShortcutBatteryTitle ?? 'Ahorro de Batería',
+        'subtitle': l10n?.optShortcutBatterySub ??
+            'Selecciona "Sin restricciones" o "No optimizar"',
         'icon': HugeIcons.strokeRoundedBatteryCharging01,
         'color': AppTheme.successColor,
         'action': () =>
             SystemSettingsService.openBatteryOptimizationSettings(),
       },
       {
-        'title': 'Alarmas y Recordatorios Exactos',
-        'subtitle': 'Permitir programación de alarmas al minuto exacto',
+        'title': l10n?.optShortcutExactTitle ?? 'Alarmas y Recordatorios Exactos',
+        'subtitle': l10n?.optShortcutExactSub ??
+            'Permitir programación de alarmas al minuto exacto',
         'icon': HugeIcons.strokeRoundedAlarmClockCheck,
         'color': Colors.indigo,
         'action': () => SystemSettingsService.openExactAlarmSettings(),
       },
       {
-        'title': 'Inicio Automático (Autostart)',
-        'subtitle': 'Permitir ejecución tras reiniciar o limpiar memoria',
+        'title':
+            l10n?.optShortcutAutoStartTitle ?? 'Inicio Automático (Autostart)',
+        'subtitle': l10n?.optShortcutAutoStartSub ??
+            'Permitir ejecución tras reiniciar o limpiar memoria',
         'icon': HugeIcons.strokeRoundedPower,
         'color': Colors.orange,
         'action': () => SystemSettingsService.openAutoStartSettings(),
       },
       {
-        'title': 'Ajustes de Notificaciones',
-        'subtitle': 'Gestionar canales, sonido y prioridad en pantalla',
+        'title': l10n?.optShortcutNotifTitle ?? 'Ajustes de Notificaciones',
+        'subtitle': l10n?.optShortcutNotifSub ??
+            'Gestionar canales, sonido y prioridad en pantalla',
         'icon': HugeIcons.strokeRoundedNotification01,
         'color': Colors.blue,
         'action': () => SystemSettingsService.openNotificationSettings(),
       },
       {
-        'title': 'Avisos en Pantalla Completa',
-        'subtitle': 'Permitir encendido directo de la alarma (Android 14+)',
+        'title': l10n?.optShortcutFullScreenTitle ??
+            'Avisos en Pantalla Completa',
+        'subtitle': l10n?.optShortcutFullScreenSub ??
+            'Permitir encendido directo de la alarma (Android 14+)',
         'icon': HugeIcons.strokeRoundedFullscreen,
         'color': Colors.deepPurple,
         'action': () => SystemSettingsService.openFullScreenIntentSettings(),
       },
       {
-        'title': 'Información de la App',
-        'subtitle': 'Permisos del sistema, almacenamiento y pantalla completa',
+        'title': l10n?.optShortcutAppInfoTitle ?? 'Información de la App',
+        'subtitle': l10n?.optShortcutAppInfoSub ??
+            'Permisos del sistema, almacenamiento y pantalla completa',
         'icon': HugeIcons.strokeRoundedSettings01,
         'color': Colors.teal,
         'action': () => SystemSettingsService.openAppDetailsSettings(),
@@ -466,29 +492,34 @@ color: Colors.grey,
   }
 
   /// Lista de explicaciones técnicas
-  Widget _buildReasonsList(Color primaryTextColor, Color secondaryTextColor) {
+  Widget _buildReasonsList(AppLocalizations? l10n, Color primaryTextColor,
+      Color secondaryTextColor) {
     final reasons = [
       {
-        'title': '1. Suspensión y "Doze Mode" de Android',
-        'desc':
+        'title':
+            l10n?.optReason1Title ?? '1. Suspensión y "Doze Mode" de Android',
+        'desc': l10n?.optReason1Desc ??
             'Cuando la pantalla se apaga, Android suspende procesos en segundo plano. Si MedDue no tiene el permiso "Sin restricciones", las alarmas se silencian hasta que vuelvas a encender la pantalla.',
         'icon': HugeIcons.strokeRoundedMoon02,
       },
       {
-        'title': '2. Gestión estricta de memoria (Xiaomi, Samsung, Huawei)',
-        'desc':
+        'title': l10n?.optReason2Title ??
+            '2. Gestión estricta de memoria (Xiaomi, Samsung, Huawei)',
+        'desc': l10n?.optReason2Desc ??
             'Las capas de personalización cierran apps de la memoria RAM automáticamente. Para evitarlo, es necesario activar "Inicio Automático" y fijar MedDue con candado en las aplicaciones recientes.',
         'icon': HugeIcons.strokeRoundedCpu,
       },
       {
-        'title': '3. Restricción de Alarmas Exactas (Android 12+)',
-        'desc':
+        'title': l10n?.optReason3Title ??
+            '3. Restricción de Alarmas Exactas (Android 12+)',
+        'desc': l10n?.optReason3Desc ??
             'En versiones modernas de Android, las apps requieren autorización explícita para programar alarmas al minuto exacto. Sin este permiso, Android puede demorarlas entre 10 y 30 minutos.',
         'icon': HugeIcons.strokeRoundedTimer01,
       },
       {
-        'title': '4. Pantalla de Bloqueo y Alarma Completa',
-        'desc':
+        'title': l10n?.optReason4Title ??
+            '4. Pantalla de Bloqueo y Alarma Completa',
+        'desc': l10n?.optReason4Desc ??
             'Para que la alarma despierte y encienda la pantalla completa con botones de toma y aplazamiento, la app requiere permisos de visualización sobre pantalla de bloqueo.',
         'icon': HugeIcons.strokeRoundedPhoneLock,
       },
@@ -555,17 +586,21 @@ size: 16,
   }
 
   /// Guía específica por marca
-  Widget _buildBrandGuideList(
-      Color primaryTextColor, Color secondaryTextColor) {
+  Widget _buildBrandGuideList(AppLocalizations? l10n, Color primaryTextColor,
+      Color secondaryTextColor) {
     return Column(
       children: [
         _buildBrandTile(
           brandName: 'Xiaomi / Redmi / POCO (MIUI & HyperOS)',
           steps: [
-            '1. Toca en "Inicio Automático" arriba y activa MedDue.',
-            '2. En Ajustes > Apps > Administrar apps > MedDue > Ahorro de batería, elige "Sin restricciones".',
-            '3. En "Otros permisos", activa "Mostrar en pantalla de bloqueo" y "Ventanas emergentes".',
-            '4. En apps recientes, mantén pulsada la tarjeta de MedDue y toca el candado 🔒.',
+            l10n?.optBrandXiaomiStep1 ??
+                '1. Toca en "Inicio Automático" arriba y activa MedDue.',
+            l10n?.optBrandXiaomiStep2 ??
+                '2. En Ajustes > Apps > Administrar apps > MedDue > Ahorro de batería, elige "Sin restricciones".',
+            l10n?.optBrandXiaomiStep3 ??
+                '3. En "Otros permisos", activa "Mostrar en pantalla de bloqueo" y "Ventanas emergentes".',
+            l10n?.optBrandXiaomiStep4 ??
+                '4. En apps recientes, mantén pulsada la tarjeta de MedDue y toca el candado 🔒.',
           ],
           primaryTextColor: primaryTextColor,
           secondaryTextColor: secondaryTextColor,
@@ -574,9 +609,12 @@ size: 16,
         _buildBrandTile(
           brandName: 'Samsung (One UI)',
           steps: [
-            '1. En "Ahorro de Batería", busca MedDue y selecciona "No restringida".',
-            '2. Ve a Ajustes > Cuidado del dispositivo > Batería > Límites de uso en segundo plano.',
-            '3. En "Aplicaciones nunca suspendidas", toca "+" y añade MedDue.',
+            l10n?.optBrandSamsungStep1 ??
+                '1. En "Ahorro de Batería", busca MedDue y selecciona "No restringida".',
+            l10n?.optBrandSamsungStep2 ??
+                '2. Ve a Ajustes > Cuidado del dispositivo > Batería > Límites de uso en segundo plano.',
+            l10n?.optBrandSamsungStep3 ??
+                '3. En "Aplicaciones nunca suspendidas", toca "+" y añade MedDue.',
           ],
           primaryTextColor: primaryTextColor,
           secondaryTextColor: secondaryTextColor,
@@ -585,9 +623,12 @@ size: 16,
         _buildBrandTile(
           brandName: 'Huawei / Honor (EMUI / Magic UI)',
           steps: [
-            '1. Ve a Ajustes > Batería > Inicio de aplicaciones > MedDue.',
-            '2. Desactiva "Gestionar automáticamente".',
-            '3. Activa las 3 casillas: Inicio automático, Inicio secundario y Ejecutar en 2do plano.',
+            l10n?.optBrandHuaweiStep1 ??
+                '1. Ve a Ajustes > Batería > Inicio de aplicaciones > MedDue.',
+            l10n?.optBrandHuaweiStep2 ??
+                '2. Desactiva "Gestionar automáticamente".',
+            l10n?.optBrandHuaweiStep3 ??
+                '3. Activa las 3 casillas: Inicio automático, Inicio secundario y Ejecutar en 2do plano.',
           ],
           primaryTextColor: primaryTextColor,
           secondaryTextColor: secondaryTextColor,
@@ -596,20 +637,27 @@ size: 16,
         _buildBrandTile(
           brandName: 'Oppo / Realme / OnePlus (ColorOS / OxygenOS)',
           steps: [
-            '1. Ve a Ajustes > Batería > Más ajustes > Uso de batería de la app > MedDue.',
-            '2. Activa "Permitir actividad en segundo plano" e "Inicio automático".',
-            '3. Bloquea la app con candado en Aplicaciones recientes.',
+            l10n?.optBrandOppoStep1 ??
+                '1. Ve a Ajustes > Batería > Más ajustes > Uso de batería de la app > MedDue.',
+            l10n?.optBrandOppoStep2 ??
+                '2. Activa "Permitir actividad en segundo plano" e "Inicio automático".',
+            l10n?.optBrandOppoStep3 ??
+                '3. Bloquea la app con candado en Aplicaciones recientes.',
           ],
           primaryTextColor: primaryTextColor,
           secondaryTextColor: secondaryTextColor,
         ),
         const Divider(height: 8, thickness: 0.6),
         _buildBrandTile(
-          brandName: 'Motorola / Google Pixel / Genérico',
+          brandName: l10n?.optBrandGenericTitle ??
+              'Motorola / Google Pixel / Genérico',
           steps: [
-            '1. Ve a Información de la App > Uso de batería > "Sin restricciones".',
-            '2. Ve a Información de la App > Alarmas y recordatorios > "Permitido".',
-            '3. Desactiva "Pausar actividad de la app si no se usa".',
+            l10n?.optBrandGenericStep1 ??
+                '1. Ve a Información de la App > Uso de batería > "Sin restricciones".',
+            l10n?.optBrandGenericStep2 ??
+                '2. Ve a Información de la App > Alarmas y recordatorios > "Permitido".',
+            l10n?.optBrandGenericStep3 ??
+                '3. Desactiva "Pausar actividad de la app si no se usa".',
           ],
           primaryTextColor: primaryTextColor,
           secondaryTextColor: secondaryTextColor,
@@ -624,9 +672,11 @@ size: 16,
     required Color primaryTextColor,
     required Color secondaryTextColor,
   }) {
-    return Theme(
-      data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-      child: ExpansionTile(
+    return Material(
+      type: MaterialType.transparency,
+      child: Theme(
+        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+        child: ExpansionTile(
         tilePadding: EdgeInsets.zero,
         leading: Container(
           padding: const EdgeInsets.all(6),
@@ -670,11 +720,13 @@ size: 18,
           ),
         ],
       ),
+      ),
     );
   }
 
   /// Tarjeta de enlace a DontKillMyApp
   Widget _buildDontKillMyAppCard({
+    required AppLocalizations? l10n,
     required Color primaryTextColor,
     required Color secondaryTextColor,
   }) {
@@ -699,7 +751,7 @@ size: 22,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Base de Datos DontKillMyApp',
+                  l10n?.optDontKillTitle ?? 'Base de Datos DontKillMyApp',
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
                     fontSize: 13,
@@ -708,7 +760,8 @@ size: 22,
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  'Consulta trucos adicionales para cualquier modelo.',
+                  l10n?.optDontKillSubtitle ??
+                      'Consulta trucos adicionales para cualquier modelo.',
                   style: TextStyle(fontSize: 11, color: secondaryTextColor),
                 ),
               ],
@@ -727,9 +780,9 @@ size: 22,
                 borderRadius: BorderRadius.circular(16),
               ),
             ),
-            child: const Text(
-              'Visitar',
-              style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+            child: Text(
+              l10n?.optDontKillVisit ?? 'Visitar',
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
             ),
           ),
         ],

@@ -1,5 +1,6 @@
 // lib/widgets/reports/streak_celebration_sheet.dart
 import 'package:flutter/material.dart';
+import 'package:meditime/l10n/generated/app_localizations.dart';
 import 'package:provider/provider.dart';
 import 'package:meditime/notifiers/preference_notifier.dart';
 import 'package:flutter/services.dart';
@@ -92,7 +93,12 @@ class _StreakCelebrationSheetState extends State<StreakCelebrationSheet>
     }
 
     final List<_DayStreakInfo> weekDays = [];
-    final dayLetters = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
+    final lang = Localizations.maybeLocaleOf(context)?.languageCode ?? 'es';
+    final dayLetters = lang.startsWith('en')
+        ? ['M', 'T', 'W', 'T', 'F', 'S', 'S']
+        : (lang.startsWith('pt')
+            ? ['S', 'T', 'Q', 'Q', 'S', 'S', 'D']
+            : ['L', 'M', 'M', 'J', 'V', 'S', 'D']);
 
     for (int i = 0; i < 7; i++) {
       final dayDate = monday.add(Duration(days: i));
@@ -143,21 +149,22 @@ class _StreakCelebrationSheetState extends State<StreakCelebrationSheet>
     return ((racha ~/ 30) + 1) * 30;
   }
 
-  String _getMilestoneName(int milestone) {
+  String _getMilestoneName(AppLocalizations? l10n, int milestone) {
     switch (milestone) {
       case 7:
-        return "Semana Impecable";
+        return l10n?.streakMilestone7 ?? "Semana Impecable";
       case 14:
-        return "Hábito de Hierro";
+        return l10n?.streakMilestone14 ?? "Hábito de Hierro";
       case 30:
-        return "Mes Perfecto";
+        return l10n?.streakMilestone30 ?? "Mes Perfecto";
       default:
-        return "Maestría Clínica";
+        return l10n?.streakMilestoneMastery ?? "Maestría Clínica";
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final palette = AppTheme.of(context);
     final isDark = palette.isDark;
     PreferenceNotifier? pref;
@@ -240,7 +247,9 @@ class _StreakCelebrationSheetState extends State<StreakCelebrationSheet>
                     const AppIcon(icon: HugeIcons.strokeRoundedFlash, size: 14, color: fireOrange),
                     const SizedBox(width: 4),
                     Text(
-                      racha > 0 ? "RACHA ACTIVA" : "SIN RACHA",
+                      racha > 0
+                          ? (l10n?.streakBadgeActive ?? "RACHA ACTIVA")
+                          : (l10n?.streakBadgeNone ?? "SIN RACHA"),
                       style: const TextStyle(
                         fontSize: 10.5,
                         fontWeight: FontWeight.w800,
@@ -313,7 +322,8 @@ color: Colors.white,
 
           // Headline Counter
           Text(
-            racha > 0 ? "$racha ${racha == 1 ? 'DÍA' : 'DÍAS'}" : "0 DÍAS",
+            l10n?.streakDaysHeadline(racha) ??
+                (racha > 0 ? "$racha ${racha == 1 ? 'DÍA' : 'DÍAS'}" : "0 DÍAS"),
             style: TextStyle(
               fontSize: 34,
               fontWeight: FontWeight.w900,
@@ -324,10 +334,11 @@ color: Colors.white,
           const SizedBox(height: 4),
           Text(
             racha >= 7
-                ? "¡Tu racha está que arde!"
+                ? (l10n?.streakMsgOnFire ?? "¡Tu racha está que arde!")
                 : (racha > 0
-                    ? "¡Constancia encendida!"
-                    : "¡Hoy es el día ideal para iniciar tu racha!"),
+                    ? (l10n?.streakMsgStarted ?? "¡Constancia encendida!")
+                    : (l10n?.streakMsgZero ??
+                        "¡Hoy es el día ideal para iniciar tu racha!")),
             style: const TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.bold,
@@ -338,7 +349,8 @@ color: Colors.white,
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 24),
             child: Text(
-              "Tomar cada medicamento a tiempo fortalece tu salud y crea una disciplina de bienestar duradera.",
+              l10n?.streakBodyMotivation ??
+                  "Tomar cada medicamento a tiempo fortalece tu salud y crea una disciplina de bienestar duradera.",
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 12.5,
@@ -368,12 +380,12 @@ color: Colors.white,
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Row(
-                      children: const [
-                        AppIcon(icon: HugeIcons.strokeRoundedCalendar04, size: 14, color: fireOrange),
-                        SizedBox(width: 6),
+                      children: [
+                        const AppIcon(icon: HugeIcons.strokeRoundedCalendar04, size: 14, color: fireOrange),
+                        const SizedBox(width: 6),
                         Text(
-                          "Cadena de esta semana",
-                          style: TextStyle(
+                          l10n?.streakWeekChainTitle ?? "Cadena de esta semana",
+                          style: const TextStyle(
                             fontSize: 12.5,
                             fontWeight: FontWeight.bold,
                           ),
@@ -381,7 +393,10 @@ color: Colors.white,
                       ],
                     ),
                     Text(
-                      "${weekDays.where((d) => d.isCompleted).length}/7 completados",
+                      l10n?.streakWeekCompleted(
+                            weekDays.where((d) => d.isCompleted).length,
+                          ) ??
+                          "${weekDays.where((d) => d.isCompleted).length}/7 completados",
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
@@ -441,7 +456,11 @@ color: fireOrange,
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            "Próxima meta: ${_getMilestoneName(nextMilestone)} ($nextMilestone días)",
+                            l10n?.streakNextMilestone(
+                                  _getMilestoneName(l10n, nextMilestone),
+                                  nextMilestone,
+                                ) ??
+                                "Próxima meta: ${_getMilestoneName(l10n, nextMilestone)} ($nextMilestone días)",
                             style: TextStyle(
                               fontSize: 12.5,
                               fontWeight: FontWeight.bold,
@@ -451,8 +470,10 @@ color: fireOrange,
                           const SizedBox(height: 2),
                           Text(
                             daysRemaining > 0
-                                ? "Faltan $daysRemaining ${daysRemaining == 1 ? 'día' : 'días'} consecutivos para desbloquearlo"
-                                : "¡Meta superada con honores!",
+                                ? (l10n?.streakDaysRemaining(daysRemaining) ??
+                                    "Faltan $daysRemaining ${daysRemaining == 1 ? 'día' : 'días'} consecutivos para desbloquearlo")
+                                : (l10n?.streakGoalAchieved ??
+                                    "¡Meta superada con honores!"),
                             style: TextStyle(
                               fontSize: 11,
                               color: AppTheme.secondaryTextColor,
@@ -505,10 +526,10 @@ color: fireOrange,
                   ),
                 ],
               ),
-              child: const Center(
+              child: Center(
                 child: Text(
-                  "¡CONTINUAR!",
-                  style: TextStyle(
+                  l10n?.streakContinueBtn ?? "¡CONTINUAR!",
+                  style: const TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w900,
                     color: Colors.white,
@@ -622,7 +643,9 @@ color: AppTheme.secondaryTextColor.withValues(alpha: 0.4),
         ),
         const SizedBox(height: 4),
         Text(
-          day.isToday ? "Hoy" : "${day.dayNumber}",
+          day.isToday
+              ? (AppLocalizations.of(context)?.editTreatDateToday ?? "Hoy")
+              : "${day.dayNumber}",
           style: TextStyle(
             fontSize: 10,
             fontWeight: day.isToday ? FontWeight.w800 : FontWeight.normal,

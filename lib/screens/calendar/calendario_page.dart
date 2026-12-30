@@ -722,6 +722,7 @@ class _CalendarioContenidoState extends State<_CalendarioContenido> with SingleT
       );
     }
 
+    final hostL10n = AppLocalizations.of(context);
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -773,7 +774,8 @@ size: 24,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Opciones de la Dosis',
+                          AppLocalizations.of(sheetCtx)?.calDoseOptionsTitle ??
+                              'Opciones de la Dosis',
                           style: TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.bold,
@@ -822,14 +824,20 @@ size: 24,
                       scaffoldMessenger.showSnackBar(
                         SnackBar(
                           content: Text(
-                            'Stock bajo: te quedan ${inventoryResult!.dosisRestantes} dosis',
+                            hostL10n?.calLowStockSnack(
+                                  inventoryResult!.dosisRestantes,
+                                ) ??
+                                'Stock bajo: te quedan ${inventoryResult!.dosisRestantes} dosis',
                           ),
                         ),
                       );
                     } else {
                       scaffoldMessenger.showSnackBar(
-                        const SnackBar(
-                          content: Text('Dosis marcada como tomada.'),
+                        SnackBar(
+                          content: Text(
+                            hostL10n?.genCgDoseMarkedTaken ??
+                                'Dosis marcada como tomada.',
+                          ),
                         ),
                       );
                     }
@@ -863,9 +871,11 @@ size: 24,
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text(
-                                'Marcar como tomada',
-                                style: TextStyle(
+                              Text(
+                                AppLocalizations.of(sheetCtx)
+                                        ?.genCgMarkAsTakenBtn ??
+                                    'Marcar como tomada',
+                                style: const TextStyle(
                                   fontSize: 16,
                                   fontWeight: FontWeight.bold,
                                   color: AppTheme.successColor,
@@ -873,7 +883,8 @@ size: 24,
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                'Descuenta del inventario automáticamente',
+                                AppLocalizations.of(sheetCtx)?.calMarkTakenSub ??
+                                    'Descuenta del inventario automáticamente',
                                 style: TextStyle(
                                   fontSize: 12,
                                   color: AppTheme.secondaryTextColor,
@@ -918,14 +929,16 @@ size: 20,
 ),
                         ),
                         title: Text(
-                          'Marcar como omitida',
+                          AppLocalizations.of(sheetCtx)?.calMarkMissedTitle ??
+                              'Marcar como omitida',
                           style: TextStyle(
                             fontWeight: FontWeight.w600,
                             color: AppTheme.primaryTextColor,
                           ),
                         ),
                         subtitle: Text(
-                          'No descontará inventario pero registrará la omisión',
+                          AppLocalizations.of(sheetCtx)?.calMarkMissedSub ??
+                              'No descontará inventario pero registrará la omisión',
                           style: TextStyle(
                             fontSize: 11,
                             color: AppTheme.secondaryTextColor,
@@ -950,8 +963,11 @@ size: 20,
                             profile,
                           );
                           scaffoldMessenger.showSnackBar(
-                            const SnackBar(
-                              content: Text('Dosis marcada como omitida.'),
+                            SnackBar(
+                              content: Text(
+                                hostL10n?.calDoseMarkedMissed ??
+                                    'Dosis marcada como omitida.',
+                              ),
                             ),
                           );
                         },
@@ -976,14 +992,16 @@ size: 20,
 ),
                         ),
                         title: Text(
-                          'Aplazar dosis',
+                          AppLocalizations.of(sheetCtx)?.calSnoozeTitle ??
+                              'Aplazar dosis',
                           style: TextStyle(
                             fontWeight: FontWeight.w600,
                             color: AppTheme.primaryTextColor,
                           ),
                         ),
                         subtitle: Text(
-                          'Pospone la toma 10, 15, 30 o 60 minutos',
+                          AppLocalizations.of(sheetCtx)?.calSnoozeSub ??
+                              'Pospone la toma 10, 15, 30 o 60 minutos',
                           style: TextStyle(
                             fontSize: 11,
                             color: AppTheme.secondaryTextColor,
@@ -1019,7 +1037,9 @@ size: 20,
                                         ),
                                       ),
                                       Text(
-                                        'Aplazar dosis',
+                                        AppLocalizations.of(ctx)
+                                                ?.calSnoozeTitle ??
+                                            'Aplazar dosis',
                                         style: TextStyle(
                                           fontSize: 18,
                                           fontWeight: FontWeight.bold,
@@ -1029,7 +1049,9 @@ size: 20,
                                       ),
                                       const SizedBox(height: 8),
                                       Text(
-                                        'Selecciona cuánto tiempo deseas posponer la toma:',
+                                        AppLocalizations.of(ctx)
+                                                ?.calSnoozePrompt ??
+                                            'Selecciona cuánto tiempo deseas posponer la toma:',
                                         style: TextStyle(
                                           fontSize: 13,
                                           color: AppTheme.secondaryTextColor,
@@ -1049,7 +1071,13 @@ size: 20,
                                           buildDeferOption(ctx, 10, '+10 min'),
                                           buildDeferOption(ctx, 15, '+15 min'),
                                           buildDeferOption(ctx, 30, '+30 min'),
-                                          buildDeferOption(ctx, 60, '+1 hora'),
+                                          buildDeferOption(
+                                            ctx,
+                                            60,
+                                            AppLocalizations.of(ctx)
+                                                    ?.calSnoozeOneHour ??
+                                                '+1 hora',
+                                          ),
                                         ],
                                       ),
                                       const SizedBox(height: 12),
@@ -1083,7 +1111,8 @@ size: 20,
                             scaffoldMessenger.showSnackBar(
                               SnackBar(
                                 content: Text(
-                                  'Dosis aplazada por $minutes minutos.',
+                                  hostL10n?.calDoseSnoozedSnack(minutes) ??
+                                      'Dosis aplazada por $minutes minutos.',
                                 ),
                               ),
                             );
@@ -1110,14 +1139,17 @@ size: 20,
 ),
                         ),
                         title: Text(
-                          'Editar tratamiento',
+                          AppLocalizations.of(sheetCtx)
+                                  ?.calEditTreatmentTitle ??
+                              'Editar tratamiento',
                           style: TextStyle(
                             fontWeight: FontWeight.w600,
                             color: AppTheme.primaryTextColor,
                           ),
                         ),
                         subtitle: Text(
-                          'Modificar solo esta dosis o el tratamiento completo',
+                          AppLocalizations.of(sheetCtx)?.calEditTreatmentSub ??
+                              'Modificar solo esta dosis o el tratamiento completo',
                           style: TextStyle(
                             fontSize: 11,
                             color: AppTheme.secondaryTextColor,
@@ -1159,39 +1191,44 @@ color: AppTheme.errorColor,
 size: 20,
 ),
                 ),
-                title: const Text(
-                  'Eliminar tratamiento',
-                  style: TextStyle(
+                title: Text(
+                  AppLocalizations.of(sheetCtx)?.calDeleteTreatmentTitle ??
+                      'Eliminar tratamiento',
+                  style: const TextStyle(
                     color: AppTheme.errorColor,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
-                subtitle: const Text(
-                  'Remueve este tratamiento y todas sus alarmas',
-                  style: TextStyle(fontSize: 11, color: AppTheme.errorColor),
+                subtitle: Text(
+                  AppLocalizations.of(sheetCtx)?.calDeleteTreatmentSub ??
+                      'Remueve este tratamiento y todas sus alarmas',
+                  style: const TextStyle(fontSize: 11, color: AppTheme.errorColor),
                 ),
                 onTap: () async {
                   Navigator.of(sheetCtx).pop();
                   showDialog(
                     context: context,
                     builder: (BuildContext dialogCtx) {
+                      final dL10n = AppLocalizations.of(dialogCtx);
                       return AlertDialog(
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(16),
                         ),
-                        title: const Text(
-                          'Confirmar eliminación',
-                          style: TextStyle(
+                        title: Text(
+                          dL10n?.calConfirmDeleteTitle ??
+                              'Confirmar eliminación',
+                          style: const TextStyle(
                             color: AppTheme.errorColor,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
-                        content: const Text(
-                          '¿Estás seguro de que deseas eliminar este tratamiento?',
+                        content: Text(
+                          dL10n?.calConfirmDeleteBody ??
+                              '¿Estás seguro de que deseas eliminar este tratamiento?',
                         ),
                         actions: <Widget>[
                           TextButton(
-                            child: const Text('Cancelar'),
+                            child: Text(dL10n?.commonCancel ?? 'Cancelar'),
                             onPressed: () {
                               Navigator.of(dialogCtx).pop();
                             },
@@ -1200,7 +1237,7 @@ size: 20,
                             style: TextButton.styleFrom(
                               foregroundColor: AppTheme.errorColor,
                             ),
-                            child: const Text('Eliminar'),
+                            child: Text(dL10n?.commonDelete ?? 'Eliminar'),
                             onPressed: () async {
                               Navigator.of(dialogCtx).pop();
                               await NotificationService.revokeTreatmentLocally(
@@ -1219,8 +1256,11 @@ size: 20,
                                 profile,
                               );
                               scaffoldMessenger.showSnackBar(
-                                const SnackBar(
-                                  content: Text('Tratamiento eliminado.'),
+                                SnackBar(
+                                  content: Text(
+                                    dL10n?.calTreatmentDeletedSnack ??
+                                        'Tratamiento eliminado.',
+                                  ),
                                 ),
                               );
                             },
@@ -1290,7 +1330,8 @@ size: 24,
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            '¿Qué deseas editar?',
+                            AppLocalizations.of(sheetCtx)?.calWhatToEditTitle ??
+                                '¿Qué deseas editar?',
                             style: TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.bold,
@@ -1342,7 +1383,9 @@ size: 20,
 ),
                           ),
                           title: Text(
-                            'Editar solo esta dosis',
+                            AppLocalizations.of(sheetCtx)
+                                    ?.calEditOnlyThisDoseTitle ??
+                                'Editar solo esta dosis',
                             style: TextStyle(
                               fontWeight: FontWeight.w600,
                               color: AppTheme.primaryTextColor,
@@ -1350,7 +1393,11 @@ size: 20,
                             ),
                           ),
                           subtitle: Text(
-                            'Cambiar la hora programada para esta toma (${AppUtils.formatDoseTime(doseTime)})',
+                            AppLocalizations.of(sheetCtx)
+                                    ?.calEditOnlyThisDoseSub(
+                                      AppUtils.formatDoseTime(doseTime),
+                                    ) ??
+                                'Cambiar la hora programada para esta toma (${AppUtils.formatDoseTime(doseTime)})',
                             style: TextStyle(
                               fontSize: 11,
                               color: AppTheme.secondaryTextColor,
@@ -1382,7 +1429,9 @@ size: 20,
 ),
                           ),
                           title: Text(
-                            'Editar tratamiento completo',
+                            AppLocalizations.of(sheetCtx)
+                                    ?.calEditFullTreatmentTitle ??
+                                'Editar tratamiento completo',
                             style: TextStyle(
                               fontWeight: FontWeight.w600,
                               color: AppTheme.primaryTextColor,
@@ -1390,7 +1439,9 @@ size: 20,
                             ),
                           ),
                           subtitle: Text(
-                            'Modificar medicamento, horarios, duración e inventario',
+                            AppLocalizations.of(sheetCtx)
+                                    ?.calEditFullTreatmentSub ??
+                                'Modificar medicamento, horarios, duración e inventario',
                             style: TextStyle(
                               fontSize: 11,
                               color: AppTheme.secondaryTextColor,

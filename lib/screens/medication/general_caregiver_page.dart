@@ -14,6 +14,10 @@ import 'package:meditime/widgets/estado_vista.dart';
 import 'package:meditime/enums/view_state.dart';
 import 'package:meditime/widgets/modern_content_fade.dart';
 import 'package:meditime/core/app_icons.dart';
+import 'package:meditime/core/caregiver_l10n.dart';
+import 'package:meditime/core/l10n_helper.dart';
+import 'package:meditime/core/utils.dart';
+import 'package:meditime/l10n/generated/app_localizations.dart';
 import 'package:meditime/services/notification_service.dart';
 
 class GeneralCaregiverPage extends StatefulWidget {
@@ -80,6 +84,8 @@ class _GeneralCaregiverPageState extends State<GeneralCaregiverPage> {
     final authService = context.watch<AuthService>();
     final firestoreService = context.watch<FirestoreService>();
     final caregiverNotifier = context.watch<CaregiverNotifier>();
+    final l10n = AppLocalizations.of(context);
+    final dateLocale = resolveDateLocale(context);
     final user = authService.currentUser;
     final isAnimal = preferenceNotifier.isAnimalMode;
     final profiles = isAnimal
@@ -87,8 +93,12 @@ class _GeneralCaregiverPageState extends State<GeneralCaregiverPage> {
         : caregiverNotifier.managedProfiles.where((p) => !p.isAnimal).toList();
 
     if (user == null) {
-      return const Scaffold(
-        body: Center(child: Text('Inicia sesión para ver las recetas.')),
+      return Scaffold(
+        body: Center(
+          child: Text(
+            l10n?.genCgLoginRequired ?? 'Inicia sesión para ver las recetas.',
+          ),
+        ),
       );
     }
 
@@ -96,14 +106,16 @@ class _GeneralCaregiverPageState extends State<GeneralCaregiverPage> {
       return EstadoVista(
         state: ViewState.empty,
         emptyMessage: isAnimal
-            ? 'No tienes mascotas registradas. Agrega una desde el selector.'
-            : 'No tienes pacientes asignados. Agrega uno desde el menú desplegable.',
+            ? (l10n?.genCgEmptyPets ??
+                'No tienes mascotas registradas. Agrega una desde el selector.')
+            : (l10n?.genCgEmptyPatients ??
+                'No tienes pacientes asignados. Agrega uno desde el menú desplegable.'),
         child: const SizedBox.shrink(),
       );
     }
 
     // Formatear fecha seleccionada
-    final rawDate = DateFormat("EEEE, d 'de' MMMM", 'es_ES').format(_selectedDate);
+    final rawDate = DateFormat.MMMMEEEEd(dateLocale).format(_selectedDate);
     final formattedDate = rawDate.substring(0, 1).toUpperCase() + rawDate.substring(1);
 
     _updateStreamIfNeeded(user.uid, profiles, firestoreService);
@@ -120,7 +132,8 @@ class _GeneralCaregiverPageState extends State<GeneralCaregiverPage> {
             debugPrint("Error loading general caregiver stream: ${snapshot.error}");
             return EstadoVista(
               state: ViewState.error,
-              errorMessage: 'Ocurrió un error al cargar las recetas.',
+              errorMessage: l10n?.genCgLoadError ??
+                  'Ocurrió un error al cargar las recetas.',
               onRetry: () async {
                 firestoreService.clearMedicamentosCache();
                 for (final p in profiles) {
@@ -135,10 +148,10 @@ class _GeneralCaregiverPageState extends State<GeneralCaregiverPage> {
             );
           }
           if (!snapshot.hasData) {
-            return const EstadoVista(
+            return EstadoVista(
               state: ViewState.empty,
-              emptyMessage: 'No hay datos disponibles.',
-              child: SizedBox.shrink(),
+              emptyMessage: l10n?.genCgNoData ?? 'No hay datos disponibles.',
+              child: const SizedBox.shrink(),
             );
           }
 
@@ -203,7 +216,7 @@ color: palette.secondaryTextColor,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Vista General',
+                    l10n?.genCgTitle ?? 'Vista General',
                     style: TextStyle(
                       fontSize: 26,
                       fontWeight: FontWeight.bold,
@@ -213,8 +226,10 @@ color: palette.secondaryTextColor,
                   const SizedBox(height: 4),
                   Text(
                     isAnimal
-                        ? 'Tratamientos de todas las mascotas'
-                        : 'Medicamentos de todos los pacientes',
+                        ? (l10n?.genCgSubtitlePets ??
+                            'Tratamientos de todas las mascotas')
+                        : (l10n?.genCgSubtitlePatients ??
+                            'Medicamentos de todos los pacientes'),
                     style: TextStyle(
                       fontSize: 15,
                       color: palette.secondaryTextColor,
@@ -230,8 +245,14 @@ color: palette.secondaryTextColor,
               
               Text(
                 _esHoy(_selectedDate)
-                    ? (isAnimal ? 'Próximas dosis (Todas las mascotas)' : 'Próximas dosis (Todos)')
-                    : (isAnimal ? 'Dosis del día (Todas las mascotas)' : 'Dosis del día (Todos)'),
+                    ? (isAnimal
+                        ? (l10n?.genCgUpcomingPets ??
+                            'Próximas dosis (Todas las mascotas)')
+                        : (l10n?.genCgUpcomingAll ?? 'Próximas dosis (Todos)'))
+                    : (isAnimal
+                        ? (l10n?.genCgDayPets ??
+                            'Dosis del día (Todas las mascotas)')
+                        : (l10n?.genCgDayAll ?? 'Dosis del día (Todos)')),
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
@@ -247,11 +268,15 @@ color: palette.secondaryTextColor,
                     child: Text(
                       _esHoy(_selectedDate)
                           ? (isAnimal
-                              ? 'No hay dosis programadas para hoy en ninguna mascota.'
-                              : 'No hay dosis programadas para hoy en ningún paciente.')
+                              ? (l10n?.genCgNoDosesTodayPets ??
+                                  'No hay dosis programadas para hoy en ninguna mascota.')
+                              : (l10n?.genCgNoDosesTodayPatients ??
+                                  'No hay dosis programadas para hoy en ningún paciente.'))
                           : (isAnimal
-                              ? 'No hay dosis programadas para este día en ninguna mascota.'
-                              : 'No hay dosis programadas para este día en ningún paciente.'),
+                              ? (l10n?.genCgNoDosesDayPets ??
+                                  'No hay dosis programadas para este día en ninguna mascota.')
+                              : (l10n?.genCgNoDosesDayPatients ??
+                                  'No hay dosis programadas para este día en ningún paciente.')),
                       style: TextStyle(color: palette.secondaryTextColor),
                     ),
                   ),
@@ -518,7 +543,14 @@ color: palette.secondaryTextColor,
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        'Dosis: ${tratamiento.dosisPorToma} ${tratamiento.presentacion}',
+                        AppLocalizations.of(context)?.genCgDoseLine(
+                              tratamiento.dosisPorToma,
+                              AppUtils.localizePresentation(
+                                context,
+                                tratamiento.presentacion,
+                              ),
+                            ) ??
+                            'Dosis: ${tratamiento.dosisPorToma} ${tratamiento.presentacion}',
                         style: TextStyle(
                           fontSize: 13,
                           color: palette.secondaryTextColor,
@@ -549,9 +581,22 @@ color: palette.secondaryTextColor,
                             ),
                           ),
                           if (profile.roomNumber != null)
-                            _buildBadge(palette, HugeIcons.strokeRoundedBed, 'Hab: ${profile.roomNumber}'),
+                            _buildBadge(
+                              palette,
+                              HugeIcons.strokeRoundedBed,
+                              AppLocalizations.of(context)
+                                      ?.chatBannerRoomShort(profile.roomNumber!) ??
+                                  'Hab: ${profile.roomNumber}',
+                            ),
                           if (profile.bloodType != null)
-                            _buildBadge(palette, HugeIcons.strokeRoundedBloodType, profile.bloodType!),
+                            _buildBadge(
+                              palette,
+                              HugeIcons.strokeRoundedBloodType,
+                              CaregiverL10n.bloodType(
+                                AppLocalizations.of(context),
+                                profile.bloodType!,
+                              ),
+                            ),
                         ],
                       ),
                     ],
@@ -585,16 +630,23 @@ color: palette.secondaryTextColor,
   }
 
   void _showMarkAsTakenDialog(BuildContext context, Tratamiento tratamiento, CaregiverProfile profile, DateTime doseTime) {
+    final l10n = AppLocalizations.of(context);
     showDialog(
       context: context,
       builder: (ctx) {
         return AlertDialog(
-          title: const Text('Confirmar dosis'),
-          content: Text('¿Marcar la dosis de ${tratamiento.nombreMedicamento} de ${profile.name} como tomada?'),
+          title: Text(l10n?.genCgConfirmDoseTitle ?? 'Confirmar dosis'),
+          content: Text(
+            l10n?.genCgConfirmDoseBody(
+                  tratamiento.nombreMedicamento,
+                  profile.name,
+                ) ??
+                '¿Marcar la dosis de ${tratamiento.nombreMedicamento} de ${profile.name} como tomada?',
+          ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('Cancelar'),
+              child: Text(l10n?.commonCancel ?? 'Cancelar'),
             ),
             ElevatedButton(
               onPressed: () async {
@@ -621,11 +673,20 @@ color: palette.secondaryTextColor,
                     profile,
                   );
                   if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Dosis marcada como tomada.')));
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          l10n?.genCgDoseMarkedTaken ??
+                              'Dosis marcada como tomada.',
+                        ),
+                      ),
+                    );
                   }
                 }
               },
-              child: const Text('Marcar como tomada'),
+              child: Text(
+                l10n?.genCgMarkAsTakenBtn ?? 'Marcar como tomada',
+              ),
             ),
           ],
         );

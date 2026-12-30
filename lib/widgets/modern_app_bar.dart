@@ -516,9 +516,10 @@ class _ModernAppBarState extends State<ModernAppBar> {
                   widget.useGlass && !widget.showGlassBorder && !highContrast;
               if (progress <= 0.0) return const SizedBox.shrink();
               final currentExtension = widget.fadeExtension * progress;
-              final startAlpha = useSoftFeather
-                  ? (isDark ? 0.52 : 0.58)
-                  : 1.0;
+              final fadeColor = useSoftFeather
+                  ? Theme.of(context).scaffoldBackgroundColor
+                  : bgColor;
+              final startAlpha = useSoftFeather ? 0.68 : 1.0;
               return Positioned(
                 key: const ValueKey('modern_app_bar_gradient'),
                 left: 0,
@@ -533,14 +534,11 @@ class _ModernAppBarState extends State<ModernAppBar> {
                         end: Alignment.bottomCenter,
                         colors: useSoftFeather
                             ? [
-                                (isDark ? bgColor : Colors.white)
+                                fadeColor
                                     .withValues(alpha: startAlpha * progress),
-                                (isDark ? bgColor : Colors.white)
-                                    .withValues(alpha: 0.24 * progress),
-                                (isDark ? bgColor : Colors.white)
-                                    .withValues(alpha: 0.08 * progress),
-                                (isDark ? bgColor : Colors.white)
-                                    .withValues(alpha: 0.0),
+                                fadeColor.withValues(alpha: 0.34 * progress),
+                                fadeColor.withValues(alpha: 0.12 * progress),
+                                fadeColor.withValues(alpha: 0.0),
                               ]
                             : [
                                 bgColor.withValues(alpha: progress),

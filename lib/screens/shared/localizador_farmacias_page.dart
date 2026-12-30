@@ -8,6 +8,7 @@ import 'package:meditime/theme/app_theme.dart';
 import 'package:meditime/widgets/modern_app_bar.dart';
 import 'package:meditime/widgets/modern_content_fade.dart';
 import 'package:meditime/core/app_icons.dart';
+import 'package:meditime/l10n/generated/app_localizations.dart';
 
 class LocalizadorFarmaciasPage extends StatefulWidget {
   const LocalizadorFarmaciasPage({super.key});
@@ -61,6 +62,7 @@ class _LocalizadorFarmaciasPageState extends State<LocalizadorFarmaciasPage> {
       context: context,
       barrierDismissible: false,
       builder: (BuildContext ctx) {
+        final l10n = AppLocalizations.of(ctx);
         return AlertDialog(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
           title: Row(
@@ -74,10 +76,10 @@ class _LocalizadorFarmaciasPageState extends State<LocalizadorFarmaciasPage> {
                 child: AppIcon(icon: HugeIcons.strokeRoundedLocation01, color: Theme.of(ctx).primaryColor),
               ),
               const SizedBox(width: 12),
-              const Expanded(
+              Expanded(
                 child: Text(
-                  'Uso de Ubicación',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  l10n?.pharmLocDialogTitle ?? 'Uso de Ubicación',
+                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                 ),
               ),
             ],
@@ -86,28 +88,32 @@ class _LocalizadorFarmaciasPageState extends State<LocalizadorFarmaciasPage> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: const [
+              children: [
                 Text(
-                  'MedDue solicita acceso a la ubicación de tu dispositivo mientras usas el Localizador de Farmacias para:',
-                  style: TextStyle(fontSize: 13.5, height: 1.35),
+                  l10n?.pharmLocDialogIntro ??
+                      'MedDue solicita acceso a la ubicación de tu dispositivo mientras usas el Localizador de Farmacias para:',
+                  style: const TextStyle(fontSize: 13.5, height: 1.35),
                 ),
-                SizedBox(height: 10),
+                const SizedBox(height: 10),
                 Text(
-                  '• Detectar tu posición actual y posicionarte en el mapa.\n'
-                  '• Buscar y calcular la distancia hacia farmacias, boticas y centros de salud cercanos.',
-                  style: TextStyle(fontSize: 13, height: 1.4, fontWeight: FontWeight.w600),
+                  l10n?.pharmLocDialogBullets ??
+                      '• Detectar tu posición actual y posicionarte en el mapa.\n'
+                      '• Buscar y calcular la distancia hacia farmacias, boticas y centros de salud cercanos.',
+                  style: const TextStyle(fontSize: 13, height: 1.4, fontWeight: FontWeight.w600),
                 ),
-                SizedBox(height: 12),
+                const SizedBox(height: 12),
                 Text(
-                  '🔒 Compromiso de Privacidad:',
-                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold),
+                  l10n?.pharmLocDialogPrivacyTitle ??
+                      '🔒 Compromiso de Privacidad:',
+                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold),
                 ),
-                SizedBox(height: 4),
+                const SizedBox(height: 4),
                 Text(
-                  '• Tu ubicación no se almacena en nuestros servidores ni en bases de datos externas.\n'
-                  '• No se recopila ubicación en segundo plano.\n'
-                  '• No se comparte con redes publicitarias ni terceros.',
-                  style: TextStyle(fontSize: 12, color: Colors.black54, height: 1.35),
+                  l10n?.pharmLocDialogPrivacyBullets ??
+                      '• Tu ubicación no se almacena en nuestros servidores ni en bases de datos externas.\n'
+                      '• No se recopila ubicación en segundo plano.\n'
+                      '• No se comparte con redes publicitarias ni terceros.',
+                  style: const TextStyle(fontSize: 12, color: Colors.black54, height: 1.35),
                 ),
               ],
             ),
@@ -115,14 +121,14 @@ class _LocalizadorFarmaciasPageState extends State<LocalizadorFarmaciasPage> {
           actions: [
             TextButton(
               onPressed: () => Navigator.of(ctx).pop(false),
-              child: const Text('Ahora no'),
+              child: Text(l10n?.pharmLocNotNow ?? 'Ahora no'),
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               ),
               onPressed: () => Navigator.of(ctx).pop(true),
-              child: const Text('Entendido y Continuar'),
+              child: Text(l10n?.pharmLocContinue ?? 'Entendido y Continuar'),
             ),
           ],
         );
@@ -140,8 +146,9 @@ class _LocalizadorFarmaciasPageState extends State<LocalizadorFarmaciasPage> {
       final serviceEnabled = await Geolocator.isLocationServiceEnabled();
       if (!serviceEnabled) {
         if (!mounted) return;
+        final l10n = AppLocalizations.of(context);
         setState(() {
-          _errorMessage =
+          _errorMessage = l10n?.pharmErrGpsOff ??
               'Los servicios de ubicación (GPS) están desactivados en tu dispositivo. Por favor actívalos.';
           _isLoading = false;
         });
@@ -154,8 +161,9 @@ class _LocalizadorFarmaciasPageState extends State<LocalizadorFarmaciasPage> {
         final accepted = await _showLocationDisclosureDialog();
         if (!accepted) {
           if (!mounted) return;
+          final l10n = AppLocalizations.of(context);
           setState(() {
-            _errorMessage =
+            _errorMessage = l10n?.pharmErrPermRequired ??
                 'Se requiere permiso de ubicación para mostrarte farmacias cercanas.';
             _isLoading = false;
           });
@@ -166,8 +174,9 @@ class _LocalizadorFarmaciasPageState extends State<LocalizadorFarmaciasPage> {
 
       if (permission == LocationPermission.denied) {
         if (!mounted) return;
+        final l10n = AppLocalizations.of(context);
         setState(() {
-          _errorMessage =
+          _errorMessage = l10n?.pharmErrPermDenied ??
               'Activa el permiso de ubicación para buscar farmacias cercanas.';
           _isLoading = false;
         });
@@ -176,8 +185,9 @@ class _LocalizadorFarmaciasPageState extends State<LocalizadorFarmaciasPage> {
 
       if (permission == LocationPermission.deniedForever) {
         if (!mounted) return;
+        final l10n = AppLocalizations.of(context);
         setState(() {
-          _errorMessage =
+          _errorMessage = l10n?.pharmErrPermForever ??
               'El permiso de ubicación fue denegado permanentemente. Actívalo desde ajustes.';
           _isLoading = false;
         });
@@ -197,8 +207,10 @@ class _LocalizadorFarmaciasPageState extends State<LocalizadorFarmaciasPage> {
       }
       if (position == null) {
         if (!mounted) return;
+        final l10n = AppLocalizations.of(context);
         setState(() {
-          _errorMessage = 'No fue posible obtener tu ubicación actual.';
+          _errorMessage = l10n?.pharmErrNoLocation ??
+              'No fue posible obtener tu ubicación actual.';
           _isLoading = false;
         });
         return;
@@ -219,8 +231,10 @@ class _LocalizadorFarmaciasPageState extends State<LocalizadorFarmaciasPage> {
       await _moveCameraTo(position.latitude, position.longitude, zoom: 14.5);
     } catch (e) {
       if (!mounted) return;
+      final l10n = AppLocalizations.of(context);
       setState(() {
-        _errorMessage = 'No fue posible cargar el localizador: $e';
+        _errorMessage = l10n?.pharmErrLoadFailed(e.toString()) ??
+            'No fue posible cargar el localizador: $e';
         _isLoading = false;
       });
     }
@@ -285,14 +299,26 @@ class _LocalizadorFarmaciasPageState extends State<LocalizadorFarmaciasPage> {
       final launched = await launchUrl(googleMapsUri, mode: LaunchMode.externalApplication);
       if (!launched) {
         if (!mounted) return;
+        final l10n = AppLocalizations.of(context);
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('No se pudo abrir la aplicación de mapas.')),
+          SnackBar(
+            content: Text(
+              l10n?.pharmErrOpenMaps ??
+                  'No se pudo abrir la aplicación de mapas.',
+            ),
+          ),
         );
       }
     } catch (_) {
       if (!mounted) return;
+      final l10n = AppLocalizations.of(context);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('No se pudo abrir la aplicación de mapas.')),
+        SnackBar(
+          content: Text(
+            l10n?.pharmErrOpenMaps ??
+                'No se pudo abrir la aplicación de mapas.',
+          ),
+        ),
       );
     }
   }
@@ -337,6 +363,7 @@ class _LocalizadorFarmaciasPageState extends State<LocalizadorFarmaciasPage> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final initialPosition =
         _userPosition == null
             ? const LatLng(4.7110, -74.0721)
@@ -346,7 +373,7 @@ class _LocalizadorFarmaciasPageState extends State<LocalizadorFarmaciasPage> {
       appBar: ModernAppBar(
         showFade: false,
         child: AppBar(
-          title: const Text('Localizador de Farmacias'),
+          title: Text(l10n?.pharmTitle ?? 'Localizador de Farmacias'),
           centerTitle: true,
         ),
       ),
@@ -361,7 +388,7 @@ class _LocalizadorFarmaciasPageState extends State<LocalizadorFarmaciasPage> {
                     padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
                     child: Row(
                       children: [
-                        const Text('Radio:'),
+                        Text(l10n?.pharmRadiusLabel ?? 'Radio:'),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Slider.adaptive(
@@ -410,6 +437,7 @@ class _LocalizadorFarmaciasPageState extends State<LocalizadorFarmaciasPage> {
   }
 
   Widget _buildErrorState() {
+    final l10n = AppLocalizations.of(context);
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
@@ -423,7 +451,8 @@ color: Colors.blueGrey,
 ),
             const SizedBox(height: 16),
             Text(
-              _errorMessage ?? 'No se pudo cargar el mapa.',
+              _errorMessage ??
+                  (l10n?.pharmErrMapLoad ?? 'No se pudo cargar el mapa.'),
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 16),
             ),
@@ -435,11 +464,11 @@ color: Colors.blueGrey,
               children: [
                 FilledButton(
                   onPressed: _loadPharmacies,
-                  child: const Text('Reintentar'),
+                  child: Text(l10n?.pharmRetry ?? 'Reintentar'),
                 ),
                 OutlinedButton(
                   onPressed: () => Geolocator.openAppSettings(),
-                  child: const Text('Abrir ajustes'),
+                  child: Text(l10n?.pharmOpenSettings ?? 'Abrir ajustes'),
                 ),
               ],
             ),
@@ -450,12 +479,14 @@ color: Colors.blueGrey,
   }
 
   Widget _buildPharmacyList() {
+    final l10n = AppLocalizations.of(context);
     if (_pharmacies.isEmpty) {
-      return const Center(
+      return Center(
         child: Padding(
-          padding: EdgeInsets.all(24),
+          padding: const EdgeInsets.all(24),
           child: Text(
-            'No se encontraron farmacias dentro del radio seleccionado.',
+            l10n?.pharmEmptyRadius ??
+                'No se encontraron farmacias dentro del radio seleccionado.',
             textAlign: TextAlign.center,
           ),
         ),
@@ -475,7 +506,7 @@ color: Colors.blueGrey,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Farmacias encontradas',
+            l10n?.pharmFoundTitle ?? 'Farmacias encontradas',
             style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.bold,

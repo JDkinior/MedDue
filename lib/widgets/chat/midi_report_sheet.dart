@@ -2,8 +2,28 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:meditime/core/app_icons.dart';
+import 'package:meditime/l10n/generated/app_localizations.dart';
 import 'package:meditime/services/midi_feedback_service.dart';
 import 'package:meditime/theme/app_theme.dart';
+
+String _localizedCategoryLabel(
+  AppLocalizations? l10n,
+  MidiFeedbackCategory category,
+) {
+  if (l10n == null) return category.label;
+  switch (category) {
+    case MidiFeedbackCategory.incorrectInfo:
+      return l10n.midiCatIncorrectInfo;
+    case MidiFeedbackCategory.doseError:
+      return l10n.midiCatDoseError;
+    case MidiFeedbackCategory.voiceIssue:
+      return l10n.midiCatVoiceIssue;
+    case MidiFeedbackCategory.appBug:
+      return l10n.midiCatAppBug;
+    case MidiFeedbackCategory.other:
+      return l10n.midiCatOther;
+  }
+}
 
 class MidiReportSheet extends StatefulWidget {
   const MidiReportSheet({
@@ -76,9 +96,10 @@ class _MidiReportSheetState extends State<MidiReportSheet> {
       Navigator.of(context).pop(true);
     } catch (_) {
       if (!mounted) return;
+      final l10n = AppLocalizations.of(context);
       setState(() {
         _isSubmitting = false;
-        _errorText =
+        _errorText = l10n?.midiReportErrorSnack ??
             'No se pudo enviar el reporte. Verifica tu conexión e inténtalo de nuevo.';
       });
     }
@@ -87,6 +108,7 @@ class _MidiReportSheetState extends State<MidiReportSheet> {
   @override
   Widget build(BuildContext context) {
     final palette = AppTheme.of(context);
+    final l10n = AppLocalizations.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
 
@@ -143,7 +165,7 @@ class _MidiReportSheetState extends State<MidiReportSheet> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Reportar error en Midi',
+                            l10n?.midiReportTitle ?? 'Reportar error en Midi',
                             style: TextStyle(
                               fontSize: 17.5,
                               fontWeight: FontWeight.w700,
@@ -152,7 +174,8 @@ class _MidiReportSheetState extends State<MidiReportSheet> {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            'Tu reporte nos ayuda a mejorar la precisión y seguridad.',
+                            l10n?.midiReportSubtitle ??
+                                'Tu reporte nos ayuda a mejorar la precisión y seguridad.',
                             style: TextStyle(
                               fontSize: 12.5,
                               color: palette.secondaryTextColor,
@@ -165,7 +188,7 @@ class _MidiReportSheetState extends State<MidiReportSheet> {
                 ),
                 const SizedBox(height: 18),
                 Text(
-                  '¿Qué salió mal?',
+                  l10n?.midiReportQuestion ?? '¿Qué salió mal?',
                   style: TextStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w700,
@@ -180,7 +203,7 @@ class _MidiReportSheetState extends State<MidiReportSheet> {
                     final selected = _selectedCategory == category;
                     return ChoiceChip(
                       label: Text(
-                        category.label,
+                        _localizedCategoryLabel(l10n, category),
                         style: TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w600,
@@ -211,7 +234,8 @@ class _MidiReportSheetState extends State<MidiReportSheet> {
                 ),
                 const SizedBox(height: 16),
                 Text(
-                  'Detalles adicionales (opcional)',
+                  l10n?.midiReportDetailsLabel ??
+                      'Detalles adicionales (opcional)',
                   style: TextStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w700,
@@ -229,7 +253,8 @@ class _MidiReportSheetState extends State<MidiReportSheet> {
                     fontSize: 14,
                   ),
                   decoration: InputDecoration(
-                    hintText: 'Describe brevemente qué ocurrió o qué esperabas...',
+                    hintText: l10n?.midiReportDetailsHint ??
+                        'Describe brevemente qué ocurrió o qué esperabas...',
                     hintStyle: TextStyle(
                       color: palette.secondaryTextColor.withValues(alpha: 0.7),
                       fontSize: 13.5,
@@ -290,9 +315,9 @@ class _MidiReportSheetState extends State<MidiReportSheet> {
                               color: Colors.white,
                             ),
                           )
-                        : const Text(
-                            'Enviar reporte',
-                            style: TextStyle(
+                        : Text(
+                            l10n?.midiReportSubmitButton ?? 'Enviar reporte',
+                            style: const TextStyle(
                               fontWeight: FontWeight.w700,
                               fontSize: 15,
                             ),

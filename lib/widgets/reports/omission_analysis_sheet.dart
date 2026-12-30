@@ -2,6 +2,7 @@ import 'package:provider/provider.dart';
 import 'package:meditime/notifiers/preference_notifier.dart';
 // lib/widgets/reports/omission_analysis_sheet.dart
 import 'package:flutter/material.dart';
+import 'package:meditime/l10n/generated/app_localizations.dart';
 import 'package:meditime/models/tratamiento.dart';
 import 'package:meditime/theme/app_theme.dart';
 import 'package:meditime/widgets/glass_surface.dart';
@@ -75,39 +76,40 @@ class OmissionAnalysisSheet extends StatelessWidget {
   }
 
   Widget _buildRecommendationText(
+    AppLocalizations? l10n,
     int morning,
     int afternoon,
     int night,
     int early,
   ) {
-    String mainPeriod = 'la mañana';
+    String mainPeriod = 'morning';
     int maxOmissions = morning;
 
     if (afternoon > maxOmissions) {
-      mainPeriod = 'la tarde';
+      mainPeriod = 'afternoon';
       maxOmissions = afternoon;
     }
     if (night > maxOmissions) {
-      mainPeriod = 'la noche';
+      mainPeriod = 'night';
       maxOmissions = night;
     }
     if (early > maxOmissions) {
-      mainPeriod = 'la madrugada';
+      mainPeriod = 'early';
       maxOmissions = early;
     }
 
     String recommendation = '';
-    if (mainPeriod == 'la mañana') {
-      recommendation =
+    if (mainPeriod == 'morning') {
+      recommendation = l10n?.omissionRecMorning ??
           'La mayoría de tus omisiones ocurren por la mañana. Intenta vincular la toma de tus medicamentos con tu rutina de desayuno o coloca los medicamentos cerca de tu cafetera o cepillo de dientes.';
-    } else if (mainPeriod == 'la tarde') {
-      recommendation =
+    } else if (mainPeriod == 'afternoon') {
+      recommendation = l10n?.omissionRecAfternoon ??
           'Sueles olvidar dosis durante la tarde, probablemente por actividades laborales o salidas. Configura alarmas audibles o lleva un pastillero de bolsillo contigo.';
-    } else if (mainPeriod == 'la noche') {
-      recommendation =
+    } else if (mainPeriod == 'night') {
+      recommendation = l10n?.omissionRecNight ??
           'El horario nocturno concentra más olvidos. Vincula tu medicación con el momento de ir a la cama o activa el recordatorio inteligente antes de acostarte.';
     } else {
-      recommendation =
+      recommendation = l10n?.omissionRecEarly ??
           'Tienes omisiones en horario de madrugada. Si tu tratamiento no requiere tomas nocturnas estrictas, consulta con tu médico la posibilidad de ajustar los horarios para no interrumpir tu descanso.';
     }
 
@@ -123,6 +125,7 @@ class OmissionAnalysisSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     int morningOmissions = 0;
     int afternoonOmissions = 0;
     int nightOmissions = 0;
@@ -218,7 +221,7 @@ class OmissionAnalysisSheet extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Análisis de omisiones',
+                          l10n?.omissionAnalysisTitle ?? 'Análisis de omisiones',
                           style: TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.bold,
@@ -227,7 +230,8 @@ class OmissionAnalysisSheet extends StatelessWidget {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          'Patrones y momentos críticos detectados',
+                          l10n?.omissionAnalysisSubtitle ??
+                              'Patrones y momentos críticos detectados',
                           style: TextStyle(
                             fontSize: 12,
                             color: AppTheme.secondaryTextColor,
@@ -253,7 +257,8 @@ class OmissionAnalysisSheet extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Distribución por franja horaria',
+                        l10n?.omissionTimeDistributionTitle ??
+                            'Distribución por franja horaria',
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.bold,
@@ -262,25 +267,25 @@ class OmissionAnalysisSheet extends StatelessWidget {
                       ),
                       const SizedBox(height: 14),
                       _buildOmissionTimeBar(
-                        'Mañana (6:00 - 12:00)',
+                        l10n?.omissionSlotMorning ?? 'Mañana (6:00 - 12:00)',
                         morningOmissions,
                         totalOmissions,
                         const Color(0xFFFFB703),
                       ),
                       _buildOmissionTimeBar(
-                        'Tarde (12:00 - 18:00)',
+                        l10n?.omissionSlotAfternoon ?? 'Tarde (12:00 - 18:00)',
                         afternoonOmissions,
                         totalOmissions,
                         Colors.orange,
                       ),
                       _buildOmissionTimeBar(
-                        'Noche (18:00 - 24:00)',
+                        l10n?.omissionSlotNight ?? 'Noche (18:00 - 24:00)',
                         nightOmissions,
                         totalOmissions,
                         AppTheme.errorColor,
                       ),
                       _buildOmissionTimeBar(
-                        'Madrugada (0:00 - 6:00)',
+                        l10n?.omissionSlotEarly ?? 'Madrugada (0:00 - 6:00)',
                         earlyOmissions,
                         totalOmissions,
                         Colors.purple,
@@ -301,7 +306,8 @@ class OmissionAnalysisSheet extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Medicamentos más omitidos',
+                          l10n?.omissionMostMissedTitle ??
+                              'Medicamentos más omitidos',
                           style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.bold,
@@ -328,7 +334,8 @@ class OmissionAnalysisSheet extends StatelessWidget {
                                   ),
                                 ),
                                 Text(
-                                  '${entry.value} veces ($pct%)',
+                                  l10n?.omissionTimesCount(entry.value, pct) ??
+                                      '${entry.value} veces ($pct%)',
                                   style: TextStyle(
                                     fontSize: 12,
                                     fontWeight: FontWeight.bold,
@@ -365,7 +372,8 @@ size: 20,
 ),
                           const SizedBox(width: 8),
                           Text(
-                            'Recomendación personalizada',
+                            l10n?.omissionRecommendationHeader ??
+                                'Recomendación personalizada',
                             style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.bold,
@@ -376,6 +384,7 @@ size: 20,
                       ),
                       const SizedBox(height: 10),
                       _buildRecommendationText(
+                        l10n,
                         morningOmissions,
                         afternoonOmissions,
                         nightOmissions,

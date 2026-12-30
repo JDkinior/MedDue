@@ -99,8 +99,9 @@ class AyudaPage extends StatelessWidget {
             cardBg: cardBg,
             primaryTextColor: primaryTextColor,
             secondaryTextColor: secondaryTextColor,
-            title: 'Tutoriales y Guías Interactivas',
-            subtitle:
+            title: l10n?.helpTutorialsInteractiveTitle ??
+                'Tutoriales y Guías Interactivas',
+            subtitle: l10n?.helpTutorialsInteractiveSubtitle ??
                 'Aprende a usar recetas, Modo Cuidador, Veterinaria y funciones Pro.',
             icon: HugeIcons.strokeRoundedGraduationCap,
             iconColor: const Color(0xFF7C3AED),
@@ -410,41 +411,46 @@ size: 16,
           ),
         ],
       ),
-      child: ListTile(
-        contentPadding:
-            const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        leading: Container(
-          padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(
-            color: iconColor.withValues(alpha: 0.12),
-            shape: BoxShape.circle,
+      child: Material(
+        type: MaterialType.transparency,
+        borderRadius: BorderRadius.circular(20),
+        clipBehavior: Clip.antiAlias,
+        child: ListTile(
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          leading: Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: iconColor.withValues(alpha: 0.12),
+              shape: BoxShape.circle,
+            ),
+            child: AppIcon(icon: icon, color: iconColor, size: 22),
           ),
-          child: AppIcon(icon: icon, color: iconColor, size: 22),
-        ),
-        title: Text(
-          title,
-          style: TextStyle(
-            fontSize: 15,
-            fontWeight: FontWeight.bold,
-            color: primaryTextColor,
-          ),
-        ),
-        subtitle: Padding(
-          padding: const EdgeInsets.only(top: 2.0),
-          child: Text(
-            subtitle,
+          title: Text(
+            title,
             style: TextStyle(
-              fontSize: 13,
-              color: secondaryTextColor,
+              fontSize: 15,
+              fontWeight: FontWeight.bold,
+              color: primaryTextColor,
             ),
           ),
+          subtitle: Padding(
+            padding: const EdgeInsets.only(top: 2.0),
+            child: Text(
+              subtitle,
+              style: TextStyle(
+                fontSize: 13,
+                color: secondaryTextColor,
+              ),
+            ),
+          ),
+          trailing: const AppIcon(
+            icon: HugeIcons.strokeRoundedArrowRight01,
+            size: 20,
+            color: Colors.grey,
+          ),
+          onTap: onTap,
         ),
-        trailing: const AppIcon(
-icon: HugeIcons.strokeRoundedArrowRight01,
-size: 20,
-color: Colors.grey,
-),
-        onTap: onTap,
       ),
     );
   }

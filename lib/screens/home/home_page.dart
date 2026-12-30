@@ -436,16 +436,22 @@ size: 18,
                       icon: isAnimalMode
                           ? HugeIcons.strokeRoundedPawPrint
                           : HugeIcons.strokeRoundedUserGroup,
-                      category: isAnimalMode ? 'VETERINARIA' : 'MODO CUIDADOR',
+                      category: isAnimalMode
+                          ? (l10n?.homeTipCatVet ?? 'VETERINARIA')
+                          : (l10n?.homeTipCatCaregiver ?? 'MODO CUIDADOR'),
                       accentColor: isAnimalMode
                           ? const Color(0xFF389E6A)
                           : const Color(0xFF8B62D4),
                       title: isAnimalMode
-                          ? 'Selector de Mascotas y Mi Perfil'
-                          : 'Selector de Perfil y Pacientes',
+                          ? (l10n?.homeTipPetsSelectorTitle ??
+                              'Selector de Mascotas y Mi Perfil')
+                          : (l10n?.homeTipPatientsSelectorTitle ??
+                              'Selector de Perfil y Pacientes'),
                       description: isAnimalMode
-                          ? 'Alterna con un toque entre tus mascotas, Vista General o Mi Perfil (Mis Recetas).'
-                          : 'Alterna con un toque entre Mi Perfil (Mis Recetas), Vista General o cada familiar/paciente.',
+                          ? (l10n?.homeTipPetsSelectorDesc ??
+                              'Alterna con un toque entre tus mascotas, Vista General o Mi Perfil (Mis Recetas).')
+                          : (l10n?.homeTipPatientsSelectorDesc ??
+                              'Alterna con un toque entre Mi Perfil (Mis Recetas), Vista General o cada familiar/paciente.'),
                       stepNumber: _stepNumberFor(_profileSelectorKey, 2),
                       totalSteps: _effectiveTotalSteps,
                     ),
@@ -511,7 +517,7 @@ size: 18,
                                         : (caregiverNotifier.hidePersonalProfile
                                             ? (isAnimalMode
                                                 ? (l10n?.selectPet ?? 'Seleccionar Mascota')
-                                                : 'Seleccionar Paciente')
+                                                : (l10n?.selectPatient ?? 'Seleccionar Paciente'))
                                             : (l10n?.myProfile ?? 'Mi Perfil'))),
                                 style: TextStyle(
                                   color: AppTheme.primaryTextColor,

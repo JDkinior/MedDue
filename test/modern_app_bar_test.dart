@@ -342,6 +342,75 @@ void main() {
         findsNothing,
       );
     });
+
+    testWidgets('useGlass without border renders continuous soft feather gradient extending below toolbar', (tester) async {
+      await tester.pumpWidget(
+        buildTestWidget(
+          child: Scaffold(
+            extendBodyBehindAppBar: true,
+            appBar: ModernAppBar(
+              useGlass: true,
+              showGlassBorder: false,
+              showFade: true,
+              fadeExtension: 32.0,
+              child: AppBar(
+                backgroundColor: Colors.transparent,
+                title: const Text('Midi'),
+              ),
+            ),
+            body: ListView.builder(
+              itemCount: 50,
+              itemBuilder: (context, index) => ListTile(title: Text('Message $index')),
+            ),
+          ),
+        ),
+      );
+
+      // Soft feather uses a single continuous gradient (no hard-clipped BackdropFilter seam)
+      expect(
+        find.descendant(of: find.byType(ModernAppBar), matching: find.byType(BackdropFilter)),
+        findsNothing,
+      );
+      final bgFinder = find.byKey(const ValueKey('modern_app_bar_bg'));
+      expect(bgFinder, findsOneWidget);
+      final bgPositioned = tester.widget<Positioned>(bgFinder);
+      expect(bgPositioned.height, kToolbarHeight + 32.0);
+    });
+
+    testWidgets('useGlass without border falls back to BackdropFilter when enableScrollFade is false', (tester) async {
+      final notifier = PreferenceNotifier(PreferenceService());
+      notifier.setInterfaceStyle('modern');
+      notifier.setEnableScrollFade(false);
+
+      await tester.pumpWidget(
+        buildTestWidget(
+          prefNotifier: notifier,
+          child: Scaffold(
+            extendBodyBehindAppBar: true,
+            appBar: ModernAppBar(
+              useGlass: true,
+              showGlassBorder: false,
+              showFade: true,
+              fadeExtension: 32.0,
+              child: AppBar(
+                backgroundColor: Colors.transparent,
+                title: const Text('Midi'),
+              ),
+            ),
+            body: const SizedBox.expand(),
+          ),
+        ),
+      );
+
+      expect(
+        find.descendant(of: find.byType(ModernAppBar), matching: find.byType(BackdropFilter)),
+        findsOneWidget,
+      );
+      final bgPositioned = tester.widget<Positioned>(
+        find.byKey(const ValueKey('modern_app_bar_bg')),
+      );
+      expect(bgPositioned.height, kToolbarHeight);
+    });
   });
 
   group('ModernContentFade Widget Tests', () {

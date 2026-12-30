@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:meditime/core/l10n_helper.dart';
 import 'package:meditime/core/utils.dart';
+import 'package:meditime/l10n/generated/app_localizations.dart';
 import 'package:meditime/models/tratamiento.dart';
 import 'package:meditime/services/firestore_service.dart';
 import 'package:meditime/services/tratamiento_service.dart';
@@ -27,12 +29,16 @@ class PacienteRecetaPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = AppTheme.of(context);
+    final l10n = AppLocalizations.of(context);
+    final dateLocale = resolveDateLocale(context);
     final firestoreService = context.watch<FirestoreService>();
 
     return Scaffold(
       appBar: ModernAppBar(
         child: AppBar(
-          title: Text('Recetas de $patientEmail'),
+          title: Text(
+            l10n?.patientRxTitle(patientEmail) ?? 'Recetas de $patientEmail',
+          ),
           centerTitle: true,
         ),
       ),
@@ -46,19 +52,19 @@ class PacienteRecetaPage extends StatelessWidget {
             );
           }
           if (snapshot.hasError) {
-            return const EstadoVista(
+            return EstadoVista(
               state: ViewState.error,
-              errorMessage:
+              errorMessage: l10n?.patientRxLoadError ??
                   'Ocurrió un error al cargar las recetas del paciente.',
-              child: SizedBox.shrink(),
+              child: const SizedBox.shrink(),
             );
           }
           if (!snapshot.hasData || snapshot.data!.isEmpty) {
-            return const EstadoVista(
+            return EstadoVista(
               state: ViewState.empty,
-              emptyMessage:
+              emptyMessage: l10n?.patientRxEmptyMeds ??
                   'El paciente aún no tiene medicamentos registrados.',
-              child: SizedBox.shrink(),
+              child: const SizedBox.shrink(),
             );
           }
 
@@ -118,10 +124,11 @@ class PacienteRecetaPage extends StatelessWidget {
           );
 
           if (dosisPendientes.isEmpty) {
-            return const EstadoVista(
+            return EstadoVista(
               state: ViewState.empty,
-              emptyMessage: 'El paciente no tiene dosis futuras programadas.',
-              child: SizedBox.shrink(),
+              emptyMessage: l10n?.patientRxEmptyFuture ??
+                  'El paciente no tiene dosis futuras programadas.',
+              child: const SizedBox.shrink(),
             );
           }
 
@@ -134,7 +141,7 @@ class PacienteRecetaPage extends StatelessWidget {
                 final Tratamiento tratamiento = doseData['tratamiento'];
                 final DateTime horaDosis = doseData['doseTime'];
                 final horaFormateada =
-                    '${AppUtils.formatDoseTime(horaDosis)}, ${DateFormat('d MMM', 'es_ES').format(horaDosis)}';
+                    '${AppUtils.formatDoseTime(horaDosis)}, ${DateFormat('d MMM', dateLocale).format(horaDosis)}';
 
                 return Padding(
                   padding: const EdgeInsets.symmetric(
@@ -156,7 +163,15 @@ color: palette.primaryColor,
 ),
                         title: Text(tratamiento.nombreMedicamento),
                         subtitle: Text(
-                          'Dosis: ${tratamiento.dosisPorToma} ${tratamiento.presentacion}\nPróxima toma: $horaFormateada',
+                          l10n?.patientRxSubtitle(
+                                tratamiento.dosisPorToma,
+                                AppUtils.localizePresentation(
+                                  context,
+                                  tratamiento.presentacion,
+                                ),
+                                horaFormateada,
+                              ) ??
+                              'Dosis: ${tratamiento.dosisPorToma} ${tratamiento.presentacion}\nPróxima toma: $horaFormateada',
                         ),
                         trailing: const AppIcon(icon: HugeIcons.strokeRoundedArrowRight01, size: 16),
                         onTap: openContainer,

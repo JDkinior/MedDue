@@ -8,6 +8,8 @@ import 'package:meditime/theme/app_theme.dart';
 import 'package:meditime/screens/caregiver/manage_caregiver_profiles_page.dart';
 import 'package:meditime/services/auth_service.dart';
 import 'package:meditime/core/app_icons.dart';
+import 'package:meditime/core/caregiver_l10n.dart';
+import 'package:meditime/l10n/generated/app_localizations.dart';
 
 class PatientSelectorDialog extends StatefulWidget {
   const PatientSelectorDialog({super.key});
@@ -112,7 +114,8 @@ class _PatientSelectorDialogState extends State<PatientSelectorDialog> {
                       children: [
                         Expanded(
                           child: _WorkspaceSwitchPill(
-                            label: 'Familia',
+                            label: AppLocalizations.of(context)?.selectorTabFamily ??
+                                'Familia',
                             icon: HugeIcons.strokeRoundedUserGroup,
                             selected: !isAnimalMode,
                             accentColor: const Color(0xFF7C3AED),
@@ -135,7 +138,8 @@ class _PatientSelectorDialogState extends State<PatientSelectorDialog> {
                         const SizedBox(width: 4),
                         Expanded(
                           child: _WorkspaceSwitchPill(
-                            label: 'Mascotas',
+                            label: AppLocalizations.of(context)?.selectorTabPets ??
+                                'Mascotas',
                             icon: HugeIcons.strokeRoundedPawPrint,
                             selected: isAnimalMode,
                             accentColor: const Color(0xFF389E6A),
@@ -172,7 +176,11 @@ class _PatientSelectorDialogState extends State<PatientSelectorDialog> {
                         controller: _searchController,
                         style: TextStyle(color: AppTheme.primaryTextColor, fontSize: 14),
                         decoration: InputDecoration(
-                          hintText: isAnimalMode ? 'Buscar mascota, especie o box...' : 'Buscar paciente o habitación...',
+                          hintText: isAnimalMode
+                              ? (AppLocalizations.of(context)?.selectorSearchPetHint ??
+                                  'Buscar mascota, especie o box...')
+                              : (AppLocalizations.of(context)?.selectorSearchPatientHint ??
+                                  'Buscar paciente o habitación...'),
                           hintStyle: TextStyle(color: AppTheme.secondaryTextColor.withValues(alpha: 0.6), fontSize: 13),
                           prefixIcon: AppIcon(icon: isAnimalMode ? HugeIcons.strokeRoundedPawPrint : HugeIcons.strokeRoundedSearch01, size: 20, color: AppTheme.primaryColor),
                           filled: true,
@@ -260,7 +268,8 @@ size: 20,
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      'Mi Perfil (Mis Recetas)',
+                                      AppLocalizations.of(context)?.selectorMyProfileTitle ??
+                                          'Mi Perfil (Mis Recetas)',
                                       style: TextStyle(
                                         fontSize: 15,
                                         fontWeight: FontWeight.bold,
@@ -271,7 +280,8 @@ size: 20,
                                     ),
                                     const SizedBox(height: 2),
                                     Text(
-                                      'Mis medicamentos y recordatorios personales',
+                                      AppLocalizations.of(context)?.selectorMyProfileSub ??
+                                          'Mis medicamentos y recordatorios personales',
                                       style: TextStyle(
                                         fontSize: 12,
                                         color: AppTheme.secondaryTextColor,
@@ -330,7 +340,11 @@ size: 22,
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    isAnimalMode ? 'Todas las mascotas' : 'Vista General (Todos)',
+                                    isAnimalMode
+                                        ? (AppLocalizations.of(context)?.selectorAllPetsTitle ??
+                                            'Todas las mascotas')
+                                        : (AppLocalizations.of(context)?.generalViewAll ??
+                                            'Vista General (Todos)'),
                                     style: TextStyle(
                                       fontSize: 15,
                                       fontWeight: FontWeight.bold,
@@ -342,8 +356,10 @@ size: 22,
                                   const SizedBox(height: 2),
                                   Text(
                                     isAnimalMode
-                                        ? 'Ver el plan de todas tus mascotas'
-                                        : 'Ver el plan de todos tus pacientes',
+                                        ? (AppLocalizations.of(context)?.selectorAllPetsSub ??
+                                            'Ver el plan de todas tus mascotas')
+                                        : (AppLocalizations.of(context)?.selectorAllPatientsSub ??
+                                            'Ver el plan de todos tus pacientes'),
                                     style: TextStyle(
                                       fontSize: 12,
                                       color: AppTheme.secondaryTextColor,
@@ -384,7 +400,11 @@ size: 22,
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Text(
-                            isAnimalMode ? 'MASCOTAS Y ANIMALES' : 'PACIENTES',
+                            isAnimalMode
+                                ? (AppLocalizations.of(context)?.selectorSectionPets ??
+                                    'MASCOTAS Y ANIMALES')
+                                : (AppLocalizations.of(context)?.selectorSectionPatients ??
+                                    'PACIENTES'),
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.bold,
@@ -393,7 +413,11 @@ size: 22,
                             ),
                           ),
                           Text(
-                            _isSortAscending ? 'Nombre (A-Z)' : 'Nombre (Z-A)',
+                            _isSortAscending
+                                ? (AppLocalizations.of(context)?.selectorSortAZ ??
+                                    'Nombre (A-Z)')
+                                : (AppLocalizations.of(context)?.selectorSortZA ??
+                                    'Nombre (Z-A)'),
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w600,
@@ -419,7 +443,11 @@ size: 22,
                             Padding(
                               padding: const EdgeInsets.all(24.0),
                               child: Text(
-                                isAnimalMode ? 'No se encontraron mascotas' : 'No se encontraron pacientes',
+                                isAnimalMode
+                                    ? (AppLocalizations.of(context)?.selectorNoPetsFound ??
+                                        'No se encontraron mascotas')
+                                    : (AppLocalizations.of(context)?.selectorNoPatientsFound ??
+                                        'No se encontraron pacientes'),
                                 style: TextStyle(color: AppTheme.secondaryTextColor, fontSize: 13),
                               ),
                             )
@@ -481,14 +509,26 @@ size: 20,
                                                 Text(
                                                   (profile.isAnimal || isAnimalMode)
                                                       ? [
-                                                          if (profile.species != null && profile.species!.isNotEmpty) profile.species!,
+                                                          if (profile.species != null && profile.species!.isNotEmpty)
+                                                            CaregiverL10n.species(
+                                                              AppLocalizations.of(context),
+                                                              profile.species!,
+                                                            ),
                                                           if (profile.breed != null && profile.breed!.isNotEmpty) profile.breed!,
                                                           if (profile.roomNumber != null && profile.roomNumber!.isNotEmpty) 'Box ${profile.roomNumber}',
-                                                          if ((profile.species == null || profile.species!.isEmpty) && profile.relationship.isNotEmpty) profile.relationship,
+                                                          if ((profile.species == null || profile.species!.isEmpty) && profile.relationship.isNotEmpty)
+                                                            CaregiverL10n.relationship(
+                                                              AppLocalizations.of(context),
+                                                              profile.relationship,
+                                                            ),
                                                         ].join(' • ')
                                                       : (profile.roomNumber != null && profile.roomNumber!.isNotEmpty
-                                                          ? 'Hab. ${profile.roomNumber}'
-                                                          : profile.relationship),
+                                                          ? (AppLocalizations.of(context)?.chatBannerRoomShort(profile.roomNumber!) ??
+                                                              'Hab. ${profile.roomNumber}')
+                                                          : CaregiverL10n.relationship(
+                                                              AppLocalizations.of(context),
+                                                              profile.relationship,
+                                                            )),
                                                   style: TextStyle(
                                                     fontSize: 12,
                                                     color: AppTheme.secondaryTextColor,
@@ -511,7 +551,8 @@ size: 20,
                                                 borderRadius: BorderRadius.circular(10),
                                               ),
                                               child: Text(
-                                                'Dosis hoy',
+                                                AppLocalizations.of(context)?.selectorDosesToday ??
+                                                    'Dosis hoy',
                                                 style: TextStyle(
                                                   fontSize: 11,
                                                   fontWeight: FontWeight.bold,
@@ -581,7 +622,11 @@ size: 20,
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    isAnimalMode ? 'Gestionar mascotas y animales' : 'Gestionar pacientes',
+                                    isAnimalMode
+                                        ? (AppLocalizations.of(context)?.selectorManagePetsTitle ??
+                                            'Gestionar mascotas y animales')
+                                        : (AppLocalizations.of(context)?.selectorManagePatientsTitle ??
+                                            'Gestionar pacientes'),
                                     style: TextStyle(
                                       fontSize: 14,
                                       fontWeight: FontWeight.bold,
@@ -591,8 +636,10 @@ size: 20,
                                   const SizedBox(height: 2),
                                   Text(
                                     isAnimalMode
-                                        ? 'Agregar, editar o dar de alta mascotas'
-                                        : 'Agregar, editar o eliminar pacientes',
+                                        ? (AppLocalizations.of(context)?.selectorManagePetsSub ??
+                                            'Agregar, editar o dar de alta mascotas')
+                                        : (AppLocalizations.of(context)?.selectorManagePatientsSub ??
+                                            'Agregar, editar o eliminar pacientes'),
                                     style: TextStyle(
                                       fontSize: 12,
                                       color: AppTheme.secondaryTextColor,

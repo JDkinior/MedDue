@@ -10,6 +10,8 @@ import 'package:meditime/theme/app_theme.dart';
 import 'package:meditime/widgets/styled_text_field.dart';
 import 'package:meditime/widgets/modern_app_bar.dart';
 import 'package:meditime/core/app_icons.dart';
+import 'package:meditime/core/caregiver_l10n.dart';
+import 'package:meditime/l10n/generated/app_localizations.dart';
 
 class AddEditCaregiverProfilePage extends StatefulWidget {
   final CaregiverProfile? initialProfile;
@@ -178,10 +180,16 @@ class _AddEditCaregiverProfilePageState extends State<AddEditCaregiverProfilePag
   }
 
   Future<void> _submitLinkUser() async {
+    final l10n = AppLocalizations.of(context);
     final email = _emailController.text.trim().toLowerCase();
     if (email.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Por favor ingresa un correo electrónico.')),
+        SnackBar(
+          content: Text(
+            l10n?.cgEmailRequiredSnack ??
+                'Por favor ingresa un correo electrónico.',
+          ),
+        ),
       );
       return;
     }
@@ -205,7 +213,12 @@ class _AddEditCaregiverProfilePageState extends State<AddEditCaregiverProfilePag
       if (querySnapshot.docs.isEmpty) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('No se encontró ningún usuario con ese correo.')),
+            SnackBar(
+              content: Text(
+                l10n?.cgUserNotFoundSnack ??
+                    'No se encontró ningún usuario con ese correo.',
+              ),
+            ),
           );
         }
         return;
@@ -219,7 +232,12 @@ class _AddEditCaregiverProfilePageState extends State<AddEditCaregiverProfilePag
       if (targetUid == currentUser.uid) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('No puedes vincularte a ti mismo.')),
+            SnackBar(
+              content: Text(
+                l10n?.cgCannotLinkSelfSnack ??
+                    'No puedes vincularte a ti mismo.',
+              ),
+            ),
           );
         }
         return;
@@ -242,14 +260,23 @@ class _AddEditCaregiverProfilePageState extends State<AddEditCaregiverProfilePag
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('¡Usuario $targetName vinculado con éxito!')),
+          SnackBar(
+            content: Text(
+              l10n?.cgUserLinkedSnack(targetName) ??
+                  '¡Usuario $targetName vinculado con éxito!',
+            ),
+          ),
         );
         Navigator.pop(context, true);
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error al vincular: $e')),
+          SnackBar(
+            content: Text(
+              l10n?.cgLinkErrorSnack('$e') ?? 'Error al vincular: $e',
+            ),
+          ),
         );
       }
     } finally {
@@ -258,6 +285,7 @@ class _AddEditCaregiverProfilePageState extends State<AddEditCaregiverProfilePag
   }
 
   Future<void> _submitLocalUser() async {
+    final l10n = AppLocalizations.of(context);
     final name = _nameController.text.trim();
     final prefNotifier = context.read<PreferenceNotifier>();
     final caregiverNotifier = context.read<CaregiverNotifier>();
@@ -269,7 +297,11 @@ class _AddEditCaregiverProfilePageState extends State<AddEditCaregiverProfilePag
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            isAnimal ? 'El nombre de la mascota es obligatorio.' : 'El nombre del paciente es obligatorio.',
+            isAnimal
+                ? (l10n?.cgPetNameRequiredSnack ??
+                    'El nombre de la mascota es obligatorio.')
+                : (l10n?.cgPatientNameRequiredSnack ??
+                    'El nombre del paciente es obligatorio.'),
           ),
         ),
       );
@@ -335,8 +367,16 @@ class _AddEditCaregiverProfilePageState extends State<AddEditCaregiverProfilePag
           SnackBar(
             content: Text(
               widget.initialProfile != null
-                  ? (isAnimal ? '¡Mascota/Animal actualizada con éxito!' : '¡Paciente actualizado con éxito!')
-                  : (isAnimal ? '¡Mascota/Animal agregada con éxito!' : '¡Paciente agregado con éxito!'),
+                  ? (isAnimal
+                      ? (l10n?.cgPetUpdatedSnack ??
+                          '¡Mascota/Animal actualizada con éxito!')
+                      : (l10n?.cgPatientUpdatedSnack ??
+                          '¡Paciente actualizado con éxito!'))
+                  : (isAnimal
+                      ? (l10n?.cgPetAddedSnack ??
+                          '¡Mascota/Animal agregada con éxito!')
+                      : (l10n?.cgPatientAddedSnack ??
+                          '¡Paciente agregado con éxito!')),
             ),
           ),
         );
@@ -345,7 +385,9 @@ class _AddEditCaregiverProfilePageState extends State<AddEditCaregiverProfilePag
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error al guardar: $e')),
+          SnackBar(
+            content: Text(l10n?.cgSaveErrorSnack('$e') ?? 'Error al guardar: $e'),
+          ),
         );
       }
     } finally {
@@ -355,6 +397,7 @@ class _AddEditCaregiverProfilePageState extends State<AddEditCaregiverProfilePag
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final prefNotifier = context.watch<PreferenceNotifier>();
     final caregiverNotifier = context.watch<CaregiverNotifier>();
     final isAnimal = widget.isAnimalMode ||
@@ -382,8 +425,12 @@ class _AddEditCaregiverProfilePageState extends State<AddEditCaregiverProfilePag
           ),
           title: Text(
             widget.initialProfile != null
-                ? (isAnimal ? 'Editar Mascota / Animal' : 'Editar Paciente')
-                : (isAnimal ? 'Agregar Mascota / Animal' : 'Agregar Paciente'),
+                ? (isAnimal
+                    ? (l10n?.cgEditPetTitle ?? 'Editar Mascota / Animal')
+                    : (l10n?.cgEditPatientTitle ?? 'Editar Paciente'))
+                : (isAnimal
+                    ? (l10n?.cgAddPetPageTitle ?? 'Agregar Mascota / Animal')
+                    : (l10n?.cgAddPatientButton ?? 'Agregar Paciente')),
             style: TextStyle(
               color: AppTheme.primaryTextColor,
               fontWeight: FontWeight.bold,
@@ -406,8 +453,16 @@ class _AddEditCaregiverProfilePageState extends State<AddEditCaregiverProfilePag
                   indicatorWeight: 3,
                   labelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
                   tabs: [
-                    Tab(text: isAnimal ? 'Perfil de Mascota' : 'Perfil Gestionado'),
-                    Tab(text: isAnimal ? 'Vincular Tutor' : 'Vincular por Correo'),
+                    Tab(
+                      text: isAnimal
+                          ? (l10n?.cgTabPetProfile ?? 'Perfil de Mascota')
+                          : (l10n?.cgTabManagedProfile ?? 'Perfil Gestionado'),
+                    ),
+                    Tab(
+                      text: isAnimal
+                          ? (l10n?.cgTabLinkTutor ?? 'Vincular Tutor')
+                          : (l10n?.cgTabLinkEmail ?? 'Vincular por Correo'),
+                    ),
                   ],
                 ),
               ),
@@ -430,6 +485,7 @@ class _AddEditCaregiverProfilePageState extends State<AddEditCaregiverProfilePag
   }
 
   Widget _buildLinkUserForm(bool isDark) {
+    final l10n = AppLocalizations.of(context);
     return ListView(
       padding: const EdgeInsets.all(20),
       children: [
@@ -461,7 +517,8 @@ class _AddEditCaregiverProfilePageState extends State<AddEditCaregiverProfilePag
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Vincular Cuenta Existente',
+                          l10n?.cgLinkExistingTitle ??
+                              'Vincular Cuenta Existente',
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
@@ -470,7 +527,8 @@ class _AddEditCaregiverProfilePageState extends State<AddEditCaregiverProfilePag
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          'El usuario debe tener una cuenta registrada en MedDue',
+                          l10n?.cgLinkExistingSubtitle ??
+                              'El usuario debe tener una cuenta registrada en MedDue',
                           style: TextStyle(fontSize: 12, color: AppTheme.secondaryTextColor),
                         ),
                       ],
@@ -481,8 +539,9 @@ class _AddEditCaregiverProfilePageState extends State<AddEditCaregiverProfilePag
               const SizedBox(height: 24),
               StyledTextField(
                 controller: _emailController,
-                labelText: 'Correo electrónico del usuario',
-                hintText: 'ejemplo@correo.com',
+                labelText:
+                    l10n?.cgLinkEmailLabel ?? 'Correo electrónico del usuario',
+                hintText: l10n?.cgLinkEmailHint ?? 'ejemplo@correo.com',
                 keyboardType: TextInputType.emailAddress,
               ),
             ],
@@ -500,7 +559,10 @@ class _AddEditCaregiverProfilePageState extends State<AddEditCaregiverProfilePag
             ),
             child: _isLoading
                 ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
-                : const Text('Vincular Usuario', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
+                : Text(
+                    l10n?.cgLinkUserButton ?? 'Vincular Usuario',
+                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16),
+                  ),
           ),
         ),
       ],
@@ -508,6 +570,7 @@ class _AddEditCaregiverProfilePageState extends State<AddEditCaregiverProfilePag
   }
 
   Widget _buildLocalForm(bool isDark, bool isClinico, bool isAnimal, List<String> relationshipOptions) {
+    final l10n = AppLocalizations.of(context);
     return ListView(
       padding: const EdgeInsets.all(20),
       children: [
@@ -542,7 +605,9 @@ size: 22,
                   ),
                   const SizedBox(width: 12),
                   Text(
-                    isAnimal ? 'Información de la Mascota' : 'Información Principal',
+                    isAnimal
+                        ? (l10n?.cgSectionPetInfo ?? 'Información de la Mascota')
+                        : (l10n?.cgSectionMainInfo ?? 'Información Principal'),
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
@@ -555,8 +620,12 @@ size: 22,
 
               StyledTextField(
                 controller: _nameController,
-                labelText: isAnimal ? 'Nombre de la Mascota / Animal' : 'Nombre / Alias del Paciente',
-                hintText: isAnimal ? 'Ej: Max, Luna, Toby' : 'Ej: Juan David',
+                labelText: isAnimal
+                    ? (l10n?.cgPetNameLabel ?? 'Nombre de la Mascota / Animal')
+                    : (l10n?.cgPatientNameLabel ?? 'Nombre / Alias del Paciente'),
+                hintText: isAnimal
+                    ? (l10n?.cgPetNameHint ?? 'Ej: Max, Luna, Toby')
+                    : (l10n?.cgPatientNameHint ?? 'Ej: Juan David'),
               ),
               const SizedBox(height: 20),
 
@@ -564,12 +633,15 @@ size: 22,
                 DropdownButtonFormField<String>(
                   dropdownColor: Theme.of(context).cardColor,
                   style: TextStyle(color: AppTheme.primaryTextColor, fontSize: 15),
-                  decoration: _buildDropdownDecoration('Especie', isDark),
+                  decoration: _buildDropdownDecoration(
+                    l10n?.cgSpeciesLabel ?? 'Especie',
+                    isDark,
+                  ),
                   initialValue: _selectedSpecies,
                   items: _speciesOptions.map((String value) {
                     return DropdownMenuItem<String>(
                       value: value,
-                      child: Text(value),
+                      child: Text(CaregiverL10n.species(l10n, value)),
                     );
                   }).toList(),
                   onChanged: (newValue) {
@@ -582,16 +654,16 @@ size: 22,
                   const SizedBox(height: 16),
                   StyledTextField(
                     controller: _speciesController,
-                    labelText: 'Especificar Especie',
-                    hintText: 'Ej: Hurón, Loro, Erizo',
+                    labelText: l10n?.cgSpecifySpeciesLabel ?? 'Especificar Especie',
+                    hintText: l10n?.cgSpecifySpeciesHint ?? 'Ej: Hurón, Loro, Erizo',
                   ),
                 ],
                 const SizedBox(height: 20),
 
                 StyledTextField(
                   controller: _breedController,
-                  labelText: 'Raza / Cruce (Opcional)',
-                  hintText: 'Ej: Golden Retriever, Siamés, Mestizo',
+                  labelText: l10n?.cgBreedLabel ?? 'Raza / Cruce (Opcional)',
+                  hintText: l10n?.cgBreedHint ?? 'Ej: Golden Retriever, Siamés, Mestizo',
                 ),
                 const SizedBox(height: 20),
 
@@ -600,8 +672,8 @@ size: 22,
                     Expanded(
                       child: StyledTextField(
                         controller: _weightController,
-                        labelText: 'Peso en kg (Opcional)',
-                        hintText: 'Ej: 14.5',
+                        labelText: l10n?.cgWeightLabel ?? 'Peso en kg (Opcional)',
+                        hintText: l10n?.cgWeightHint ?? 'Ej: 14.5',
                         keyboardType: const TextInputType.numberWithOptions(decimal: true),
                       ),
                     ),
@@ -609,8 +681,8 @@ size: 22,
                     Expanded(
                       child: StyledTextField(
                         controller: _microchipController,
-                        labelText: 'Microchip / ID (Opcional)',
-                        hintText: 'Ej: 981098...',
+                        labelText: l10n?.cgMicrochipLabel ?? 'Microchip / ID (Opcional)',
+                        hintText: l10n?.cgMicrochipHint ?? 'Ej: 981098...',
                       ),
                     ),
                   ],
@@ -622,14 +694,18 @@ size: 22,
                 dropdownColor: Theme.of(context).cardColor,
                 style: TextStyle(color: AppTheme.primaryTextColor, fontSize: 15),
                 decoration: _buildDropdownDecoration(
-                  isAnimal ? 'Rol / Estado' : (isClinico ? 'Relación / Rol' : 'Relación Familiar'),
+                  isAnimal
+                      ? (l10n?.cgRoleStatusLabel ?? 'Rol / Estado')
+                      : (isClinico
+                          ? (l10n?.cgRelationshipRoleLabel ?? 'Relación / Rol')
+                          : (l10n?.cgFamilyRelationLabel ?? 'Relación Familiar')),
                   isDark,
                 ),
                 initialValue: _selectedRelationship,
                 items: relationshipOptions.map((String value) {
                   return DropdownMenuItem<String>(
                     value: value,
-                    child: Text(value),
+                    child: Text(CaregiverL10n.relationship(l10n, value)),
                   );
                 }).toList(),
                 onChanged: (newValue) {
@@ -642,8 +718,10 @@ size: 22,
                 const SizedBox(height: 16),
                 StyledTextField(
                   controller: _relationshipController,
-                  labelText: 'Especificar Relación / Rol',
-                  hintText: isAnimal ? 'Ej: En acogida temporal' : 'Ej: Tío, Cuidador',
+                  labelText: l10n?.cgSpecifyRelLabel ?? 'Especificar Relación / Rol',
+                  hintText: isAnimal
+                      ? (l10n?.cgSpecifyRelHintAnimal ?? 'Ej: En acogida temporal')
+                      : (l10n?.cgSpecifyRelHintHuman ?? 'Ej: Tío, Cuidador'),
                 ),
               ],
 
@@ -653,14 +731,16 @@ size: 22,
                   dropdownColor: Theme.of(context).cardColor,
                   style: TextStyle(color: AppTheme.primaryTextColor, fontSize: 15),
                   decoration: _buildDropdownDecoration(
-                    isAnimal ? 'Área / Sala Veterinaria' : 'Categoría / Piso',
+                    isAnimal
+                        ? (l10n?.cgVetAreaLabel ?? 'Área / Sala Veterinaria')
+                        : (l10n?.cgCategoryFloorLabel ?? 'Categoría / Piso'),
                     isDark,
                   ),
                   initialValue: _selectedCategory,
                   items: _clinicCategories.map((String value) {
                     return DropdownMenuItem<String>(
                       value: value,
-                      child: Text(value),
+                      child: Text(CaregiverL10n.category(l10n, value)),
                     );
                   }).toList(),
                   onChanged: (newValue) {
@@ -673,15 +753,23 @@ size: 22,
                   const SizedBox(height: 16),
                   StyledTextField(
                     controller: _categoryController,
-                    labelText: isAnimal ? 'Especificar Área/Sala' : 'Especificar Categoría/Piso',
-                    hintText: isAnimal ? 'Ej: Quirófano, Hospitalización' : 'Ej: Pabellón Sur, Terapia Intensiva',
+                    labelText: isAnimal
+                        ? (l10n?.cgSpecifyAreaLabel ?? 'Especificar Área/Sala')
+                        : (l10n?.cgSpecifyCategoryLabel ?? 'Especificar Categoría/Piso'),
+                    hintText: isAnimal
+                        ? (l10n?.cgSpecifyAreaHint ?? 'Ej: Quirófano, Hospitalización')
+                        : (l10n?.cgSpecifyCategoryHint ?? 'Ej: Pabellón Sur, Terapia Intensiva'),
                   ),
                 ],
                 const SizedBox(height: 20),
                 StyledTextField(
                   controller: _roomNumberController,
-                  labelText: isAnimal ? 'Jaula / Box / Canil (Opcional)' : 'Habitación / Cama',
-                  hintText: isAnimal ? 'Ej: Box 3, Jaula B' : 'Ej: 204B',
+                  labelText: isAnimal
+                      ? (l10n?.cgCageBoxLabel ?? 'Jaula / Box / Canil (Opcional)')
+                      : (l10n?.cgRoomBedLabel ?? 'Habitación / Cama'),
+                  hintText: isAnimal
+                      ? (l10n?.cgCageBoxHint ?? 'Ej: Box 3, Jaula B')
+                      : (l10n?.cgRoomBedHint ?? 'Ej: 204B'),
                 ),
               ],
             ],
@@ -719,7 +807,11 @@ size: 22,
                   ),
                   const SizedBox(width: 12),
                   Text(
-                    isAnimal ? 'Información Veterinaria (Opcional)' : 'Información Médica (Opcional)',
+                    isAnimal
+                        ? (l10n?.cgSectionVetInfo ??
+                            'Información Veterinaria (Opcional)')
+                        : (l10n?.cgSectionMedInfo ??
+                            'Información Médica (Opcional)'),
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
@@ -734,12 +826,15 @@ size: 22,
                 DropdownButtonFormField<String>(
                   dropdownColor: Theme.of(context).cardColor,
                   style: TextStyle(color: AppTheme.primaryTextColor, fontSize: 15),
-                  decoration: _buildDropdownDecoration('Tipo de Sangre', isDark),
+                  decoration: _buildDropdownDecoration(
+                    l10n?.cgBloodTypeLabel ?? 'Tipo de Sangre',
+                    isDark,
+                  ),
                   initialValue: _selectedBloodType,
                   items: _bloodTypes.map((String value) {
                     return DropdownMenuItem<String>(
                       value: value,
-                      child: Text(value),
+                      child: Text(CaregiverL10n.bloodType(l10n, value)),
                     );
                   }).toList(),
                   onChanged: (newValue) {
@@ -752,7 +847,8 @@ size: 22,
                   const SizedBox(height: 16),
                   StyledTextField(
                     controller: _bloodTypeController,
-                    labelText: 'Especificar Tipo de Sangre',
+                    labelText:
+                        l10n?.cgSpecifyBloodLabel ?? 'Especificar Tipo de Sangre',
                     hintText: 'Ej: O+',
                   ),
                 ],
@@ -761,16 +857,26 @@ size: 22,
 
               StyledTextField(
                 controller: _allergiesController,
-                labelText: isAnimal ? 'Alergias o Contraindicaciones' : 'Alergias o Observaciones',
-                hintText: isAnimal ? 'Ej: Ivermectina, Alergia al pollo' : 'Ej: Penicilina, Intolerancia a la lactosa',
+                labelText: isAnimal
+                    ? (l10n?.cgAllergiesLabelAnimal ??
+                        'Alergias o Contraindicaciones')
+                    : (l10n?.cgAllergiesLabelHuman ??
+                        'Alergias o Observaciones'),
+                hintText: isAnimal
+                    ? (l10n?.cgAllergiesHintAnimal ??
+                        'Ej: Ivermectina, Alergia al pollo')
+                    : (l10n?.cgAllergiesHintHuman ??
+                        'Ej: Penicilina, Intolerancia a la lactosa'),
               ),
 
               if (isAnimal) ...[
                 const SizedBox(height: 20),
                 StyledTextField(
                   controller: _notesController,
-                  labelText: 'Notas Clínicas / Indicaciones del Veterinario',
-                  hintText: 'Ej: No bañar por 10 días, suministrar pastillas con paté...',
+                  labelText: l10n?.cgVetNotesLabel ??
+                      'Notas Clínicas / Indicaciones del Veterinario',
+                  hintText: l10n?.cgVetNotesHint ??
+                      'Ej: No bañar por 10 días, suministrar pastillas con paté...',
                 ),
               ],
             ],
@@ -804,7 +910,7 @@ size: 22,
                   ),
                   const SizedBox(width: 12),
                   Text(
-                    'Color Identificador',
+                    l10n?.cgColorIdentifier ?? 'Color Identificador',
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
@@ -869,8 +975,10 @@ size: 22,
                 ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
                 : Text(
                     widget.initialProfile != null
-                        ? 'Guardar Cambios'
-                        : (isAnimal ? 'Guardar Mascota' : 'Guardar Paciente'),
+                        ? (l10n?.cgSaveChanges ?? 'Guardar Cambios')
+                        : (isAnimal
+                            ? (l10n?.cgSavePet ?? 'Guardar Mascota')
+                            : (l10n?.cgSavePatient ?? 'Guardar Paciente')),
                     style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16),
                   ),
           ),

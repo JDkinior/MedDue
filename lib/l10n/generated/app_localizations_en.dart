@@ -3478,4 +3478,3426 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get drawerVetTeamSubOwner => 'Invite vets or assistants';
+
+  @override
+  String get qrJoinWithCodeDesc =>
+      'Scan the QR code or enter the invitation code to activate your access inside a family group or organization (hospital, clinic, or vet).';
+
+  @override
+  String get qrOrEnterManually => 'or enter the code manually';
+
+  @override
+  String get qrActivateAccessButton => 'Activate access';
+
+  @override
+  String get qrCodeEmptySnack => 'Scan a QR code or enter the invitation code.';
+
+  @override
+  String get qrLoginRequiredSnack => 'Sign in to activate your shared access.';
+
+  @override
+  String qrAccessActivatedSnack(String name) {
+    return 'Access activated in $name';
+  }
+
+  @override
+  String get planShortPersonal => 'Personal';
+
+  @override
+  String get planShortFamily => 'Family';
+
+  @override
+  String get planShortVet => 'Veterinary';
+
+  @override
+  String get planShortClinic => 'Clinics';
+
+  @override
+  String get planShortHospital => 'Hospitals';
+
+  @override
+  String get reportsChartErrorSnack => 'Error generating the report chart.';
+
+  @override
+  String get reportsIntervalThisWeek => 'This Week';
+
+  @override
+  String get reportsIntervalThisMonth => 'This Month';
+
+  @override
+  String get reportsIntervalThisYear => 'This Year';
+
+  @override
+  String get reportsIntervalHistory => 'All-Time';
+
+  @override
+  String get reportsImprovementTitle => 'Keep improving!';
+
+  @override
+  String reportsImprovementBody(int percent) {
+    return 'Your adherence improved by $percent% compared to the previous period.';
+  }
+
+  @override
+  String get reportsOmissionNoneTitle => 'Great consistency!';
+
+  @override
+  String get reportsOmissionNoneSubtitle =>
+      'You have no recorded missed doses.';
+
+  @override
+  String get reportsOmissionNoneRec => 'Keep up this excellent dosing habit.';
+
+  @override
+  String get reportsOmissionMorningTitle =>
+      'You tend to miss more doses in the morning';
+
+  @override
+  String get reportsOmissionMorningRange => 'Between 6:00 AM and 12:00 PM';
+
+  @override
+  String get reportsOmissionMorningRec =>
+      'Recommendation: Keep your pillbox near breakfast so you don\'t forget it.';
+
+  @override
+  String get reportsOmissionAfternoonTitle =>
+      'You tend to miss more doses in the afternoon';
+
+  @override
+  String get reportsOmissionAfternoonRange => 'Between 12:00 PM and 6:00 PM';
+
+  @override
+  String get reportsOmissionAfternoonRec =>
+      'Recommendation: Enable reminders at that time to improve your adherence.';
+
+  @override
+  String get reportsOmissionNightTitle =>
+      'You tend to miss more doses at night';
+
+  @override
+  String get reportsOmissionNightRange => 'Between 6:00 PM and 12:00 AM';
+
+  @override
+  String get reportsOmissionNightRec =>
+      'Recommendation: Set a backup alarm 15 minutes before bedtime.';
+
+  @override
+  String get reportsOmissionEarlyTitle =>
+      'You tend to miss more doses overnight';
+
+  @override
+  String get reportsOmissionEarlyRange => 'Between 12:00 AM and 6:00 AM';
+
+  @override
+  String get reportsOmissionEarlyRec =>
+      'Recommendation: Adjust your dosing times to avoid interrupting your sleep.';
+
+  @override
+  String get omissionAnalysisTitle => 'Omission Analysis';
+
+  @override
+  String get omissionAnalysisSubtitle => 'Detected patterns and critical times';
+
+  @override
+  String get omissionTimeDistributionTitle => 'Distribution by time slot';
+
+  @override
+  String get omissionSlotMorning => 'Morning (6:00 - 12:00)';
+
+  @override
+  String get omissionSlotAfternoon => 'Afternoon (12:00 - 18:00)';
+
+  @override
+  String get omissionSlotNight => 'Evening (18:00 - 24:00)';
+
+  @override
+  String get omissionSlotEarly => 'Overnight (0:00 - 6:00)';
+
+  @override
+  String get omissionMostMissedTitle => 'Most missed medications';
+
+  @override
+  String omissionTimesCount(int count, int percent) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count times ($percent%)',
+      one: '1 time ($percent%)',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get omissionRecommendationHeader => 'Personalized recommendation';
+
+  @override
+  String get omissionRecMorning =>
+      'Most of your missed doses happen in the morning. Try linking your medication to your breakfast routine or placing it near your coffee maker or toothbrush.';
+
+  @override
+  String get omissionRecAfternoon =>
+      'You tend to miss doses in the afternoon, likely due to work or errands. Set audible alarms or carry a pocket pillbox with you.';
+
+  @override
+  String get omissionRecNight =>
+      'Most missed doses happen in the evening. Link your medication to your bedtime routine or enable a smart reminder before going to sleep.';
+
+  @override
+  String get omissionRecEarly =>
+      'You have missed doses overnight. If your treatment doesn\'t strictly require overnight dosing, ask your doctor about adjusting your schedule so it doesn\'t disrupt your rest.';
+
+  @override
+  String treatmentEveryHoursCompact(int hours) {
+    return 'Every ${hours}h';
+  }
+
+  @override
+  String treatmentEveryHoursSpaced(int hours) {
+    return 'Every $hours h';
+  }
+
+  @override
+  String get treatmentStartLabel => 'Start';
+
+  @override
+  String get treatmentEndLabel => 'End';
+
+  @override
+  String get treatmentDoseLabel => 'Dose';
+
+  @override
+  String get treatmentViewFullDetail => 'View full medication details';
+
+  @override
+  String get midiStyleConciseSub => 'Ideal for voice';
+
+  @override
+  String get midiStyleBalancedSub => 'Clear and natural';
+
+  @override
+  String get midiStyleDetailedSub => 'More clinical';
+
+  @override
+  String get midiVoicePreviewStop => 'Stop';
+
+  @override
+  String get midiVoicePreviewPlay => 'Preview voice';
+
+  @override
+  String get alarmCustomCampanaTitle => 'Medical Bell';
+
+  @override
+  String get alarmCustomCampanaSubtitle => 'Soft harmonic double-bell chords';
+
+  @override
+  String get alarmCustomClasicaTitle => 'Classic Alarm';
+
+  @override
+  String get alarmCustomClasicaSubtitle =>
+      'Traditional rhythmic alarm clock ring';
+
+  @override
+  String get alarmCustomDigitalTitle => 'Digital Pulse';
+
+  @override
+  String get alarmCustomDigitalSubtitle =>
+      'Crisp, modern electronic chime sequence';
+
+  @override
+  String get alarmCustomSuaveTitle => 'Soft Melody';
+
+  @override
+  String get alarmCustomSuaveSubtitle => 'Calm, warm marimba-style arpeggio';
+
+  @override
+  String get optTitle => 'Alarm Optimization';
+
+  @override
+  String get optRefreshTooltip => 'Refresh status';
+
+  @override
+  String get optSectionDiagnosis => 'Diagnostics & Permissions';
+
+  @override
+  String get optStatusCardTitle => 'Permissions & Battery Status';
+
+  @override
+  String get optStatusCardSubtitle =>
+      'Check if your OS allows MedDue alarms to ring in the background.';
+
+  @override
+  String get optBadgeNeedsSetup => 'Needs Setup';
+
+  @override
+  String get optBatteryTitle => 'Battery Optimization';
+
+  @override
+  String get optBatteryOk => 'Unrestricted (Optimal)';
+
+  @override
+  String get optBatteryWarn => 'Optimized (Android may delay alarms)';
+
+  @override
+  String get optActionReview => 'Review';
+
+  @override
+  String get optActionDisable => 'Disable';
+
+  @override
+  String get optActionConfigured => 'Configured';
+
+  @override
+  String get optActionAllow => 'Allow';
+
+  @override
+  String get optActionView => 'View';
+
+  @override
+  String get optActionEnable => 'Enable';
+
+  @override
+  String get optExactTitle => 'Exact Alarms';
+
+  @override
+  String get optExactOk => 'Allowed (Rings right on schedule)';
+
+  @override
+  String get optExactWarn => 'Restricted (System may batch alerts)';
+
+  @override
+  String get optNotifTitle => 'System Notifications';
+
+  @override
+  String get optNotifOk => 'Active and allowed';
+
+  @override
+  String get optNotifWarn => 'Disabled (You won\'t receive alerts)';
+
+  @override
+  String get optFullScreenTitle => 'Full-Screen Alerts (Android 14+)';
+
+  @override
+  String get optFullScreenOk => 'Allowed (Wakes and shows alarm when ringing)';
+
+  @override
+  String get optFullScreenWarn => 'Restricted (Shows floating banner only)';
+
+  @override
+  String get optShortcutsTitle => 'System Shortcuts';
+
+  @override
+  String get optShortcutsSubtitle =>
+      'Open your phone\'s settings screens directly.';
+
+  @override
+  String get optShortcutBatteryTitle => 'Battery Saver';
+
+  @override
+  String get optShortcutBatterySub =>
+      'Select \"Unrestricted\" or \"Don\'t optimize\"';
+
+  @override
+  String get optShortcutExactTitle => 'Alarms & Reminders';
+
+  @override
+  String get optShortcutExactSub =>
+      'Allow scheduling alarms to the exact minute';
+
+  @override
+  String get optShortcutAutoStartTitle => 'Auto-start';
+
+  @override
+  String get optShortcutAutoStartSub =>
+      'Allow running after reboot or clearing memory';
+
+  @override
+  String get optShortcutNotifTitle => 'Notification Settings';
+
+  @override
+  String get optShortcutNotifSub =>
+      'Manage channels, sound, and display priority';
+
+  @override
+  String get optShortcutFullScreenTitle => 'Full-Screen Alerts';
+
+  @override
+  String get optShortcutFullScreenSub =>
+      'Allow alarms to wake the screen directly (Android 14+)';
+
+  @override
+  String get optShortcutAppInfoTitle => 'App Info';
+
+  @override
+  String get optShortcutAppInfoSub =>
+      'System permissions, storage, and full-screen access';
+
+  @override
+  String get optSectionGuides => 'Brand Guides & Technical Help';
+
+  @override
+  String get optReasonsTitle => 'Why does this happen on Android?';
+
+  @override
+  String get optReasonsSubtitle =>
+      'Learn the technical reasons the system may silence reminders.';
+
+  @override
+  String get optReason1Title => '1. Sleep & Android \"Doze Mode\"';
+
+  @override
+  String get optReason1Desc =>
+      'When the screen turns off, Android suspends background processes. Without \"Unrestricted\" battery permission, alarms may stay silent until you wake the screen.';
+
+  @override
+  String get optReason2Title =>
+      '2. Strict memory management (Xiaomi, Samsung, Huawei)';
+
+  @override
+  String get optReason2Desc =>
+      'Manufacturer skins automatically close background apps from RAM. Enable \"Auto-start\" and lock MedDue in your recent apps list to prevent this.';
+
+  @override
+  String get optReason3Title => '3. Exact Alarm restriction (Android 12+)';
+
+  @override
+  String get optReason3Desc =>
+      'Modern Android versions require explicit permission to schedule alarms to the exact minute. Without it, Android may delay them by 10 to 30 minutes.';
+
+  @override
+  String get optReason4Title => '4. Lock Screen & Full-Screen Alarm';
+
+  @override
+  String get optReason4Desc =>
+      'For the alarm to wake the phone and show full-screen take/snooze buttons, the app needs lock-screen display permissions.';
+
+  @override
+  String get optBrandGuideTitle => 'Manufacturer Guide';
+
+  @override
+  String optBrandGuideSubtitle(String manufacturer) {
+    return 'Detected device: $manufacturer. Brand-specific steps:';
+  }
+
+  @override
+  String get optBrandXiaomiStep1 =>
+      '1. Tap \"Auto-start\" above and enable MedDue.';
+
+  @override
+  String get optBrandXiaomiStep2 =>
+      '2. Go to Settings > Apps > Manage apps > MedDue > Battery saver and pick \"No restrictions\".';
+
+  @override
+  String get optBrandXiaomiStep3 =>
+      '3. Under \"Other permissions\", enable \"Show on Lock screen\" and \"Pop-up windows\".';
+
+  @override
+  String get optBrandXiaomiStep4 =>
+      '4. In recent apps, long-press the MedDue card and tap the lock icon 🔒.';
+
+  @override
+  String get optBrandSamsungStep1 =>
+      '1. In \"Battery Saver\", find MedDue and choose \"Unrestricted\".';
+
+  @override
+  String get optBrandSamsungStep2 =>
+      '2. Go to Settings > Device care > Battery > Background usage limits.';
+
+  @override
+  String get optBrandSamsungStep3 =>
+      '3. In \"Never sleeping apps\", tap \"+\" and add MedDue.';
+
+  @override
+  String get optBrandHuaweiStep1 =>
+      '1. Go to Settings > Battery > App launch > MedDue.';
+
+  @override
+  String get optBrandHuaweiStep2 => '2. Turn off \"Manage automatically\".';
+
+  @override
+  String get optBrandHuaweiStep3 =>
+      '3. Enable all 3 toggles: Auto-launch, Secondary launch, and Run in background.';
+
+  @override
+  String get optBrandOppoStep1 =>
+      '1. Go to Settings > Battery > More settings > App battery management > MedDue.';
+
+  @override
+  String get optBrandOppoStep2 =>
+      '2. Enable \"Allow background activity\" and \"Allow auto-launch\".';
+
+  @override
+  String get optBrandOppoStep3 => '3. Lock the app in your Recent Apps screen.';
+
+  @override
+  String get optBrandGenericTitle => 'Motorola / Google Pixel / Generic';
+
+  @override
+  String get optBrandGenericStep1 =>
+      '1. Go to App Info > Battery usage > \"Unrestricted\".';
+
+  @override
+  String get optBrandGenericStep2 =>
+      '2. Go to App Info > Alarms & reminders > \"Allowed\".';
+
+  @override
+  String get optBrandGenericStep3 =>
+      '3. Disable \"Pause app activity if unused\".';
+
+  @override
+  String get optDontKillTitle => 'DontKillMyApp Database';
+
+  @override
+  String get optDontKillSubtitle => 'Find extra tips for any device model.';
+
+  @override
+  String get optDontKillVisit => 'Visit';
+
+  @override
+  String get optDoneButton => 'Got It & Configured';
+
+  @override
+  String get privacyHistoryDeletedSnack =>
+      'Medication history deleted successfully.';
+
+  @override
+  String privacyHistoryDeleteErrorSnack(String error) {
+    return 'Error deleting history: $error';
+  }
+
+  @override
+  String get privacyClearHistoryDialogTitle => 'Delete medical history?';
+
+  @override
+  String get privacyClearHistoryDialogBody =>
+      'This will permanently delete all of your registered medications and their scheduled reminders. This action cannot be undone.\n\nDo you want to continue?';
+
+  @override
+  String get privacyDeleteAllButton => 'Delete All';
+
+  @override
+  String get privacyChatsDeletedSnack =>
+      'Midi chat history deleted successfully.';
+
+  @override
+  String privacyChatsDeleteErrorSnack(String error) {
+    return 'Error deleting chats: $error';
+  }
+
+  @override
+  String get privacyClearChatsDialogTitle => 'Delete Midi chats?';
+
+  @override
+  String get privacyClearChatsDialogBody =>
+      'This will permanently delete your entire conversation history with the Midi assistant. This action cannot be undone.\n\nDo you want to continue?';
+
+  @override
+  String get privacyAccountDeletedSnack =>
+      'Your account and all your data have been permanently deleted.';
+
+  @override
+  String get privacyAccountDeleteErrorFallback => 'Error deleting account.';
+
+  @override
+  String get privacyGoogleReauthErrorFallback =>
+      'Error re-authenticating with Google.';
+
+  @override
+  String get privacyReauthTitle => 'Confirm your password';
+
+  @override
+  String get privacyReauthBody =>
+      'For security reasons, enter your current password to confirm the permanent deletion of your account:';
+
+  @override
+  String get privacyReauthPasswordLabel => 'Password';
+
+  @override
+  String get privacyReauthConfirmButton => 'Confirm Deletion';
+
+  @override
+  String get privacyDeleteAccountDialogTitle => 'Delete account permanently?';
+
+  @override
+  String get privacyDeleteAccountDialogBody =>
+      'This action is final and IRREVERSIBLE.\n\nThe following will be permanently deleted from MedDue\'s database:\n• Your account and sign-in credentials\n• All of your treatments and reminders\n• Your managed caregiver or pet profiles\n• Your medical and Midi chat history\n\nAre you sure you want to continue?';
+
+  @override
+  String get privacyDeleteMyAccountButton => 'Delete My Account';
+
+  @override
+  String get tutorialGuideCloseTooltip => 'Close guide';
+
+  @override
+  String get tutorialIllusCoreLosartan => 'Losartan 50 mg';
+
+  @override
+  String get tutorialIllusCoreVitaminD => 'Vitamin D3';
+
+  @override
+  String get tutorialIllusCoreCalendarSync => 'Synced weekly and monthly views';
+
+  @override
+  String get tutorialIllusCoreOptimalAdh => 'Optimal adherence';
+
+  @override
+  String get tutorialIllusCoreStreak => '14-day streak without missing a dose.';
+
+  @override
+  String get tutorialIllusCoreMidiQ =>
+      '“Can I take this medication with breakfast?”';
+
+  @override
+  String get tutorialIllusCaregiverGrandpa => 'Grandpa Carlos';
+
+  @override
+  String get tutorialIllusCaregiverMyProfile => 'My Profile';
+
+  @override
+  String get tutorialIllusCaregiverAll => 'All';
+
+  @override
+  String get tutorialIllusCaregiverShortName => 'Grandpa';
+
+  @override
+  String get tutorialIllusCaregiverLinked =>
+      'Grandpa Carlos · Linked family member';
+
+  @override
+  String get tutorialIllusCaregiverLiveQr => 'Linked live via QR or link';
+
+  @override
+  String get tutorialIllusAnimalAlert => '⚠️ Pending dose for Michi';
+
+  @override
+  String get tutorialIllusCaregiverAlert =>
+      '⚠️ Grandpa Carlos hasn\'t logged his dose yet';
+
+  @override
+  String get tutorialIllusAlertDelay =>
+      '5 min passed. You can log it or remind them.';
+
+  @override
+  String get tutorialIllusActionTake => 'Take';
+
+  @override
+  String get tutorialIllusActionSkip => 'Skip';
+
+  @override
+  String get tutorialIllusActionSnooze => 'Snooze';
+
+  @override
+  String get tutorialIllusHideMyProfile =>
+      'Hide \"My Profile\": Off (your prescriptions stay visible)';
+
+  @override
+  String get tutorialIllusAnimalCardTitle => 'Michi · Feline';
+
+  @override
+  String get tutorialIllusAnimalCardSub => '4.2 kg · Box 3 · Active chip';
+
+  @override
+  String get tutorialIllusFamilyChip => 'Family';
+
+  @override
+  String get tutorialIllusPetsChip => 'Pets';
+
+  @override
+  String get tutorialIllusVetTeamSync => 'Veterinary team synced in real time';
+
+  @override
+  String get tutorialIllusProUnlimited => 'Unlimited prescriptions & profiles';
+
+  @override
+  String get tutorialIllusProWidgets => 'Interactive home-screen widgets';
+
+  @override
+  String get tutorialIllusProMidiVoice =>
+      'Midi AI Assistant with real-time voice';
+
+  @override
+  String get tutorialIllusProPdfReady =>
+      'Clinical adherence report ready in PDF';
+
+  @override
+  String get tutorialIllusProShareTitle => 'Share via QR or link';
+
+  @override
+  String get tutorialIllusProShareSub =>
+      'Up to 5 family members or 50 team members.';
+
+  @override
+  String get qrTeamSheetTitle => 'Team & Shared Access';
+
+  @override
+  String get qrPlanSeatsTitle => 'Plan seats';
+
+  @override
+  String qrPlanSeatsCount(int used, int total) {
+    return '$used of $total users';
+  }
+
+  @override
+  String qrLinkedMembersTitle(int count) {
+    return 'Linked members ($count)';
+  }
+
+  @override
+  String get qrEmptyMembersCaregiver =>
+      'No members have joined yet. Once they scan your QR code, they\'ll appear here and in Caregiver Mode automatically.';
+
+  @override
+  String get qrEmptyMembersSimple =>
+      'No members have joined yet. Once they scan your QR code, they\'ll appear here.';
+
+  @override
+  String get qrMemberStatusActive => 'Active';
+
+  @override
+  String get qrMemberStatusInvited => 'Invited';
+
+  @override
+  String get qrCaregiverModeBadge => 'Caregiver Mode';
+
+  @override
+  String qrAlertDelayBadge(int minutes) {
+    return 'Alert +${minutes}m';
+  }
+
+  @override
+  String get qrEditMemberTooltip => 'Edit member';
+
+  @override
+  String get qrRemoveAccessTooltip => 'Remove access';
+
+  @override
+  String get qrScanInstruction =>
+      'Ask your team or family to scan this QR code or enter the code in MedDue Pro.';
+
+  @override
+  String get qrRegenerateTooltip => 'Regenerate QR code';
+
+  @override
+  String get qrCopyCodeButton => 'Copy code';
+
+  @override
+  String get qrCopyLinkButton => 'Copy link';
+
+  @override
+  String get qrShareInviteButton => 'Share invite';
+
+  @override
+  String get qrInviteByEmailHeader => 'Invite by email';
+
+  @override
+  String get qrEmailHint => 'email@clinic.com';
+
+  @override
+  String get qrAddMemberButton => 'Add';
+
+  @override
+  String qrShareMessageBody(String groupName, String inviteLink, String code) {
+    return 'Join my $groupName plan on MedDue! 🎉\n\nOpen or copy this link in MedDue Pro:\n$inviteLink\n\nOr enter the code: $code';
+  }
+
+  @override
+  String qrShareSubject(String groupName) {
+    return 'Invitation to $groupName on MedDue';
+  }
+
+  @override
+  String get qrFamilyNameDialogTitle => 'Family name';
+
+  @override
+  String get qrOrgNameDialogTitle => 'Team / organization name';
+
+  @override
+  String get qrFamilyNameHint => 'E.g., Smith Family';
+
+  @override
+  String get qrOrgNameHint => 'E.g., St. Rafael Clinic';
+
+  @override
+  String get qrOrgNameResetSnack => 'Name reset to the plan default';
+
+  @override
+  String qrOrgNameUpdatedSnack(String name) {
+    return 'Name updated to \"$name\"';
+  }
+
+  @override
+  String qrOrgNameErrorSnack(String error) {
+    return 'Could not update name: $error';
+  }
+
+  @override
+  String get qrEditMemberTitle => 'Edit member';
+
+  @override
+  String get qrMemberNameLabel => 'Name or nickname';
+
+  @override
+  String get qrMemberNameHint => 'E.g., Grandpa Carlos';
+
+  @override
+  String get qrMemberRoleLabel => 'Role in group';
+
+  @override
+  String get qrMissedAlertTitle => 'Alert me if a dose is missed';
+
+  @override
+  String get qrMissedAlertDesc =>
+      'Get notified if the scheduled time passes without logging, so you can remind or log it for them.';
+
+  @override
+  String get qrMemberUpdatedSnack => 'Member updated successfully';
+
+  @override
+  String qrMemberUpdateErrorSnack(String error) {
+    return 'Could not update member: $error';
+  }
+
+  @override
+  String get qrInvalidEmailSnack => 'Enter a valid email address.';
+
+  @override
+  String qrInviteRegisteredSnack(String email) {
+    return 'Invitation sent for $email';
+  }
+
+  @override
+  String qrRemoveMemberTitle(String name) {
+    return 'Remove $name from the group?';
+  }
+
+  @override
+  String get qrRemoveMemberBody =>
+      'This person will lose shared access to MedDue Pro until invited again.';
+
+  @override
+  String get qrRemoveButton => 'Remove';
+
+  @override
+  String qrMemberRemovedSnack(String name) {
+    return '$name was removed from the group';
+  }
+
+  @override
+  String qrMemberRemoveErrorSnack(String error) {
+    return 'Could not remove user: $error';
+  }
+
+  @override
+  String get qrRegeneratedSnack =>
+      'New QR code generated. The previous one was deactivated.';
+
+  @override
+  String qrRegenerateErrorSnack(String error) {
+    return 'Error regenerating code: $error';
+  }
+
+  @override
+  String get qrScannerCloseTooltip => 'Close scanner';
+
+  @override
+  String get qrScannerTorchTooltip => 'Flashlight';
+
+  @override
+  String get qrScannerHint =>
+      'Point at the QR code from your family, clinic, vet, or hospital to activate your access.';
+
+  @override
+  String get planFullPersonal => 'MedDue Pro Personal';
+
+  @override
+  String get planFullFamily => 'MedDue Pro Family';
+
+  @override
+  String get planFullVet => 'MedDue Veterinary';
+
+  @override
+  String get planFullClinic => 'MedDue Clinics';
+
+  @override
+  String get planFullHospital => 'MedDue Hospitals';
+
+  @override
+  String get cgManagePatientsTitle => 'Patient Management';
+
+  @override
+  String get cgManagePetsTitle => 'Pet & Patient Management';
+
+  @override
+  String get cgAddPatientButton => 'Add Patient';
+
+  @override
+  String get cgAddPetButton => 'Add Pet';
+
+  @override
+  String get cgSummaryPatientsTitle => 'Patient Summary';
+
+  @override
+  String get cgSummaryPetsTitle => 'Pet Summary';
+
+  @override
+  String get cgModeBadgeAnimals => 'Animal Mode';
+
+  @override
+  String get cgModeBadgeClinical => 'Clinical Mode';
+
+  @override
+  String get cgModeBadgeFamily => 'Family Mode';
+
+  @override
+  String get cgStatTotal => 'Total';
+
+  @override
+  String get cgStatMicrochip => 'With Microchip';
+
+  @override
+  String get cgStatInRoom => 'In Room';
+
+  @override
+  String get cgStatLinked => 'Linked';
+
+  @override
+  String get cgListPatientsTitle => 'Patient List';
+
+  @override
+  String get cgListPetsTitle => 'Pet List';
+
+  @override
+  String get cgEmptyPatientsTitle => 'No patients registered yet';
+
+  @override
+  String get cgEmptyPetsTitle => 'No pets registered yet';
+
+  @override
+  String get cgEmptyPatientsDesc =>
+      'Add family or hospital patients to manage their medications.';
+
+  @override
+  String get cgEmptyPetsDesc =>
+      'Add your pets or veterinary patients to manage their medications and doses.';
+
+  @override
+  String get cgAddFirstPatient => 'Add First Patient';
+
+  @override
+  String get cgAddFirstPet => 'Add First Pet';
+
+  @override
+  String cgBadgeRoom(String room) {
+    return 'Room: $room';
+  }
+
+  @override
+  String cgBadgeBox(String box) {
+    return 'Box: $box';
+  }
+
+  @override
+  String cgBadgeChip(String chip) {
+    return 'Chip: $chip';
+  }
+
+  @override
+  String get cgBadgeLinked => 'Linked';
+
+  @override
+  String cgBadgeAllergies(String allergies) {
+    return 'Allergies: $allergies';
+  }
+
+  @override
+  String get cgBadgeHasNotes => 'Has notes';
+
+  @override
+  String get cgDeletePatientTitle => 'Delete Patient';
+
+  @override
+  String get cgDeletePetTitle => 'Delete Pet';
+
+  @override
+  String cgDeletePatientBody(String name) {
+    return 'Are you sure you want to delete \"$name\"?\n\nThis will permanently remove their associated medications and history.';
+  }
+
+  @override
+  String cgDeletePetBody(String name) {
+    return 'Are you sure you want to delete \"$name\"?\n\nThis will permanently remove their associated medications and treatments.';
+  }
+
+  @override
+  String get cgDeletedPatientSnack => 'Patient deleted successfully.';
+
+  @override
+  String get cgDeletedPetSnack => 'Pet deleted successfully.';
+
+  @override
+  String cgDeleteErrorSnack(String error) {
+    return 'Error deleting: $error';
+  }
+
+  @override
+  String get cgEditPatientTitle => 'Edit Patient';
+
+  @override
+  String get cgEditPetTitle => 'Edit Pet / Animal';
+
+  @override
+  String get cgAddPetPageTitle => 'Add Pet / Animal';
+
+  @override
+  String get cgTabManagedProfile => 'Managed Profile';
+
+  @override
+  String get cgTabPetProfile => 'Pet Profile';
+
+  @override
+  String get cgTabLinkEmail => 'Link by Email';
+
+  @override
+  String get cgTabLinkTutor => 'Link Guardian';
+
+  @override
+  String get cgLinkExistingTitle => 'Link Existing Account';
+
+  @override
+  String get cgLinkExistingSubtitle =>
+      'The user must have a registered MedDue account';
+
+  @override
+  String get cgLinkEmailLabel => 'User email address';
+
+  @override
+  String get cgLinkEmailHint => 'example@email.com';
+
+  @override
+  String get cgLinkUserButton => 'Link User';
+
+  @override
+  String get cgSectionMainInfo => 'Main Information';
+
+  @override
+  String get cgSectionPetInfo => 'Pet Information';
+
+  @override
+  String get cgPatientNameLabel => 'Patient Name / Alias';
+
+  @override
+  String get cgPetNameLabel => 'Pet / Animal Name';
+
+  @override
+  String get cgPatientNameHint => 'E.g., John Doe';
+
+  @override
+  String get cgPetNameHint => 'E.g., Max, Luna, Toby';
+
+  @override
+  String get cgSpeciesLabel => 'Species';
+
+  @override
+  String get cgSpecifySpeciesLabel => 'Specify Species';
+
+  @override
+  String get cgSpecifySpeciesHint => 'E.g., Ferret, Parrot, Hedgehog';
+
+  @override
+  String get cgBreedLabel => 'Breed / Mix (Optional)';
+
+  @override
+  String get cgBreedHint => 'E.g., Golden Retriever, Siamese, Mixed';
+
+  @override
+  String get cgWeightLabel => 'Weight in kg (Optional)';
+
+  @override
+  String get cgWeightHint => 'E.g., 14.5';
+
+  @override
+  String get cgMicrochipLabel => 'Microchip / ID (Optional)';
+
+  @override
+  String get cgMicrochipHint => 'E.g., 981098...';
+
+  @override
+  String get cgRoleStatusLabel => 'Role / Status';
+
+  @override
+  String get cgRelationshipRoleLabel => 'Relationship / Role';
+
+  @override
+  String get cgFamilyRelationLabel => 'Family Relationship';
+
+  @override
+  String get cgSpecifyRelLabel => 'Specify Relationship / Role';
+
+  @override
+  String get cgSpecifyRelHintAnimal => 'E.g., Foster care';
+
+  @override
+  String get cgSpecifyRelHintHuman => 'E.g., Uncle, Caregiver';
+
+  @override
+  String get cgVetAreaLabel => 'Veterinary Area / Ward';
+
+  @override
+  String get cgCategoryFloorLabel => 'Category / Floor';
+
+  @override
+  String get cgSpecifyAreaLabel => 'Specify Area / Ward';
+
+  @override
+  String get cgSpecifyCategoryLabel => 'Specify Category / Floor';
+
+  @override
+  String get cgSpecifyAreaHint => 'E.g., Surgery, Boarding';
+
+  @override
+  String get cgSpecifyCategoryHint => 'E.g., South Wing, ICU';
+
+  @override
+  String get cgCageBoxLabel => 'Cage / Box / Kennel (Optional)';
+
+  @override
+  String get cgRoomBedLabel => 'Room / Bed';
+
+  @override
+  String get cgCageBoxHint => 'E.g., Box 3, Cage B';
+
+  @override
+  String get cgRoomBedHint => 'E.g., 204B';
+
+  @override
+  String get cgSectionMedInfo => 'Medical Information (Optional)';
+
+  @override
+  String get cgSectionVetInfo => 'Veterinary Information (Optional)';
+
+  @override
+  String get cgBloodTypeLabel => 'Blood Type';
+
+  @override
+  String get cgSpecifyBloodLabel => 'Specify Blood Type';
+
+  @override
+  String get cgAllergiesLabelHuman => 'Allergies or Notes';
+
+  @override
+  String get cgAllergiesLabelAnimal => 'Allergies or Contraindications';
+
+  @override
+  String get cgAllergiesHintHuman => 'E.g., Penicillin, Lactose intolerance';
+
+  @override
+  String get cgAllergiesHintAnimal => 'E.g., Ivermectin, Chicken allergy';
+
+  @override
+  String get cgVetNotesLabel => 'Clinical Notes / Vet Instructions';
+
+  @override
+  String get cgVetNotesHint =>
+      'E.g., No bath for 10 days, give tablets with food...';
+
+  @override
+  String get cgColorIdentifier => 'Identifier Color';
+
+  @override
+  String get cgSaveChanges => 'Save Changes';
+
+  @override
+  String get cgSavePatient => 'Save Patient';
+
+  @override
+  String get cgSavePet => 'Save Pet';
+
+  @override
+  String get cgEmailRequiredSnack => 'Please enter an email address.';
+
+  @override
+  String get cgUserNotFoundSnack => 'No user was found with that email.';
+
+  @override
+  String get cgCannotLinkSelfSnack => 'You cannot link yourself.';
+
+  @override
+  String cgUserLinkedSnack(String name) {
+    return 'User $name linked successfully!';
+  }
+
+  @override
+  String cgLinkErrorSnack(String error) {
+    return 'Error linking user: $error';
+  }
+
+  @override
+  String get cgPatientNameRequiredSnack => 'Patient name is required.';
+
+  @override
+  String get cgPetNameRequiredSnack => 'Pet name is required.';
+
+  @override
+  String get cgPatientUpdatedSnack => 'Patient updated successfully!';
+
+  @override
+  String get cgPetUpdatedSnack => 'Pet/Animal updated successfully!';
+
+  @override
+  String get cgPatientAddedSnack => 'Patient added successfully!';
+
+  @override
+  String get cgPetAddedSnack => 'Pet/Animal added successfully!';
+
+  @override
+  String cgSaveErrorSnack(String error) {
+    return 'Error saving: $error';
+  }
+
+  @override
+  String get cgOptUnknown => 'I don\'t know';
+
+  @override
+  String get cgOptCustom => 'Custom';
+
+  @override
+  String get cgRelChild => 'Child';
+
+  @override
+  String get cgRelParent => 'Parent';
+
+  @override
+  String get cgRelGrandparent => 'Grandparent';
+
+  @override
+  String get cgRelPartner => 'Partner';
+
+  @override
+  String get cgRelSibling => 'Sibling';
+
+  @override
+  String get cgRelPatient => 'Patient';
+
+  @override
+  String get cgRelResident => 'Resident';
+
+  @override
+  String get cgRelLinkedFamily => 'Linked Family Member';
+
+  @override
+  String get cgRelLinkedTutor => 'Linked Guardian';
+
+  @override
+  String get cgRelOwnPet => 'Own pet';
+
+  @override
+  String get cgRelClinicPet => 'Clinic patient';
+
+  @override
+  String get cgRelObservation => 'Under observation';
+
+  @override
+  String get cgRelAdoption => 'For adoption';
+
+  @override
+  String cgCatFloor(String num) {
+    return 'Floor $num';
+  }
+
+  @override
+  String cgCatWing(String wing) {
+    return 'Wing $wing';
+  }
+
+  @override
+  String get cgSpecDog => 'Canine (Dog)';
+
+  @override
+  String get cgSpecCat => 'Feline (Cat)';
+
+  @override
+  String get cgSpecHorse => 'Equine (Horse)';
+
+  @override
+  String get cgSpecBovine => 'Bovine';
+
+  @override
+  String get cgSpecBird => 'Bird';
+
+  @override
+  String get cgSpecRodent => 'Rodent / Rabbit';
+
+  @override
+  String get cgSpecPorcine => 'Porcine';
+
+  @override
+  String get cgSpecExotic => 'Exotic';
+
+  @override
+  String get cgDialogEditPerson => 'Edit Person';
+
+  @override
+  String get cgDialogAddPerson => 'Add Person';
+
+  @override
+  String get cgDialogTabLinkEmail => 'Link (Email)';
+
+  @override
+  String get cgDialogTabCreateLocal => 'Create Local';
+
+  @override
+  String get cgDialogSaveProfile => 'Save Profile';
+
+  @override
+  String get cgDialogLinkDesc => 'Link with an existing MedDue user.';
+
+  @override
+  String get cgDialogLocalDesc => 'Create a profile managed entirely by you.';
+
+  @override
+  String get cgDialogEmailLabel => 'Email address';
+
+  @override
+  String get cgDialogNameAliasLabel => 'Name / Alias';
+
+  @override
+  String get cgDialogNameAliasHint => 'E.g., Mom, John';
+
+  @override
+  String get cgDialogRelIdLabel => 'Relationship / ID';
+
+  @override
+  String get cgDialogKinshipLabel => 'Relationship';
+
+  @override
+  String get cgDialogSpecifyRelLabel => 'Specify Relationship';
+
+  @override
+  String get cgDialogBloodOptLabel => 'Blood Type (Optional)';
+
+  @override
+  String get cgDialogAllergiesOptLabel => 'Allergies (Optional)';
+
+  @override
+  String get cgDialogAllergiesShortHint => 'E.g., Penicillin';
+
+  @override
+  String get cgDialogLinkedSuccess => 'Profile linked successfully';
+
+  @override
+  String get cgDialogUpdatedSuccess => 'Profile updated successfully';
+
+  @override
+  String get cgDialogCreatedSuccess => 'Profile created successfully';
+
+  @override
+  String get cgDialogUserNotFound => 'User not found.';
+
+  @override
+  String get cgDialogCannotLinkOwn => 'You cannot link your own account.';
+
+  @override
+  String get onbPrevStepTooltip => 'Previous step';
+
+  @override
+  String get onbCloseTooltip => 'Close setup';
+
+  @override
+  String get onbRemovePhoto => 'Remove photo';
+
+  @override
+  String get onbWelcomeHeading => 'Welcome to MedDue';
+
+  @override
+  String get onbWelcomeSub =>
+      'Your smart assistant to never miss a dose and care for your loved ones.';
+
+  @override
+  String get onbPillar1Title => 'On-time offline';
+
+  @override
+  String get onbPillar1Sub =>
+      'Exact alarms even without signal or in airplane mode.';
+
+  @override
+  String get onbPillar2Title => 'Protected medical privacy';
+
+  @override
+  String get onbPillar2Sub =>
+      'Your treatments and prescriptions stay protected and isolated.';
+
+  @override
+  String get onbPillar3Title => 'Personal, caregiver & pets';
+
+  @override
+  String get onbPillar3Sub =>
+      'Manage your doses or your loved ones\' in one place.';
+
+  @override
+  String get onbMedicalNotice =>
+      'Medical notice: MedDue is a reminder and tracking tool. It is not a medical device and does not replace your doctor\'s advice.';
+
+  @override
+  String get onbTermsPill => 'Terms of Use';
+
+  @override
+  String get onbPrivacyPill => 'Privacy';
+
+  @override
+  String get onbAcceptPrefix => 'I have read and accept the ';
+
+  @override
+  String get onbAcceptTermsLink => 'Terms of Service';
+
+  @override
+  String get onbAcceptAnd => ' and ';
+
+  @override
+  String get onbAcceptPrivacyLink => 'Privacy Policy';
+
+  @override
+  String get onbAcceptSuffix => ' of MedDue.';
+
+  @override
+  String get onbTrustFooter => 'Google Play • GDPR • No medical data selling';
+
+  @override
+  String get onbPurposeHeaderTitle => 'How will you use MedDue?';
+
+  @override
+  String get onbPurposeHeaderSub =>
+      'We\'ll tailor colors, the home screen, and features to your daily routine.';
+
+  @override
+  String get onbPurposePersonalTitle => 'For me (Personal)';
+
+  @override
+  String get onbPurposePersonalSub =>
+      'Track your own medications, prescriptions, and daily adherence.';
+
+  @override
+  String get onbPurposeCaregiverTitle => 'I\'m a Caregiver / Family';
+
+  @override
+  String get onbPurposeCaregiverSub =>
+      'Manage doses for parents, kids, or patients in separate profiles.';
+
+  @override
+  String get onbCareTypeLabel => 'Care type';
+
+  @override
+  String get onbCareTypeFamily => 'Family';
+
+  @override
+  String get onbCareTypeClinical => 'Clinical';
+
+  @override
+  String get onbPurposeAnimalTitle => 'Pets & Animals';
+
+  @override
+  String get onbPurposeAnimalSub =>
+      'Track doses, vaccines, and veterinary treatments in a dedicated space.';
+
+  @override
+  String get onbAnimalModeLabel => 'Mode';
+
+  @override
+  String get onbAnimalModeHome => 'Home';
+
+  @override
+  String get onbAnimalModeVet => 'Veterinary';
+
+  @override
+  String get onbStyleHeaderTitle => 'Choose your visual style';
+
+  @override
+  String get onbStyleHeaderSub =>
+      'This is how your Prescriptions screen and navigation bar will look.';
+
+  @override
+  String get onbStyleModern => 'Modern';
+
+  @override
+  String get onbStyleClassic => 'Classic';
+
+  @override
+  String get onbStyleAccessible => 'Accessible';
+
+  @override
+  String get onbStyleModernDesc =>
+      'Floating pill bar with an integrated + button.';
+
+  @override
+  String get onbStyleClassicDesc =>
+      'Solid bottom bar with the + button on the right.';
+
+  @override
+  String get onbStyleAccessibleDesc =>
+      'Maximum legibility and touch comfort for easy daily use.';
+
+  @override
+  String get onbTagLargeText => 'Large text';
+
+  @override
+  String get onbTagLargeButtons => 'Large buttons';
+
+  @override
+  String get onbTagHighContrast => 'High contrast';
+
+  @override
+  String get onbCalHeaderTitle => 'Calendar view';
+
+  @override
+  String get onbCalHeaderSub =>
+      'Choose how many days to show at once in your dose calendar.';
+
+  @override
+  String get onbCalWeekly => 'Weekly';
+
+  @override
+  String get onbCalBiweekly => '2 Weeks';
+
+  @override
+  String get onbCalMonthly => 'Monthly';
+
+  @override
+  String get onbCalWeeklyDesc =>
+      'Shows 1 week and leaves more room for your doses.';
+
+  @override
+  String get onbCalBiweeklyDesc =>
+      'Shows 2 weeks in a row for easier planning.';
+
+  @override
+  String get onbCalMonthlyDesc =>
+      'Full month view with daily status indicators.';
+
+  @override
+  String get onbThemeHeaderTitle => 'Screen theme';
+
+  @override
+  String get onbThemeHeaderSub =>
+      'Adjust MedDue\'s brightness to your preference or time of day.';
+
+  @override
+  String get onbThemeLight => 'Light';
+
+  @override
+  String get onbThemeDark => 'Dark';
+
+  @override
+  String get onbThemeSystem => 'System';
+
+  @override
+  String get onbThemeLightDesc => 'Bright, crisp surfaces for daytime use.';
+
+  @override
+  String get onbThemeDarkDesc =>
+      'Easier on the eyes in low-light environments.';
+
+  @override
+  String get onbThemeSystemDesc =>
+      'Follows your device\'s light or dark mode setting.';
+
+  @override
+  String get onbRemHeaderTitle => 'How should we remind you?';
+
+  @override
+  String get onbRemHeaderSub => 'Choose the alert intensity for your doses.';
+
+  @override
+  String get onbRemAlarm => 'Alarm';
+
+  @override
+  String get onbRemActive => 'Active';
+
+  @override
+  String get onbRemInfo => 'Passive';
+
+  @override
+  String get onbRemAlarmDesc =>
+      'Rings continuously like an alarm clock and wakes the screen.';
+
+  @override
+  String get onbRemActiveDesc =>
+      'Interactive notification to Take, Skip, or Snooze.';
+
+  @override
+  String get onbRemInfoDesc =>
+      'Discreet alert ideal if you already have a steady daily routine.';
+
+  @override
+  String get onbSnoozeLabel => 'Snooze:';
+
+  @override
+  String get onbHideNamesOnLock => 'Hide names on lock screen';
+
+  @override
+  String get onbPermHeaderTitle => 'Enable key permissions';
+
+  @override
+  String get onbPermHeaderSub =>
+      'So your reminders ring right on time even when your phone is locked.';
+
+  @override
+  String get onbPermAllReadyTitle => 'All set to alert you on time';
+
+  @override
+  String get onbPermAllReadySub =>
+      'Your notifications and alarms are configured properly.';
+
+  @override
+  String get onbPermQuickTitle => 'Quick setup';
+
+  @override
+  String get onbPermQuickSub =>
+      'Grant basic alerts in one tap before adjusting system settings.';
+
+  @override
+  String get onbPermRequestBtn => 'Request system permissions';
+
+  @override
+  String get onbPermNotifTitle => 'Notifications';
+
+  @override
+  String get onbPermNotifSub =>
+      'Get timely alerts and quick buttons for your doses.';
+
+  @override
+  String get onbPermNotifSubIos =>
+      'Get timely alerts and medication reminders.';
+
+  @override
+  String get onbPermExactTitle => 'Exact alarms';
+
+  @override
+  String get onbPermExactSub =>
+      'Rings on the exact minute without system delays.';
+
+  @override
+  String get onbPermBatteryTitle => 'Unrestricted battery';
+
+  @override
+  String get onbPermBatterySub =>
+      'Prevents your phone from silencing MedDue in the background.';
+
+  @override
+  String get onbPermFullTitle => 'Full-screen alerts';
+
+  @override
+  String get onbPermFullSub =>
+      'Wakes the screen like an alarm clock when a dose is due.';
+
+  @override
+  String get onbPermLaterHint =>
+      'You can continue and adjust them later in Settings.';
+
+  @override
+  String get onbPermPillReady => 'Done';
+
+  @override
+  String get onbPermPillEnable => 'Enable';
+
+  @override
+  String onbSummaryGreeting(String name) {
+    return 'All set, $name!';
+  }
+
+  @override
+  String get onbSummarySub => 'Tap any row to tweak a detail before saving.';
+
+  @override
+  String get onbSummaryRowProfile => 'Profile';
+
+  @override
+  String get onbSummaryRowPurpose => 'Purpose';
+
+  @override
+  String get onbSummaryRowStyle => 'Style';
+
+  @override
+  String get onbSummaryRowCalendar => 'Calendar';
+
+  @override
+  String get onbSummaryRowTheme => 'Theme';
+
+  @override
+  String get onbSummaryRowAlerts => 'Alerts';
+
+  @override
+  String get onbSummaryRowPerms => 'Permissions';
+
+  @override
+  String get onbSummaryPrivate => 'Private';
+
+  @override
+  String get onbSummaryVisible => 'Visible';
+
+  @override
+  String get onbSummaryPermsPending => 'Pending activation';
+
+  @override
+  String get onbSummaryPermsActive => 'All active';
+
+  @override
+  String get onbSummaryPermWarn =>
+      'Some alert permissions are pending. Tap here to enable them anytime.';
+
+  @override
+  String get onbSummaryAnimalsPrefix => 'Pets';
+
+  @override
+  String get onbSummaryCaregiverPrefix => 'Caregiver';
+
+  @override
+  String get onbMockPlanToday => 'Here\'s your plan for today';
+
+  @override
+  String get onbMockSampleDate => 'Thursday, Oct 22';
+
+  @override
+  String get onbMockSampleDateShort => 'Thu, October 22';
+
+  @override
+  String get onbMockSampleMonth => 'October 2026';
+
+  @override
+  String get onbMockDaySummary => 'Day summary';
+
+  @override
+  String get onbMockStatPend => 'PEND.';
+
+  @override
+  String get onbMockStatTaken => 'TAKEN';
+
+  @override
+  String get onbMockStatAdh => 'ADH.';
+
+  @override
+  String get onbMockDosesOfDay => 'Today\'s doses';
+
+  @override
+  String get onbMockMedsOfDay => 'Today\'s medications';
+
+  @override
+  String get onbMockDoseProgress => '3 of 5 doses';
+
+  @override
+  String get onbMockDoseDetail1 => 'Every 8h • 1 Emulsion';
+
+  @override
+  String get onbMockDoseDetail2 => 'Every 8h • 1 Sachet';
+
+  @override
+  String get onbMockOverallPerf => 'Your overall performance';
+
+  @override
+  String get onbMockDoseRatio => '211 / 337 doses';
+
+  @override
+  String get onbMockOnTimeDesc => 'Doses taken on time';
+
+  @override
+  String get onbMockClinicalGoal => 'Clinical goal: 80%';
+
+  @override
+  String get onbMockCapTaken => '63% on time';
+
+  @override
+  String get onbMockCapMissed => '33% missed';
+
+  @override
+  String get onbMockCapSnoozed => 'Postponed';
+
+  @override
+  String get onbMockCapNotified => 'To confirm';
+
+  @override
+  String get onbMockZeroDays => '0 days';
+
+  @override
+  String get onbMockNoStreak => 'No streak';
+
+  @override
+  String get onbMockMorningMiss => 'Morning misses';
+
+  @override
+  String get onbMockViewAnalysis => 'View analysis →';
+
+  @override
+  String get onbMockIntWeek => 'Wk';
+
+  @override
+  String get onbMockIntMonth => 'Mo';
+
+  @override
+  String get onbMockIntYear => 'Yr';
+
+  @override
+  String get onbMockIntAll => 'All';
+
+  @override
+  String get onbMockNavRx => 'Rx';
+
+  @override
+  String get onbMockNavCal => 'Cal.';
+
+  @override
+  String get onbMockNavProg => 'Prog.';
+
+  @override
+  String get onbMockAlarmBanner => 'MEDICATION ALARM';
+
+  @override
+  String get onbMockHiddenTitle => 'Scheduled medication';
+
+  @override
+  String get onbMockHiddenSub => 'Hidden for privacy';
+
+  @override
+  String get onbMockMedDetail => '1 tablet • Time for your dose';
+
+  @override
+  String get onbMockTakeDose => 'Take Dose';
+
+  @override
+  String onbMockSnoozeBtn(int minutes) {
+    return 'Snooze ${minutes}m';
+  }
+
+  @override
+  String get onbMockNow => 'now';
+
+  @override
+  String get loadingUserData => 'Loading user data...';
+
+  @override
+  String get registerTermsPrefix =>
+      'By signing up, you can personalize your experience and accept the ';
+
+  @override
+  String get registerTermsAnd => ' and the ';
+
+  @override
+  String registerGoogleUnexpectedError(String error) {
+    return 'Unexpected error signing up with Google: $error';
+  }
+
+  @override
+  String get authNoActiveSession => 'There is no active session.';
+
+  @override
+  String authSignInError(String error) {
+    return 'Error signing in: $error';
+  }
+
+  @override
+  String authSignUpError(String error) {
+    return 'Error creating account: $error';
+  }
+
+  @override
+  String authSignOutError(String error) {
+    return 'Error signing out: $error';
+  }
+
+  @override
+  String get authGoogleCancelled =>
+      'Google sign-in was canceled or received no response.';
+
+  @override
+  String get authGoogleReauthCancelled =>
+      'Google re-authentication was canceled.';
+
+  @override
+  String authGoogleReauthError(String error) {
+    return 'Google re-authentication error: $error';
+  }
+
+  @override
+  String get authGoogleNoToken =>
+      'Could not retrieve the Google token. Check Play Services and OAuth/SHA-1 configuration in Firebase.';
+
+  @override
+  String get authGoogleDevError =>
+      'Google Sign-In rejected (Error 10 / DEVELOPER_ERROR). SHA-1 or SHA-256 fingerprint is missing in Firebase Console for com.meditime.app.';
+
+  @override
+  String authGoogleUnexpectedError(String error) {
+    return 'Unexpected error signing in with Google: $error';
+  }
+
+  @override
+  String authGoogleSignInError(String error) {
+    return 'Error signing in with Google: $error';
+  }
+
+  @override
+  String get authGoogleAuthError => 'Google authentication error';
+
+  @override
+  String get authWrongPasswordReauth =>
+      'Incorrect password. Please verify your credentials.';
+
+  @override
+  String authDeleteAccountError(String error) {
+    return 'Error deleting account: $error';
+  }
+
+  @override
+  String authDeleteAccountCodeError(String code, String message) {
+    return 'Error deleting account ($code): $message';
+  }
+
+  @override
+  String get authGenericPlatformError => 'Platform error';
+
+  @override
+  String get authGenericFailure => 'Authentication failure';
+
+  @override
+  String get midiReportTitle => 'Report an issue with Midi';
+
+  @override
+  String get midiReportSubtitle =>
+      'Your report helps us improve accuracy and safety.';
+
+  @override
+  String get midiReportQuestion => 'What went wrong?';
+
+  @override
+  String get midiReportDetailsLabel => 'Additional details (optional)';
+
+  @override
+  String get midiReportDetailsHint =>
+      'Briefly describe what happened or what you expected...';
+
+  @override
+  String get midiReportSubmitButton => 'Submit report';
+
+  @override
+  String get midiReportErrorSnack =>
+      'Could not submit the report. Check your connection and try again.';
+
+  @override
+  String get midiReportSuccessSnack =>
+      'Thank you! We received your report about Midi.';
+
+  @override
+  String get midiCatIncorrectInfo => 'Incorrect information';
+
+  @override
+  String get midiCatDoseError => 'Dose / schedule error';
+
+  @override
+  String get midiCatVoiceIssue => 'Voice issue';
+
+  @override
+  String get midiCatAppBug => 'App bug';
+
+  @override
+  String get midiCatOther => 'Other';
+
+  @override
+  String get chatBubbleStopTooltip => 'Stop';
+
+  @override
+  String get chatBubbleListenTooltip => 'Listen';
+
+  @override
+  String get chatBubbleStopLabel => 'Stop voice playback';
+
+  @override
+  String get chatBubbleListenLabel => 'Listen to response';
+
+  @override
+  String get chatBubbleRegenerateTooltip => 'Regenerate';
+
+  @override
+  String get chatBubbleRegenerateLabel => 'Regenerate response';
+
+  @override
+  String get chatBubbleReportTooltip => 'Report issue';
+
+  @override
+  String get chatBubbleReportLabel => 'Report issue in response';
+
+  @override
+  String get chatBubbleCopiedTooltip => 'Copied';
+
+  @override
+  String get chatBubbleCopyTooltip => 'Copy';
+
+  @override
+  String get chatBubbleCopyLabel => 'Copy message';
+
+  @override
+  String get chatHistoryBackTooltip => 'Back to chat';
+
+  @override
+  String get chatHistoryTooltip => 'History';
+
+  @override
+  String get chatHistoryTitle => 'Chat History';
+
+  @override
+  String get chatHistorySearchHint => 'Search history...';
+
+  @override
+  String get chatHistoryLoginRequired => 'Sign in to view your history.';
+
+  @override
+  String get chatHistoryEmpty => 'No previous chats.';
+
+  @override
+  String get chatHistoryNoMatches => 'No matching chats found.';
+
+  @override
+  String get chatHistoryUntitled => 'Untitled';
+
+  @override
+  String get chatHistoryDeleteTitle => 'Delete chat';
+
+  @override
+  String get chatHistoryDeleteConfirm =>
+      'Are you sure you want to delete this conversation?';
+
+  @override
+  String get chatHistoryNewChat => 'New Chat';
+
+  @override
+  String get chatMidiSpeaking => 'Midi is speaking...';
+
+  @override
+  String chatRecordingStartError(String error) {
+    return 'Error starting recording: $error';
+  }
+
+  @override
+  String chatTranscribeError(String error) {
+    return 'Error transcribing audio: $error';
+  }
+
+  @override
+  String chatSaveError(String error) {
+    return 'Error saving: $error';
+  }
+
+  @override
+  String get chatErrMissingGroqKey =>
+      'Groq API key is missing (--dart-define=GROQ_API_KEY=your_key).';
+
+  @override
+  String get chatErrInvalidGroqKey =>
+      'The Groq key is invalid or expired (Error 401). Verify your key at console.groq.com.';
+
+  @override
+  String get chatErrTooLarge =>
+      'The message was too long (Error 413). Try a shorter question or start a new conversation to clear the context.';
+
+  @override
+  String get chatErrRateLimit =>
+      'Groq\'s temporary free rate limit was reached (Error 429). Wait a minute and try again.';
+
+  @override
+  String get chatErrModelNotFound =>
+      'The requested AI model is temporarily unavailable on your Groq account (Error 404).';
+
+  @override
+  String get chatErrTimeout =>
+      'The response took too long. Check your internet connection and try again.';
+
+  @override
+  String chatErrGeneric(String error) {
+    return 'Could not generate a response. Technical detail: $error';
+  }
+
+  @override
+  String get chatQuotaExceededTitle => 'Daily limit reached';
+
+  @override
+  String chatQuotaExceededPremium(int limit) {
+    return 'You have reached the safety limit of $limit daily queries with Midi. Your quota will reset automatically at 00:00.';
+  }
+
+  @override
+  String chatQuotaExceededFree(int freeLimit, int premiumLimit) {
+    return 'You have used your $freeLimit free daily queries with Midi. Your quota will automatically renew at midnight.\n\nYou can upgrade to MedDue Premium for up to $premiumLimit daily queries and priority responses.';
+  }
+
+  @override
+  String get chatQuotaUnderstood => 'Got it';
+
+  @override
+  String get chatQuotaViewPremium => 'View Premium Plans';
+
+  @override
+  String get chatQuotaSourceExpanded =>
+      'expanded queries with the Midi AI assistant';
+
+  @override
+  String chatQuotaSourceUpTo(int limit) {
+    return 'up to $limit daily queries with the Midi assistant';
+  }
+
+  @override
+  String get chatLimitsBadgeFree => 'Free';
+
+  @override
+  String get chatLimitsTitle => 'Usage limits & quick settings';
+
+  @override
+  String get chatLimitsUsedToday => 'Queries used today';
+
+  @override
+  String chatLimitsAvailable(int count) {
+    return '$count queries available';
+  }
+
+  @override
+  String get chatLimitsResetAt => 'Resets at 00:00';
+
+  @override
+  String get chatLimitsUpgradeButton => 'Upgrade limit with Premium';
+
+  @override
+  String get chatLimitsStyleLabel => 'Response style';
+
+  @override
+  String get chatLimitsVoiceTitle => 'Neural voice & speed';
+
+  @override
+  String get chatLimitsVoiceSubtitle => 'Choose and test available voices';
+
+  @override
+  String chatLimitsTooltip(int remaining, int limit) {
+    return 'Midi limits and settings ($remaining/$limit available)';
+  }
+
+  @override
+  String chatBannerPetAssisting(String name, String species, String weight) {
+    return 'Pet Mode • Assisting $name ($species$weight)';
+  }
+
+  @override
+  String get chatBannerPetDefaultSpecies => 'Pet';
+
+  @override
+  String chatBannerPetGeneral(int count) {
+    return 'Pet Mode • Overview ($count pets registered)';
+  }
+
+  @override
+  String get chatBannerModeClinical => 'Clinical Mode';
+
+  @override
+  String get chatBannerModeCaregiver => 'Caregiver Mode';
+
+  @override
+  String chatBannerPatient(String mode, String name, String extra) {
+    return '$mode • Patient: $name$extra';
+  }
+
+  @override
+  String chatBannerRoomShort(String room) {
+    return 'Rm. $room';
+  }
+
+  @override
+  String chatBannerCaregiverGeneral(String mode, int count) {
+    return '$mode • Overview ($count patients in care)';
+  }
+
+  @override
+  String chatWelcomeAnimalProfile(String name, String species) {
+    return 'Hi! I\'m Midi, your MedDue veterinary assistant 🐾. I help you organize **$name**\'s$species treatments, check when each medication ends, track doses prescribed by your vet, and prevent poisoning from dangerous foods or human medications. How can I help you today?';
+  }
+
+  @override
+  String chatWelcomeAnimalGeneral(String countText) {
+    return 'Hi! I\'m Midi, your veterinary assistant in the **overview** 🐾$countText. I help you supervise treatments for all your pets, track when each one finishes, and care for their health without mix-ups. Which pet or dose would you like to ask about?';
+  }
+
+  @override
+  String chatWelcomeAnimalCount(int count) {
+    return ' ($count pets registered)';
+  }
+
+  @override
+  String chatWelcomeCaregiverProfile(String name, String room) {
+    return 'Hi! I\'m Midi, your MedDue care assistant 🩺. I\'m focused on the treatments and safety of **$name**$room. I assist you by verifying doses using the 5 rights, alerting you to allergies, and checking when each treatment ends. How can I help you today?';
+  }
+
+  @override
+  String chatWelcomeCaregiverGeneral(String countText) {
+    return 'Hi! I\'m Midi, your care assistant in the **patients overview** 🩺$countText. You supervise multiple patients and I help you organize their doses, check which doses are due today per patient, and see when their treatments end. How can I assist you today?';
+  }
+
+  @override
+  String chatWelcomeCaregiverCount(int count) {
+    return ' ($count patients assigned)';
+  }
+
+  @override
+  String get chatDisclaimerAnimal =>
+      'Midi does not replace a consultation with a licensed veterinarian. If you suspect poisoning from human medications or an emergency, go to a veterinary clinic immediately.';
+
+  @override
+  String get chatDisclaimerCaregiver =>
+      'Midi is a care support assistant. Medication administration must be verified against medical prescriptions and the 5 rights rule.';
+
+  @override
+  String chatQuickPlanOf(String name) {
+    return '$name\'s plan';
+  }
+
+  @override
+  String get chatQuickDosesSchedules => 'Doses and schedules';
+
+  @override
+  String chatPromptPetActive(String name) {
+    return 'What are $name\'s active treatments?';
+  }
+
+  @override
+  String get chatQuickWhenEndsShort => 'Days left & end date';
+
+  @override
+  String chatPromptPetWhenEnds(String name) {
+    return 'When does $name\'s treatment end and how many days are left?';
+  }
+
+  @override
+  String get chatQuickDoseByWeightTitle => 'Dose by weight';
+
+  @override
+  String chatQuickDoseByWeightSub(String name) {
+    return 'Calculation for $name';
+  }
+
+  @override
+  String chatPromptPetDoseWeight(String name) {
+    return 'How are doses by weight calculated for $name and why is assuming human doses dangerous?';
+  }
+
+  @override
+  String get chatQuickToxicDrugsTitle => 'Toxic drugs';
+
+  @override
+  String get chatQuickToxicDrugsSub => 'Hazards for pets';
+
+  @override
+  String get chatPromptToxicDrugs =>
+      'Which common human medications are toxic or fatal for dogs and cats?';
+
+  @override
+  String get chatQuickTreatmentsTitle => 'Treatments';
+
+  @override
+  String get chatQuickAllPetsSub => 'View all pets';
+
+  @override
+  String get chatPromptAllPetsActive =>
+      'What are the active treatments for each of my pets?';
+
+  @override
+  String get chatQuickWhenTheyEndTitle => 'When do they end?';
+
+  @override
+  String get chatQuickEndPerPetSub => 'End date per pet';
+
+  @override
+  String get chatPromptAllPetsWhenEnds =>
+      'When does each of my pets\' treatment end and how many days remain for each?';
+
+  @override
+  String get chatQuickToxicDrugsDeadlySub => 'Fatal hazards';
+
+  @override
+  String get chatQuickForbiddenFoodsTitle => 'Forbidden foods';
+
+  @override
+  String get chatQuickForbiddenFoodsSub => 'Toxic foods & plants';
+
+  @override
+  String get chatPromptForbiddenFoods =>
+      'Which common household foods and plants are toxic for dogs and cats?';
+
+  @override
+  String get chatQuickMedsSchedulesSub => 'Medications & schedules';
+
+  @override
+  String chatPromptPatientActive(String name) {
+    return 'What are the scheduled treatments and times for $name?';
+  }
+
+  @override
+  String chatPromptPatientWhenEnds(String name) {
+    return 'When does $name\'s treatment finish and how many days remain?';
+  }
+
+  @override
+  String get chatQuickFiveRightsTitle => 'The 5 rights';
+
+  @override
+  String get chatQuickFiveRightsSub => 'Safe administration';
+
+  @override
+  String chatPromptFiveRightsPatient(String name) {
+    return 'Remind me of the 5 rights rule for safely administering medication to $name.';
+  }
+
+  @override
+  String get chatQuickAlertsCareTitle => 'Alerts & care';
+
+  @override
+  String get chatQuickAlertsCareSub => 'Allergies & notes';
+
+  @override
+  String chatPromptPatientAlerts(String name) {
+    return 'What precautions and potential allergies should I watch for with $name\'s treatments?';
+  }
+
+  @override
+  String get chatQuickPatientDosesTitle => 'Patient doses';
+
+  @override
+  String get chatQuickTodaySummarySub => 'Today\'s summary';
+
+  @override
+  String get chatPromptPatientsDosesToday =>
+      'What are the doses scheduled for today grouped by patient?';
+
+  @override
+  String get chatQuickEndPerPatientSub => 'End date per patient';
+
+  @override
+  String get chatPromptPatientsWhenEnds =>
+      'When does each patient\'s treatment end and how many days are left for each?';
+
+  @override
+  String get chatQuickClinicalSafetySub => 'Clinical safety';
+
+  @override
+  String get chatPromptFiveRightsGeneral =>
+      'Remind me of the 5 rights rule for safe medication administration.';
+
+  @override
+  String get chatQuickDoseLogTitle => 'Dose log';
+
+  @override
+  String get chatQuickPendingPerPatientSub => 'Pending per patient';
+
+  @override
+  String get chatPromptPatientsPending =>
+      'Which doses today are marked as taken or pending for each patient?';
+
+  @override
+  String editTreatScheduleAdjusted(String time) {
+    return 'Schedule adjusted. First dose set for $time.';
+  }
+
+  @override
+  String editTreatUpdateError(String error) {
+    return 'Error updating treatment: $error';
+  }
+
+  @override
+  String get editTreatSectionMed => 'Medication';
+
+  @override
+  String get editTreatMedNameLabel => 'Medication name';
+
+  @override
+  String get editTreatPresentationLabel => 'Form';
+
+  @override
+  String get editTreatSectionDoses => 'Doses & Schedule';
+
+  @override
+  String editTreatDosesPerDay(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count doses/day',
+      one: '1 dose/day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get editTreatDosePerIntakeTitle => 'Dose per intake';
+
+  @override
+  String get editTreatDosePerIntakeSub => 'Amount taken at each scheduled time';
+
+  @override
+  String get editTreatFrequencyLabel => 'Frequency between doses';
+
+  @override
+  String editTreatEveryHours(int hours) {
+    return 'Every $hours h';
+  }
+
+  @override
+  String get editTreatOther => 'Other';
+
+  @override
+  String get editTreatCustomIntervalLabel => 'Interval in hours';
+
+  @override
+  String get editTreatCustomIntervalHint => 'E.g. 5';
+
+  @override
+  String get editTreatCustomIntervalSuffix => 'hours';
+
+  @override
+  String get editTreatScheduledHeader => 'Scheduled dose times';
+
+  @override
+  String get editTreatTapToAdjust => 'Tap to adjust';
+
+  @override
+  String editTreatDoseNumber(int number) {
+    return 'Dose $number';
+  }
+
+  @override
+  String get editTreatSectionDuration => 'Treatment Duration';
+
+  @override
+  String get editTreatContinuousTitle => 'Continuous / indefinite treatment';
+
+  @override
+  String get editTreatContinuousSub =>
+      'For chronic medications or no fixed end date';
+
+  @override
+  String get editTreatQuantityLabel => 'Quantity';
+
+  @override
+  String get editTreatUnitLabel => 'Unit';
+
+  @override
+  String get editTreatUnitDays => 'Days';
+
+  @override
+  String get editTreatUnitMonths => 'Months';
+
+  @override
+  String get editTreatUnitYears => 'Years';
+
+  @override
+  String editTreatEndsOn(String date) {
+    return 'Ends on: $date';
+  }
+
+  @override
+  String get editTreatDateToday => 'Today';
+
+  @override
+  String get editTreatDateYesterday => 'Yesterday';
+
+  @override
+  String get editTreatDateTomorrow => 'Tomorrow';
+
+  @override
+  String get editTreatSectionInventory => 'Inventory Tracking';
+
+  @override
+  String get editTreatInventoryToggleTitle =>
+      'Track inventory for this medication';
+
+  @override
+  String get editTreatInventoryToggleSub =>
+      'Automatically deducts doses and alerts you when stock is low';
+
+  @override
+  String get editTreatInventoryCurrentLabel => 'Current amount';
+
+  @override
+  String get editTreatInventoryCurrentHint => 'E.g. 30';
+
+  @override
+  String get editTreatInventoryTotalLabel => 'Total per box';
+
+  @override
+  String get editTreatInventoryTotalHint => 'E.g. 60';
+
+  @override
+  String get editTreatSectionNotes => 'Notes & Medical Instructions';
+
+  @override
+  String get editTreatNotesHint =>
+      'E.g. Take with meals, avoid taking with antacids...';
+
+  @override
+  String get editTreatSavingButton => 'Saving...';
+
+  @override
+  String get editTreatSaveChangesButton => 'Save Changes';
+
+  @override
+  String get instrStep1Title => 'Step 1: Enter user details';
+
+  @override
+  String get instrStep1Body =>
+      'On the home screen, enter the name of the user who will receive the prescription. Make sure to type the patient\'s full and accurate name.';
+
+  @override
+  String get instrStep2Title => 'Step 2: Add the medication';
+
+  @override
+  String get instrStep2Body =>
+      'In the \"Medication name\" field, type the name of the prescribed medication. You can enter either the brand name or the generic name.';
+
+  @override
+  String get instrStep3Title => 'Step 3: Select the dose time';
+
+  @override
+  String get instrStep3Body =>
+      'Tap the \"Dose time\" field. A time picker will open. Set the hour and minutes when the patient should take the medication.';
+
+  @override
+  String get instrStep4Title => 'Step 4: Choose the number of doses';
+
+  @override
+  String get instrStep4Body =>
+      'In the \"Number of doses\" dropdown, select how many times a day the patient should take the medication. Available options generally range from 1 to 10 doses.';
+
+  @override
+  String get instrStep5Title => 'Step 5: Review and confirm';
+
+  @override
+  String get instrStep5Body =>
+      'Carefully review all entered details: user name, medication name, dose time, and number of doses. Make sure all information is accurate and complete.';
+
+  @override
+  String get instrStep6Title => 'Step 6: Add the prescription';
+
+  @override
+  String get instrStep6Body =>
+      'Press the \"Add\" button. The app will validate the information entered. If everything is correct, a confirmation message will appear indicating the prescription was added successfully. The new prescription will be saved and available in the prescriptions section of the app.';
+
+  @override
+  String get helpTutorialsInteractiveTitle => 'Interactive Tutorials & Guides';
+
+  @override
+  String get helpTutorialsInteractiveSubtitle =>
+      'Learn how to use prescriptions, Caregiver Mode, Veterinary Mode, and Pro features.';
+
+  @override
+  String get homeTipCatVet => 'VETERINARY';
+
+  @override
+  String get homeTipCatCaregiver => 'CAREGIVER MODE';
+
+  @override
+  String get homeTipPetsSelectorTitle => 'Pets & My Profile Switcher';
+
+  @override
+  String get homeTipPatientsSelectorTitle => 'Profile & Patients Switcher';
+
+  @override
+  String get homeTipPetsSelectorDesc =>
+      'Switch with one tap between your pets, Overview, or My Profile (My Prescriptions).';
+
+  @override
+  String get homeTipPatientsSelectorDesc =>
+      'Switch with one tap between My Profile (My Prescriptions), Overview, or each family member/patient.';
+
+  @override
+  String get selectPatient => 'Select Patient';
+
+  @override
+  String get tutorialCtaStartTour => 'Start on-screen tour';
+
+  @override
+  String get tutorialCtaManagePatients => 'Manage Patients';
+
+  @override
+  String get tutorialCtaViewProFamily => 'View MedDue Pro Family';
+
+  @override
+  String get tutorialCtaSourceCaregiver => 'Family Caregiver Mode and alerts';
+
+  @override
+  String get tutorialCtaManagePets => 'Manage Pets';
+
+  @override
+  String get tutorialCtaViewPetPlans => 'View Plans with Pets';
+
+  @override
+  String get tutorialCtaSourceAnimal => 'Pet and Veterinary Mode';
+
+  @override
+  String get tutorialCtaManageMyPlan => 'Manage my plan';
+
+  @override
+  String get tutorialCtaExplorePro => 'Explore MedDue Pro';
+
+  @override
+  String get selectorTabFamily => 'Family';
+
+  @override
+  String get selectorTabPets => 'Pets';
+
+  @override
+  String get selectorSearchPetHint => 'Search pet, species, or box...';
+
+  @override
+  String get selectorSearchPatientHint => 'Search patient or room...';
+
+  @override
+  String get selectorMyProfileTitle => 'My Profile (My Prescriptions)';
+
+  @override
+  String get selectorMyProfileSub => 'My personal medications and reminders';
+
+  @override
+  String get selectorAllPetsTitle => 'All pets';
+
+  @override
+  String get selectorAllPetsSub => 'View the plan for all your pets';
+
+  @override
+  String get selectorAllPatientsSub => 'View the plan for all your patients';
+
+  @override
+  String get selectorSectionPets => 'PETS & ANIMALS';
+
+  @override
+  String get selectorSectionPatients => 'PATIENTS';
+
+  @override
+  String get selectorSortAZ => 'Name (A-Z)';
+
+  @override
+  String get selectorSortZA => 'Name (Z-A)';
+
+  @override
+  String get selectorNoPetsFound => 'No pets found';
+
+  @override
+  String get selectorNoPatientsFound => 'No patients found';
+
+  @override
+  String get selectorDosesToday => 'Doses today';
+
+  @override
+  String get selectorManagePetsTitle => 'Manage pets & animals';
+
+  @override
+  String get selectorManagePatientsTitle => 'Manage patients';
+
+  @override
+  String get selectorManagePetsSub => 'Add, edit, or discharge pets';
+
+  @override
+  String get selectorManagePatientsSub => 'Add, edit, or remove patients';
+
+  @override
+  String get pharmTitle => 'Pharmacy Finder';
+
+  @override
+  String get pharmLocDialogTitle => 'Location Usage';
+
+  @override
+  String get pharmLocDialogIntro =>
+      'MedDue requests access to your device location while using the Pharmacy Finder to:';
+
+  @override
+  String get pharmLocDialogBullets =>
+      '• Detect your current position and show you on the map.\n• Search and calculate the distance to nearby pharmacies and health centers.';
+
+  @override
+  String get pharmLocDialogPrivacyTitle => '🔒 Privacy Commitment:';
+
+  @override
+  String get pharmLocDialogPrivacyBullets =>
+      '• Your location is not stored on our servers or external databases.\n• Location is never collected in the background.\n• It is never shared with ad networks or third parties.';
+
+  @override
+  String get pharmLocNotNow => 'Not now';
+
+  @override
+  String get pharmLocContinue => 'Got it & Continue';
+
+  @override
+  String get pharmErrGpsOff =>
+      'Location services (GPS) are turned off on your device. Please enable them.';
+
+  @override
+  String get pharmErrPermRequired =>
+      'Location permission is required to show nearby pharmacies.';
+
+  @override
+  String get pharmErrPermDenied =>
+      'Enable location permission to search for nearby pharmacies.';
+
+  @override
+  String get pharmErrPermForever =>
+      'Location permission was permanently denied. Enable it in settings.';
+
+  @override
+  String get pharmErrNoLocation => 'Could not obtain your current location.';
+
+  @override
+  String pharmErrLoadFailed(String error) {
+    return 'Could not load the pharmacy finder: $error';
+  }
+
+  @override
+  String get pharmErrOpenMaps => 'Could not open the maps app.';
+
+  @override
+  String get pharmErrMapLoad => 'Could not load the map.';
+
+  @override
+  String get pharmRadiusLabel => 'Radius:';
+
+  @override
+  String get pharmRetry => 'Retry';
+
+  @override
+  String get pharmOpenSettings => 'Open settings';
+
+  @override
+  String get pharmEmptyRadius =>
+      'No pharmacies found within the selected radius.';
+
+  @override
+  String get pharmFoundTitle => 'Pharmacies found';
+
+  @override
+  String get rxCardSavedTitle => 'Prescription Saved';
+
+  @override
+  String get rxCardExtractedTitle => 'Extracted Prescription Data';
+
+  @override
+  String get rxCardPetPatientLabel => 'Pet / Patient';
+
+  @override
+  String get rxCardPetToTreatLabel => 'Patient / Pet to treat';
+
+  @override
+  String get rxCardAssignedPatientLabel => 'Assigned patient';
+
+  @override
+  String get rxCardPersonalMe => 'My Personal Profile (Me)';
+
+  @override
+  String get rxCardMedNameLabel => 'Medication Name';
+
+  @override
+  String get rxCardDosePerIntake => 'Dose per intake';
+
+  @override
+  String get rxCardIntervalHours => 'Interval (hours)';
+
+  @override
+  String get rxCardDurationDays => 'Duration (days)';
+
+  @override
+  String get rxCardExtraNotes => 'Additional notes';
+
+  @override
+  String get rxCardValidationName => 'Medication name is required.';
+
+  @override
+  String get rxCardValidationPositive =>
+      'Dose, interval, and duration must be greater than 0.';
+
+  @override
+  String get rxCardConfirmSave => 'Confirm & Save';
+
+  @override
+  String adhCardPeriodToday(String date) {
+    return '$date (Today)';
+  }
+
+  @override
+  String adhCardPeriodThisMonth(String range) {
+    return '$range (This month)';
+  }
+
+  @override
+  String adhCardPeriodThisYear(String year) {
+    return '$year (This year)';
+  }
+
+  @override
+  String adhCardPeriodLastDays(String range, int days) {
+    return '$range (Last $days days)';
+  }
+
+  @override
+  String get adhCardGreatConsistency => 'Great consistency!';
+
+  @override
+  String get adhCardNoOmissions =>
+      'You have no recorded omissions in the evaluated period.';
+
+  @override
+  String get adhCardMostMissedMorning => 'Most missed: Morning';
+
+  @override
+  String get adhCardTipMorning => 'Tip: Keep your pillbox near your breakfast.';
+
+  @override
+  String get adhCardMostMissedAfternoon => 'Most missed: Afternoon';
+
+  @override
+  String get adhCardTipAfternoon => 'Tip: Enable extra reminders at that time.';
+
+  @override
+  String get adhCardMostMissedNight => 'Most missed: Night';
+
+  @override
+  String get adhCardTipNight => 'Tip: Set an alarm 15 min before bedtime.';
+
+  @override
+  String get adhCardMostMissedEarly => 'Most missed: Early morning';
+
+  @override
+  String get adhCardTipEarly =>
+      'Tip: Adjust times to avoid interrupting sleep.';
+
+  @override
+  String get adhCardRoomToImprove => 'Room to improve';
+
+  @override
+  String adhCardPendingCount(int count) {
+    return 'You have $count pending or unconfirmed doses in this period.';
+  }
+
+  @override
+  String get adhCardLoginRequired => 'Sign in to view your progress.';
+
+  @override
+  String get adhCardEmptyActive =>
+      'You have no active medications yet to calculate your adherence progress.';
+
+  @override
+  String get adhCardTitle => 'Adherence Report';
+
+  @override
+  String get adhCardBadgeGood => '✓ Good';
+
+  @override
+  String get adhCardBadgeFair => '⚠ Needs work';
+
+  @override
+  String get adhCardTaken => 'Taken';
+
+  @override
+  String get adhCardMissed => 'Missed';
+
+  @override
+  String get adhCardNotified => 'Notified';
+
+  @override
+  String get adhCardScheduled => 'Scheduled';
+
+  @override
+  String get adhCardBreakdownTitle => 'Breakdown by treatment';
+
+  @override
+  String adhCardBreakdownStats(int taken, int missed, int notified) {
+    return 'Taken $taken · Missed $missed · Notif. $notified';
+  }
+
+  @override
+  String get adhCardRecentHistory => 'Recent history';
+
+  @override
+  String get adhCardStatusTaken => 'Taken';
+
+  @override
+  String get adhCardStatusMissed => 'Missed';
+
+  @override
+  String get adhCardStatusNotified => 'Notified';
+
+  @override
+  String get adhCardStatusPending => 'Pending';
+
+  @override
+  String get adhCardBannerGood =>
+      'Great job! Keep up this consistency with your medications.';
+
+  @override
+  String get adhCardBannerFair =>
+      'Your adherence can improve. Try enabling reminders 15 min before each dose.';
+
+  @override
+  String get adhCardTapFooter => 'Tap to view full report and trends';
+
+  @override
+  String get chatRxAnalyzedPrompt =>
+      'I analyzed your prescription. Please confirm the extracted details to save it:';
+
+  @override
+  String get chatRxExtractFailed =>
+      'I could not extract information from the prescription. Please make sure the photo is clear and try again, or type the details.';
+
+  @override
+  String get chatAdhIntroToday => 'for today';
+
+  @override
+  String get chatAdhIntroMonth => 'for this month';
+
+  @override
+  String get chatAdhIntroYear => 'for this year';
+
+  @override
+  String get chatAdhIntroPeriod => 'for the requested period';
+
+  @override
+  String chatAdhIntroMessage(String period) {
+    return 'Here is your adherence report $period with your treatment and dose progress:';
+  }
+
+  @override
+  String get chatReportLoginRequired => 'Sign in to submit reports.';
+
+  @override
+  String chatDoseBulkUpdated(int count, String profile, String status) {
+    return 'Successfully updated **$count** doses of your active medications$profile to **$status**!';
+  }
+
+  @override
+  String get chatDoseNoneFound =>
+      'I didn\'t find any upcoming scheduled or pending dose to update.';
+
+  @override
+  String chatDoseMedNotFound(String med) {
+    return 'Medication \"$med\" was not found.';
+  }
+
+  @override
+  String chatDoseNoneForMed(String med, String profile) {
+    return 'I didn\'t find any upcoming pending or scheduled dose for **$med**$profile.';
+  }
+
+  @override
+  String chatDoseBulkUpdatedMed(
+    int count,
+    String med,
+    String profile,
+    String status,
+  ) {
+    return 'Successfully updated **$count** doses of **$med**$profile to **$status**!';
+  }
+
+  @override
+  String chatDoseSnoozed(String med, String profile, int minutes) {
+    return 'Dose of **$med**$profile snoozed for **$minutes minutes**!';
+  }
+
+  @override
+  String chatDoseMarked(String med, String profile, String status) {
+    return 'Dose of **$med**$profile marked as **$status**!';
+  }
+
+  @override
+  String chatDoseLowStockWarn(int remaining) {
+    return '\n⚠️ *Warning: Low stock for this medication. You have $remaining doses left.*';
+  }
+
+  @override
+  String chatDoseUpdateError(String error) {
+    return 'I couldn\'t complete the update action: $error';
+  }
+
+  @override
+  String get chatInteractionFallback =>
+      'A potential drug interaction was detected.';
+
+  @override
+  String get chatSavingTreatmentDialog => 'Saving treatment in MedDue...';
+
+  @override
+  String chatTreatmentSavedAnimal(String med, String name) {
+    return '**$med** treatment assigned and saved for **$name** 🐾! Alarms and doses are scheduled.';
+  }
+
+  @override
+  String chatTreatmentSavedCaregiver(String med, String name) {
+    return '**$med** treatment successfully assigned to **$name** 🩺! Administration alerts are active.';
+  }
+
+  @override
+  String chatTreatmentSavedPersonal(String med) {
+    return '**$med** treatment added to your MedDue account! Alarms and notifications have been configured.';
+  }
+
+  @override
+  String get evoDetailsSubtitle => 'Compliance breakdown by period';
+
+  @override
+  String get evoKpiAverage => 'Average';
+
+  @override
+  String get evoKpiHighest => 'Highest';
+
+  @override
+  String get evoKpiLowest => 'Lowest';
+
+  @override
+  String get evoBreakdownTitle => 'Breakdown by date / period';
+
+  @override
+  String get evoEmptyPeriod => 'No data recorded in this period.';
+
+  @override
+  String get evoNoDoses => 'No doses';
+
+  @override
+  String evoDosesTakenRatio(int taken, int total) {
+    return '$taken of $total doses taken';
+  }
+
+  @override
+  String get evoZeroScheduled => '0 scheduled doses';
+
+  @override
+  String evoMissedShort(int count) {
+    return '$count missed ';
+  }
+
+  @override
+  String evoNotifiedShort(int count) {
+    return '$count notif. ';
+  }
+
+  @override
+  String evoSnoozedShort(int count) {
+    return '$count snoozed';
+  }
+
+  @override
+  String get histSheetTitle => 'Dose History';
+
+  @override
+  String histDosesRecorded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count doses recorded',
+      one: '1 dose recorded',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get histFilterAllF => 'All';
+
+  @override
+  String get histFilterAllM => 'All';
+
+  @override
+  String get histFilterTaken => 'Taken';
+
+  @override
+  String get histFilterMissed => 'Missed';
+
+  @override
+  String get histFilterNotified => 'Notified';
+
+  @override
+  String get histFilterSnoozed => 'Snoozed';
+
+  @override
+  String get histEmptyFilter => 'No doses recorded with this filter.';
+
+  @override
+  String get histStatusSnoozed => 'Snoozed';
+
+  @override
+  String breakdownCountPeriod(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count treatments in this period',
+      one: '1 treatment in this period',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get breakdownTierHigh => 'High (≥80%)';
+
+  @override
+  String get breakdownTierMedium => 'Medium (50-79%)';
+
+  @override
+  String get breakdownTierLow => 'Low (<50%)';
+
+  @override
+  String get breakdownSearchHint => 'Search medication...';
+
+  @override
+  String get breakdownEmptyFilter => 'No treatments recorded with this filter.';
+
+  @override
+  String get streakMilestone7 => 'Flawless Week';
+
+  @override
+  String get streakMilestone14 => 'Iron Habit';
+
+  @override
+  String get streakMilestone30 => 'Perfect Month';
+
+  @override
+  String get streakMilestoneMastery => 'Clinical Mastery';
+
+  @override
+  String get streakBadgeActive => 'ACTIVE STREAK';
+
+  @override
+  String get streakBadgeNone => 'NO STREAK';
+
+  @override
+  String streakDaysHeadline(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count DAYS',
+      one: '1 DAY',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get streakMsgOnFire => 'Your streak is on fire!';
+
+  @override
+  String get streakMsgStarted => 'Consistency ignited!';
+
+  @override
+  String get streakMsgZero => 'Today is the perfect day to start your streak!';
+
+  @override
+  String get streakBodyMotivation =>
+      'Taking each medication on time strengthens your health and builds lasting wellness habits.';
+
+  @override
+  String get streakWeekChainTitle => 'This week\'s chain';
+
+  @override
+  String streakWeekCompleted(int done) {
+    return '$done/7 completed';
+  }
+
+  @override
+  String streakNextMilestone(String name, int days) {
+    return 'Next goal: $name ($days days)';
+  }
+
+  @override
+  String streakDaysRemaining(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days consecutive days left to unlock it',
+      one: '1 consecutive day left to unlock it',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get streakGoalAchieved => 'Goal achieved with honors!';
+
+  @override
+  String get streakContinueBtn => 'CONTINUE!';
+
+  @override
+  String get rolePersonal => 'Personal';
+
+  @override
+  String get roleFamily => 'Family';
+
+  @override
+  String get roleCaregiver => 'Caregiver';
+
+  @override
+  String get rolePets => 'Pets';
+
+  @override
+  String get roleVeterinarian => 'Veterinarian';
+
+  @override
+  String get roleAssistant => 'Assistant';
+
+  @override
+  String get roleReception => 'Reception';
+
+  @override
+  String get roleDoctor => 'Doctor';
+
+  @override
+  String get roleNurse => 'Nurse';
+
+  @override
+  String get roleCoordinator => 'Coordinator';
+
+  @override
+  String get genCgLoginRequired => 'Sign in to view prescriptions.';
+
+  @override
+  String get genCgEmptyPets =>
+      'You have no registered pets. Add one from the switcher.';
+
+  @override
+  String get genCgEmptyPatients =>
+      'You have no assigned patients. Add one from the dropdown menu.';
+
+  @override
+  String get genCgLoadError => 'An error occurred while loading prescriptions.';
+
+  @override
+  String get genCgNoData => 'No data available.';
+
+  @override
+  String get genCgTitle => 'Overview';
+
+  @override
+  String get genCgSubtitlePets => 'Treatments for all pets';
+
+  @override
+  String get genCgSubtitlePatients => 'Medications for all patients';
+
+  @override
+  String get genCgUpcomingPets => 'Upcoming doses (All pets)';
+
+  @override
+  String get genCgUpcomingAll => 'Upcoming doses (All)';
+
+  @override
+  String get genCgDayPets => 'Doses for the day (All pets)';
+
+  @override
+  String get genCgDayAll => 'Doses for the day (All)';
+
+  @override
+  String get genCgNoDosesTodayPets =>
+      'No doses scheduled for today for any pet.';
+
+  @override
+  String get genCgNoDosesTodayPatients =>
+      'No doses scheduled for today for any patient.';
+
+  @override
+  String get genCgNoDosesDayPets =>
+      'No doses scheduled for this day for any pet.';
+
+  @override
+  String get genCgNoDosesDayPatients =>
+      'No doses scheduled for this day for any patient.';
+
+  @override
+  String genCgDoseLine(int amount, String form) {
+    return 'Dose: $amount $form';
+  }
+
+  @override
+  String get genCgConfirmDoseTitle => 'Confirm dose';
+
+  @override
+  String genCgConfirmDoseBody(String med, String name) {
+    return 'Mark $name\'s $med dose as taken?';
+  }
+
+  @override
+  String get genCgDoseMarkedTaken => 'Dose marked as taken.';
+
+  @override
+  String get genCgMarkAsTakenBtn => 'Mark as taken';
+
+  @override
+  String get calDoseOptionsTitle => 'Dose Options';
+
+  @override
+  String calLowStockSnack(int count) {
+    return 'Low stock: $count doses remaining';
+  }
+
+  @override
+  String get calMarkTakenSub => 'Automatically deducts from inventory';
+
+  @override
+  String get calMarkMissedTitle => 'Mark as missed';
+
+  @override
+  String get calMarkMissedSub =>
+      'Won\'t deduct inventory, but records the omission';
+
+  @override
+  String get calDoseMarkedMissed => 'Dose marked as missed.';
+
+  @override
+  String get calSnoozeTitle => 'Snooze dose';
+
+  @override
+  String get calSnoozeSub => 'Postpone dose by 10, 15, 30, or 60 minutes';
+
+  @override
+  String get calSnoozePrompt => 'Choose how long to snooze this dose:';
+
+  @override
+  String get calSnoozeOneHour => '+1 hour';
+
+  @override
+  String calDoseSnoozedSnack(int minutes) {
+    return 'Dose snoozed for $minutes minutes.';
+  }
+
+  @override
+  String get calEditTreatmentTitle => 'Edit treatment';
+
+  @override
+  String get calEditTreatmentSub => 'Edit only this dose or the full treatment';
+
+  @override
+  String get calDeleteTreatmentTitle => 'Delete treatment';
+
+  @override
+  String get calDeleteTreatmentSub =>
+      'Removes this treatment and all its alarms';
+
+  @override
+  String get calConfirmDeleteTitle => 'Confirm deletion';
+
+  @override
+  String get calConfirmDeleteBody =>
+      'Are you sure you want to delete this treatment?';
+
+  @override
+  String get calTreatmentDeletedSnack => 'Treatment deleted.';
+
+  @override
+  String get calWhatToEditTitle => 'What would you like to edit?';
+
+  @override
+  String get calEditOnlyThisDoseTitle => 'Edit only this dose';
+
+  @override
+  String calEditOnlyThisDoseSub(String time) {
+    return 'Change the scheduled time for this dose ($time)';
+  }
+
+  @override
+  String get calEditFullTreatmentTitle => 'Edit full treatment';
+
+  @override
+  String get calEditFullTreatmentSub =>
+      'Modify medication, schedule, duration, and inventory';
+
+  @override
+  String get indefInfoTitle => 'Indefinite Treatment';
+
+  @override
+  String get indefInfoBody =>
+      'This treatment will run continuously until you mark it as completed or delete it.';
+
+  @override
+  String get indefInfoBullets =>
+      '• Doses are generated automatically as needed\n• You can pause or stop the treatment at any time\n• The calendar shows doses month by month for better performance';
+
+  @override
+  String get stateErrorGeneric =>
+      'An unexpected error occurred. Please try again.';
+
+  @override
+  String get stateEmptyGeneric => 'No data found.';
+
+  @override
+  String patientRxTitle(String email) {
+    return '$email\'s Prescriptions';
+  }
+
+  @override
+  String get patientRxLoadError =>
+      'An error occurred while loading the patient\'s prescriptions.';
+
+  @override
+  String get patientRxEmptyMeds =>
+      'This patient has no registered medications yet.';
+
+  @override
+  String get patientRxEmptyFuture =>
+      'This patient has no upcoming scheduled doses.';
+
+  @override
+  String patientRxSubtitle(int amount, String form, String time) {
+    return 'Dose: $amount $form\nNext dose: $time';
+  }
+
+  @override
+  String get guardMoreTreatments => 'more than 3 active treatments at once';
+
+  @override
+  String get guardPetProfiles =>
+      'pet profiles (Pro Personal, Family, or Veterinary)';
+
+  @override
+  String get guardPatientProfiles =>
+      'patient profiles (Pro Family, Clinics, or Hospitals)';
+
+  @override
+  String get guardExportPdf => 'exporting PDF reports for your doctor';
+
+  @override
+  String get guardVoiceAssistant => 'the AI voice assistant';
+
+  @override
+  String get guardCaregiverMode =>
+      'Caregiver Mode (Family, Clinics, or Hospitals plans)';
+
+  @override
+  String get guardCaregiverClinical => 'Clinical / Hospital Caregiver Mode';
+
+  @override
+  String get guardAnimalMode =>
+      'Pet Mode (Pro Personal, Family, or Veterinary)';
+
+  @override
+  String get guardAnimalClinic => 'Veterinary Clinic Mode';
+
+  @override
+  String reportsDaysRangeShort(int start, int end) {
+    return 'Days $start-$end';
+  }
+
+  @override
+  String reportsDaysRangeFull(int start, int end, String month) {
+    return '$month $start–$end';
+  }
+
+  @override
+  String get chatRateLimitWait =>
+      'Please wait a moment before sending another query.';
+
+  @override
+  String get alarmDoseRecorded => 'Dose recorded!';
+
+  @override
+  String get chatMidiNamePersonal => 'Midi';
+
+  @override
+  String get chatMidiNamePatients => 'Midi Patients';
+
+  @override
+  String get chatMidiNameVet => 'Midi Vet';
+
+  @override
+  String chatHeaderOverviewPatients(int count) {
+    return 'Overview • $count patients';
+  }
+
+  @override
+  String chatHeaderOverviewPets(int count) {
+    return 'Overview • $count pets';
+  }
 }

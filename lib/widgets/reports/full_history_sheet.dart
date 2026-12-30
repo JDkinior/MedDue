@@ -1,7 +1,9 @@
 // lib/widgets/reports/full_history_sheet.dart
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:meditime/core/l10n_helper.dart';
 import 'package:meditime/core/utils.dart';
+import 'package:meditime/l10n/generated/app_localizations.dart';
 import 'package:meditime/models/tratamiento.dart';
 import 'package:meditime/notifiers/preference_notifier.dart';
 import 'package:meditime/theme/app_theme.dart';
@@ -112,6 +114,8 @@ class _FullHistorySheetState extends State<FullHistorySheet> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final dateLocale = resolveDateLocale(context);
     final pref = context.watch<PreferenceNotifier>();
     final showBorder = pref.showCardBorder || pref.highContrast;
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -219,7 +223,8 @@ class _FullHistorySheetState extends State<FullHistorySheet> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            widget.sheetTitle ?? 'Historial de tomas',
+                            widget.sheetTitle ??
+                                (l10n?.histSheetTitle ?? 'Historial de tomas'),
                             style: TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.bold,
@@ -227,7 +232,8 @@ class _FullHistorySheetState extends State<FullHistorySheet> {
                             ),
                           ),
                           Text(
-                            '${allHistory.length} dosis registradas',
+                            l10n?.histDosesRecorded(allHistory.length) ??
+                                '${allHistory.length} dosis registradas',
                             style: TextStyle(
                               fontSize: 12,
                               color: AppTheme.secondaryTextColor,
@@ -252,7 +258,7 @@ class _FullHistorySheetState extends State<FullHistorySheet> {
                   child: Row(
                     children: [
                       _buildHistoryFilterChip(
-                        label: 'Todas',
+                        label: l10n?.histFilterAllF ?? 'Todas',
                         isSelected: _selectedStatus == null,
                         onTap: () => setState(() => _selectedStatus = null),
                         color: AppTheme.primaryColor,
@@ -261,7 +267,7 @@ class _FullHistorySheetState extends State<FullHistorySheet> {
                       ),
                       const SizedBox(width: 8),
                       _buildHistoryFilterChip(
-                        label: 'Tomadas',
+                        label: l10n?.histFilterTaken ?? 'Tomadas',
                         isSelected: _selectedStatus == DoseStatus.tomada,
                         onTap:
                             () => setState(
@@ -276,7 +282,7 @@ class _FullHistorySheetState extends State<FullHistorySheet> {
                       ),
                       const SizedBox(width: 8),
                       _buildHistoryFilterChip(
-                        label: 'Omitidas',
+                        label: l10n?.histFilterMissed ?? 'Omitidas',
                         isSelected: _selectedStatus == DoseStatus.omitida,
                         onTap:
                             () => setState(
@@ -292,7 +298,7 @@ class _FullHistorySheetState extends State<FullHistorySheet> {
                       if (allHistory.any((e) => e['status'] == DoseStatus.notificada)) ...[
                         const SizedBox(width: 8),
                         _buildHistoryFilterChip(
-                          label: 'Notificadas',
+                          label: l10n?.histFilterNotified ?? 'Notificadas',
                           isSelected: _selectedStatus == DoseStatus.notificada,
                           onTap:
                               () => setState(
@@ -309,7 +315,7 @@ class _FullHistorySheetState extends State<FullHistorySheet> {
                       if (allHistory.any((e) => e['status'] == DoseStatus.aplazada)) ...[
                         const SizedBox(width: 8),
                         _buildHistoryFilterChip(
-                          label: 'Aplazadas',
+                          label: l10n?.histFilterSnoozed ?? 'Aplazadas',
                           isSelected: _selectedStatus == DoseStatus.aplazada,
                           onTap:
                               () => setState(
@@ -343,7 +349,9 @@ class _FullHistorySheetState extends State<FullHistorySheet> {
                               padding: const EdgeInsets.only(right: 6),
                               child: FilterChip(
                                 label: Text(
-                                  med,
+                                  med == 'Todos'
+                                      ? (l10n?.histFilterAllM ?? 'Todos')
+                                      : med,
                                   style: TextStyle(
                                     fontSize: 11,
                                     fontWeight:
@@ -381,7 +389,8 @@ class _FullHistorySheetState extends State<FullHistorySheet> {
                       filtered.isEmpty
                           ? Center(
                             child: Text(
-                              'No hay tomas registradas con este filtro.',
+                              l10n?.histEmptyFilter ??
+                                  'No hay tomas registradas con este filtro.',
                               style: TextStyle(
                                 color: AppTheme.secondaryTextColor,
                               ),
@@ -411,27 +420,33 @@ class _FullHistorySheetState extends State<FullHistorySheet> {
                                 case DoseStatus.tomada:
                                   statusColor = AppTheme.successColor;
                                   statusIcon = HugeIcons.strokeRoundedTick02;
-                                  statusLabel = 'Tomada';
+                                  statusLabel =
+                                      l10n?.adhCardStatusTaken ?? 'Tomada';
                                   break;
                                 case DoseStatus.omitida:
                                   statusColor = AppTheme.errorColor;
                                   statusIcon = HugeIcons.strokeRoundedCancel01;
-                                  statusLabel = 'Omitida';
+                                  statusLabel =
+                                      l10n?.adhCardStatusMissed ?? 'Omitida';
                                   break;
                                 case DoseStatus.aplazada:
                                   statusColor = Colors.orange;
                                   statusIcon = HugeIcons.strokeRoundedClock01;
-                                  statusLabel = 'Aplazada';
+                                  statusLabel =
+                                      l10n?.histStatusSnoozed ?? 'Aplazada';
                                   break;
                                 case DoseStatus.notificada:
                                   statusColor = Colors.amber;
                                   statusIcon = HugeIcons.strokeRoundedNotification01;
-                                  statusLabel = 'Notificada';
+                                  statusLabel =
+                                      l10n?.adhCardStatusNotified ??
+                                          'Notificada';
                                   break;
                                 case DoseStatus.pendiente:
                                   statusColor = Colors.grey;
                                   statusIcon = HugeIcons.strokeRoundedHourglass;
-                                  statusLabel = 'Pendiente';
+                                  statusLabel =
+                                      l10n?.adhCardStatusPending ?? 'Pendiente';
                                   break;
                               }
 
@@ -482,8 +497,8 @@ size: 18,
                                           const SizedBox(height: 3),
                                           Text(
                                             presentation.isNotEmpty
-                                                ? '${AppUtils.localizePresentation(context, presentation)} · ${DateFormat('dd MMM, hh:mm a', 'es').format(doseTime)}'
-                                                : DateFormat('dd MMM, hh:mm a', 'es').format(doseTime),
+                                                ? '${AppUtils.localizePresentation(context, presentation)} · ${DateFormat('dd MMM, hh:mm a', dateLocale).format(doseTime)}'
+                                                : DateFormat('dd MMM, hh:mm a', dateLocale).format(doseTime),
                                             style: TextStyle(
                                               fontSize: 12,
                                               color:

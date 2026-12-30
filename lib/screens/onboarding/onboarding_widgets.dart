@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:meditime/core/app_icons.dart';
+import 'package:meditime/l10n/generated/app_localizations.dart';
 import 'package:meditime/services/preference_service.dart';
 import 'package:meditime/theme/app_theme.dart';
 
@@ -274,7 +275,7 @@ class OnboardingProgressHeader extends StatelessWidget {
           if (showBackButton)
             _HeaderIconButton(
               icon: HugeIcons.strokeRoundedArrowLeft01,
-              tooltip: 'Paso anterior',
+              tooltip: AppLocalizations.of(context)?.onbPrevStepTooltip ?? 'Paso anterior',
               backgroundColor: buttonBg,
               iconColor: iconColor,
               onPressed: isBusy ? null : onBack,
@@ -282,7 +283,7 @@ class OnboardingProgressHeader extends StatelessWidget {
           else if (showCloseButton)
             _HeaderIconButton(
               icon: HugeIcons.strokeRoundedCancel01,
-              tooltip: 'Cerrar asistente',
+              tooltip: AppLocalizations.of(context)?.onbCloseTooltip ?? 'Cerrar asistente',
               backgroundColor: buttonBg,
               iconColor: iconColor,
               onPressed: isBusy ? null : onClose,
@@ -714,6 +715,7 @@ class LiveInterfacePreviewCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final previewDark = _resolveDark(context);
     final isSimplified = interfaceStyle == 'simplified';
     final isModern = interfaceStyle == 'modern';
@@ -775,6 +777,7 @@ class LiveInterfacePreviewCard extends StatelessWidget {
                       ? KeyedSubtree(
                           key: const ValueKey('reminders_frame'),
                           child: _buildRemindersPreviewFrame(
+                            l10n: l10n,
                             previewDark: previewDark,
                             disableAnimations: disableAnimations,
                           ),
@@ -883,6 +886,7 @@ class LiveInterfacePreviewCard extends StatelessWidget {
                                     '${screen.name}_${interfaceStyle}_${calendarFormat}_$previewDark',
                                   ),
                                   child: _buildScreenBody(
+                                    l10n: l10n,
                                     previewDark: previewDark,
                                     isModern: isModern,
                                     isSimplified: isSimplified,
@@ -928,6 +932,7 @@ class LiveInterfacePreviewCard extends StatelessWidget {
   }
 
   Widget _buildScreenBody({
+    required AppLocalizations? l10n,
     required bool previewDark,
     required bool isModern,
     required bool isSimplified,
@@ -939,6 +944,7 @@ class LiveInterfacePreviewCard extends StatelessWidget {
     switch (screen) {
       case OnboardingPreviewScreen.recipes:
         return _buildRecipesScreen(
+          l10n: l10n,
           previewDark: previewDark,
           isSimplified: isSimplified,
           cardColor: cardColor,
@@ -948,6 +954,7 @@ class LiveInterfacePreviewCard extends StatelessWidget {
         );
       case OnboardingPreviewScreen.calendar:
         return _buildCalendarScreen(
+          l10n: l10n,
           previewDark: previewDark,
           isSimplified: isSimplified,
           cardColor: cardColor,
@@ -958,6 +965,7 @@ class LiveInterfacePreviewCard extends StatelessWidget {
       case OnboardingPreviewScreen.adherence:
       case OnboardingPreviewScreen.reminders:
         return _buildAdherenceScreen(
+          l10n: l10n,
           previewDark: previewDark,
           isSimplified: isSimplified,
           cardColor: cardColor,
@@ -970,16 +978,17 @@ class LiveInterfacePreviewCard extends StatelessWidget {
 
   // --- 4. MODO DE RECORDATORIO (ALARMA / ACTIVO / INFORMATIVO) ---
   Widget _buildRemindersPreviewFrame({
+    required AppLocalizations? l10n,
     required bool previewDark,
     required bool disableAnimations,
   }) {
     final isAlarm = reminderMode == DoseReminderMode.alarm;
     final medicineTitle = hideMedicineNameOnLockScreen
-        ? 'Medicamento programado'
+        ? (l10n?.onbMockHiddenTitle ?? 'Medicamento programado')
         : 'Ivermectina';
     final medicineDetail = hideMedicineNameOnLockScreen
-        ? 'Oculto por privacidad'
-        : '1 tableta • Hora de tu toma';
+        ? (l10n?.onbMockHiddenSub ?? 'Oculto por privacidad')
+        : (l10n?.onbMockMedDetail ?? '1 tableta • Hora de tu toma');
 
     final BoxDecoration bgDecoration;
     if (isAlarm) {
@@ -1037,10 +1046,12 @@ class LiveInterfacePreviewCard extends StatelessWidget {
                 ),
                 child: isAlarm
                     ? _buildAlarmRingingPreview(
+                        l10n: l10n,
                         title: medicineTitle,
                         detail: medicineDetail,
                       )
                     : _buildLockScreenNotificationPreview(
+                        l10n: l10n,
                         isInteractive: reminderMode == DoseReminderMode.active,
                         title: medicineTitle,
                         detail: medicineDetail,
@@ -1055,6 +1066,7 @@ class LiveInterfacePreviewCard extends StatelessWidget {
   }
 
   Widget _buildAlarmRingingPreview({
+    required AppLocalizations? l10n,
     required String title,
     required String detail,
   }) {
@@ -1064,7 +1076,7 @@ class LiveInterfacePreviewCard extends StatelessWidget {
         children: [
           const SizedBox(height: 6),
           Text(
-            'ALARMA DE MEDICAMENTO',
+            l10n?.onbMockAlarmBanner ?? 'ALARMA DE MEDICAMENTO',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
@@ -1159,9 +1171,9 @@ class LiveInterfacePreviewCard extends StatelessWidget {
                 ),
               ],
             ),
-            child: const Text(
-              'Tomar Dosis',
-              style: TextStyle(
+            child: Text(
+              l10n?.onbMockTakeDose ?? 'Tomar Dosis',
+              style: const TextStyle(
                 fontSize: 8.5,
                 fontWeight: FontWeight.w800,
                 color: Colors.white,
@@ -1180,7 +1192,8 @@ class LiveInterfacePreviewCard extends StatelessWidget {
                     borderRadius: BorderRadius.circular(9),
                   ),
                   child: Text(
-                    'Aplazar ${snoozeDuration}m',
+                    l10n?.onbMockSnoozeBtn(snoozeDuration) ??
+                        'Aplazar ${snoozeDuration}m',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
@@ -1201,7 +1214,7 @@ class LiveInterfacePreviewCard extends StatelessWidget {
                     borderRadius: BorderRadius.circular(9),
                   ),
                   child: Text(
-                    'Omitir',
+                    l10n?.tutorialIllusActionSkip ?? 'Omitir',
                     style: TextStyle(
                       fontSize: 6.5,
                       fontWeight: FontWeight.w700,
@@ -1218,6 +1231,7 @@ class LiveInterfacePreviewCard extends StatelessWidget {
   }
 
   Widget _buildLockScreenNotificationPreview({
+    required AppLocalizations? l10n,
     required bool isInteractive,
     required String title,
     required String detail,
@@ -1236,7 +1250,7 @@ class LiveInterfacePreviewCard extends StatelessWidget {
       child: Column(
         children: [
           Text(
-            'Jue, 22 de octubre',
+            l10n?.onbMockSampleDateShort ?? 'Jue, 22 de octubre',
             style: TextStyle(
               fontSize: 7.2,
               fontWeight: FontWeight.w600,
@@ -1304,7 +1318,7 @@ class LiveInterfacePreviewCard extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      'ahora',
+                      l10n?.onbMockNow ?? 'ahora',
                       style: TextStyle(
                         fontSize: 5.5,
                         color: cardSubtitleColor,
@@ -1347,9 +1361,9 @@ class LiveInterfacePreviewCard extends StatelessWidget {
                                 .withValues(alpha: previewDark ? 0.25 : 0.14),
                             borderRadius: BorderRadius.circular(6),
                           ),
-                          child: const Text(
-                            'Tomar',
-                            style: TextStyle(
+                          child: Text(
+                            l10n?.tutorialIllusActionTake ?? 'Tomar',
+                            style: const TextStyle(
                               fontSize: 5.6,
                               fontWeight: FontWeight.w800,
                               color: Color(0xFF10B981),
@@ -1388,7 +1402,7 @@ class LiveInterfacePreviewCard extends StatelessWidget {
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(
-                            'Omitir',
+                            l10n?.tutorialIllusActionSkip ?? 'Omitir',
                             style: TextStyle(
                               fontSize: 5.6,
                               fontWeight: FontWeight.w700,
@@ -1419,6 +1433,7 @@ class LiveInterfacePreviewCard extends StatelessWidget {
 
   // --- 1. RECETAS PAGE ---
   Widget _buildRecipesScreen({
+    required AppLocalizations? l10n,
     required bool previewDark,
     required bool isSimplified,
     required Color cardColor,
@@ -1430,7 +1445,7 @@ class LiveInterfacePreviewCard extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Hola, $_firstName',
+          l10n?.onbProfileGreeting(_firstName) ?? 'Hola, $_firstName',
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
@@ -1441,7 +1456,7 @@ class LiveInterfacePreviewCard extends StatelessWidget {
           ),
         ),
         Text(
-          'Aquí está tu plan para este día',
+          l10n?.onbMockPlanToday ?? 'Aquí está tu plan para este día',
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
@@ -1462,7 +1477,7 @@ class LiveInterfacePreviewCard extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                'Jueves, 22 de oct',
+                l10n?.onbMockSampleDate ?? 'Jueves, 22 de oct',
                 style: TextStyle(
                   fontSize: 6.2,
                   fontWeight: FontWeight.w700,
@@ -1505,33 +1520,42 @@ class LiveInterfacePreviewCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'Resumen del día',
-                style: TextStyle(
+              Text(
+                l10n?.onbMockDaySummary ?? 'Resumen del día',
+                style: const TextStyle(
                   fontSize: 6.8,
                   fontWeight: FontWeight.w700,
                   color: Colors.white,
                 ),
               ),
               const SizedBox(height: 6),
-              const Row(
+              Row(
                 children: [
                   Expanded(
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
-                      child: _MiniStatColumn(value: '4', label: 'PEND.'),
+                      child: _MiniStatColumn(
+                        value: '4',
+                        label: l10n?.onbMockStatPend ?? 'PEND.',
+                      ),
                     ),
                   ),
                   Expanded(
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
-                      child: _MiniStatColumn(value: '2', label: 'TOMADAS'),
+                      child: _MiniStatColumn(
+                        value: '2',
+                        label: l10n?.onbMockStatTaken ?? 'TOMADAS',
+                      ),
                     ),
                   ),
                   Expanded(
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
-                      child: _MiniStatColumn(value: '33%', label: 'ADHER.'),
+                      child: _MiniStatColumn(
+                        value: '33%',
+                        label: l10n?.onbMockStatAdh ?? 'ADHER.',
+                      ),
                     ),
                   ),
                 ],
@@ -1553,7 +1577,7 @@ class LiveInterfacePreviewCard extends StatelessWidget {
         const SizedBox(height: 8),
 
         Text(
-          'Dosis del día',
+          l10n?.onbMockDosesOfDay ?? 'Dosis del día',
           style: TextStyle(
             fontSize: isSimplified ? 9 : 8,
             fontWeight: FontWeight.w800,
@@ -1571,7 +1595,7 @@ class LiveInterfacePreviewCard extends StatelessWidget {
                 dotIcon: HugeIcons.strokeRoundedTick02,
                 time: '12:17 a.m.',
                 name: 'Ivermectina',
-                detail: 'Cada 8h • 1 Emulsión',
+                detail: l10n?.onbMockDoseDetail1 ?? 'Cada 8h • 1 Emulsión',
                 cardColor: cardColor,
                 textColor: textColor,
                 mutedColor: mutedColor,
@@ -1584,7 +1608,7 @@ class LiveInterfacePreviewCard extends StatelessWidget {
                 dotIcon: HugeIcons.strokeRoundedTick02,
                 time: '05:47 a.m.',
                 name: 'Acetaminofén',
-                detail: 'Cada 8h • 1 Sobre',
+                detail: l10n?.onbMockDoseDetail2 ?? 'Cada 8h • 1 Sobre',
                 cardColor: cardColor,
                 textColor: textColor,
                 mutedColor: mutedColor,
@@ -1598,7 +1622,7 @@ class LiveInterfacePreviewCard extends StatelessWidget {
                   dotIcon: HugeIcons.strokeRoundedNotification01,
                   time: '08:16 a.m.',
                   name: 'Ivermectina',
-                  detail: 'Cada 8h • 1 Emulsión',
+                  detail: l10n?.onbMockDoseDetail1 ?? 'Cada 8h • 1 Emulsión',
                   cardColor: cardColor,
                   textColor: textColor,
                   mutedColor: mutedColor,
@@ -1616,6 +1640,7 @@ class LiveInterfacePreviewCard extends StatelessWidget {
 
   // --- 2. CALENDARIO PAGE ---
   Widget _buildCalendarScreen({
+    required AppLocalizations? l10n,
     required bool previewDark,
     required bool isSimplified,
     required Color cardColor,
@@ -1624,7 +1649,13 @@ class LiveInterfacePreviewCard extends StatelessWidget {
     required Color borderColor,
   }) {
     final rows = _calendarRows;
-    const dayLabels = ['D', 'L', 'M', 'M', 'J', 'V', 'S'];
+    final isEn = l10n?.localeName.startsWith('en') ?? false;
+    final isPt = l10n?.localeName.startsWith('pt') ?? false;
+    final dayLabels = isEn
+        ? ['S', 'M', 'T', 'W', 'T', 'F', 'S']
+        : (isPt
+            ? ['D', 'S', 'T', 'Q', 'Q', 'S', 'S']
+            : ['D', 'L', 'M', 'M', 'J', 'V', 'S']);
     final dayTints = <Color>[
       const Color(0xFF10B981),
       const Color(0xFFEF4444),
@@ -1671,7 +1702,7 @@ class LiveInterfacePreviewCard extends StatelessWidget {
                   ),
                   Flexible(
                     child: Text(
-                      'octubre de 2026',
+                      l10n?.onbMockSampleMonth ?? 'octubre de 2026',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -1772,7 +1803,7 @@ class LiveInterfacePreviewCard extends StatelessWidget {
                 children: [
                   Flexible(
                     child: Text(
-                      'Resumen del día',
+                      l10n?.onbMockDaySummary ?? 'Resumen del día',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -1785,7 +1816,7 @@ class LiveInterfacePreviewCard extends StatelessWidget {
                   const SizedBox(width: 4),
                   Flexible(
                     child: Text(
-                      '3 de 5 dosis',
+                      l10n?.onbMockDoseProgress ?? '3 de 5 dosis',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -1819,7 +1850,7 @@ class LiveInterfacePreviewCard extends StatelessWidget {
         const SizedBox(height: 6),
 
         Text(
-          'Medicamentos del día',
+          l10n?.onbMockMedsOfDay ?? 'Medicamentos del día',
           style: TextStyle(
             fontSize: 7.4,
             fontWeight: FontWeight.w800,
@@ -1836,7 +1867,7 @@ class LiveInterfacePreviewCard extends StatelessWidget {
                 dotIcon: HugeIcons.strokeRoundedTick02,
                 time: '12:17 a.m.',
                 name: 'Ivermectina',
-                detail: 'Cada 8h • 1 Emulsión',
+                detail: l10n?.onbMockDoseDetail1 ?? 'Cada 8h • 1 Emulsión',
                 cardColor: cardColor,
                 textColor: textColor,
                 mutedColor: mutedColor,
@@ -1850,7 +1881,7 @@ class LiveInterfacePreviewCard extends StatelessWidget {
                   dotIcon: HugeIcons.strokeRoundedCancel01,
                   time: '02:47 a.m.',
                   name: 'Acetaminofén',
-                  detail: 'Cada 8h • 1 Sobre',
+                  detail: l10n?.onbMockDoseDetail2 ?? 'Cada 8h • 1 Sobre',
                   cardColor: cardColor,
                   textColor: textColor,
                   mutedColor: mutedColor,
@@ -1868,6 +1899,7 @@ class LiveInterfacePreviewCard extends StatelessWidget {
 
   // --- 3. ADHERENCIA / PROGRESO PAGE ---
   Widget _buildAdherenceScreen({
+    required AppLocalizations? l10n,
     required bool previewDark,
     required bool isSimplified,
     required Color cardColor,
@@ -1875,7 +1907,13 @@ class LiveInterfacePreviewCard extends StatelessWidget {
     required Color mutedColor,
     required Color borderColor,
   }) {
-    final intervals = ['Sem', 'Mes', 'Año', 'Todo'];
+    final allLabel = l10n?.onbMockIntAll ?? 'Todo';
+    final intervals = [
+      l10n?.onbMockIntWeek ?? 'Sem',
+      l10n?.onbMockIntMonth ?? 'Mes',
+      l10n?.onbMockIntYear ?? 'Año',
+      allLabel,
+    ];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1893,7 +1931,7 @@ class LiveInterfacePreviewCard extends StatelessWidget {
           ),
           child: Row(
             children: intervals.map((label) {
-              final active = label == 'Todo';
+              final active = label == allLabel;
               return Expanded(
                 child: Container(
                   padding: const EdgeInsets.symmetric(vertical: 3),
@@ -1933,7 +1971,7 @@ class LiveInterfacePreviewCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Tu desempeño general',
+                l10n?.onbMockOverallPerf ?? 'Tu desempeño general',
                 style: TextStyle(
                   fontSize: 7.1,
                   fontWeight: FontWeight.w800,
@@ -1963,7 +2001,7 @@ class LiveInterfacePreviewCard extends StatelessWidget {
                               ),
                             ),
                             Text(
-                              'Adher.',
+                              l10n?.onbMockStatAdh ?? 'Adher.',
                               style: TextStyle(
                                 fontSize: 4.8,
                                 color: mutedColor,
@@ -1980,7 +2018,7 @@ class LiveInterfacePreviewCard extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          '211 / 337 dosis',
+                          l10n?.onbMockDoseRatio ?? '211 / 337 dosis',
                           style: TextStyle(
                             fontSize: 7.2,
                             fontWeight: FontWeight.w800,
@@ -1989,7 +2027,7 @@ class LiveInterfacePreviewCard extends StatelessWidget {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          'Dosis tomadas a tiempo',
+                          l10n?.onbMockOnTimeDesc ?? 'Dosis tomadas a tiempo',
                           style: TextStyle(
                             fontSize: 5.2,
                             color: mutedColor,
@@ -2008,7 +2046,7 @@ class LiveInterfacePreviewCard extends StatelessWidget {
                             borderRadius: BorderRadius.circular(99),
                           ),
                           child: Text(
-                            'Meta clínica: 80%',
+                            l10n?.onbMockClinicalGoal ?? 'Meta clínica: 80%',
                             style: TextStyle(
                               fontSize: 5.1,
                               fontWeight: FontWeight.w700,
@@ -2031,9 +2069,9 @@ class LiveInterfacePreviewCard extends StatelessWidget {
           children: [
             Expanded(
               child: _MiniMetricTile(
-                title: 'Tomadas',
+                title: l10n?.reportsTakenDoses ?? 'Tomadas',
                 value: '211',
-                caption: '63% a tiempo',
+                caption: l10n?.onbMockCapTaken ?? '63% a tiempo',
                 color: const Color(0xFF10B981),
                 icon: HugeIcons.strokeRoundedCheckmarkCircle01,
                 previewDark: previewDark,
@@ -2046,9 +2084,9 @@ class LiveInterfacePreviewCard extends StatelessWidget {
             const SizedBox(width: 5),
             Expanded(
               child: _MiniMetricTile(
-                title: 'Omitidas',
+                title: l10n?.reportsSkippedDoses ?? 'Omitidas',
                 value: '111',
-                caption: '33% sin tomar',
+                caption: l10n?.onbMockCapMissed ?? '33% sin tomar',
                 color: const Color(0xFFEF4444),
                 icon: HugeIcons.strokeRoundedCancel01,
                 previewDark: previewDark,
@@ -2065,9 +2103,9 @@ class LiveInterfacePreviewCard extends StatelessWidget {
           children: [
             Expanded(
               child: _MiniMetricTile(
-                title: 'Aplazadas',
+                title: l10n?.reportsSnoozedDoses ?? 'Aplazadas',
                 value: '2',
-                caption: 'Pospuestas',
+                caption: l10n?.onbMockCapSnoozed ?? 'Pospuestas',
                 color: const Color(0xFFF59E0B),
                 icon: HugeIcons.strokeRoundedAlarmClock,
                 previewDark: previewDark,
@@ -2080,9 +2118,9 @@ class LiveInterfacePreviewCard extends StatelessWidget {
             const SizedBox(width: 5),
             Expanded(
               child: _MiniMetricTile(
-                title: 'Notificadas',
+                title: l10n?.reportsNotifiedDoses ?? 'Notificadas',
                 value: '13',
-                caption: 'Por confirmar',
+                caption: l10n?.onbMockCapNotified ?? 'Por confirmar',
                 color: const Color(0xFFEAB308),
                 icon: HugeIcons.strokeRoundedNotification01,
                 previewDark: previewDark,
@@ -2154,7 +2192,7 @@ class LiveInterfacePreviewCard extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
-                            '0 días',
+                            l10n?.onbMockZeroDays ?? '0 días',
                             style: TextStyle(
                               fontSize: 7.5,
                               fontWeight: FontWeight.w800,
@@ -2162,7 +2200,7 @@ class LiveInterfacePreviewCard extends StatelessWidget {
                             ),
                           ),
                           Text(
-                            'Sin racha',
+                            l10n?.onbMockNoStreak ?? 'Sin racha',
                             style: TextStyle(
                               fontSize: 4.5,
                               color: mutedColor,
@@ -2245,7 +2283,7 @@ class LiveInterfacePreviewCard extends StatelessWidget {
                           const SizedBox(width: 4),
                           Expanded(
                             child: Text(
-                              'Olvidos matutinos',
+                              l10n?.onbMockMorningMiss ?? 'Olvidos matutinos',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
@@ -2284,9 +2322,9 @@ class LiveInterfacePreviewCard extends StatelessWidget {
                           ),
                         ],
                       ),
-                      const Text(
-                        'Ver análisis →',
-                        style: TextStyle(
+                      Text(
+                        l10n?.onbMockViewAnalysis ?? 'Ver análisis →',
+                        style: const TextStyle(
                           fontSize: 4.6,
                           fontWeight: FontWeight.w700,
                           color: Color(0xFFEF4444),
@@ -2638,10 +2676,11 @@ class _MiniMedDueBottomBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final navItems = [
-      (HugeIcons.strokeRoundedPill, 'Receta'),
-      (HugeIcons.strokeRoundedCalendar04, 'Cal.'),
-      (HugeIcons.strokeRoundedPieChart01, 'Prog.'),
+      (HugeIcons.strokeRoundedPill, l10n?.onbMockNavRx ?? 'Receta'),
+      (HugeIcons.strokeRoundedCalendar04, l10n?.onbMockNavCal ?? 'Cal.'),
+      (HugeIcons.strokeRoundedPieChart01, l10n?.onbMockNavProg ?? 'Prog.'),
     ];
 
     if (isModern) {
@@ -2918,18 +2957,18 @@ class PermissionStatusPill extends StatelessWidget {
                 color: AppTheme.successColor.withValues(alpha: 0.14),
                 borderRadius: BorderRadius.circular(99),
               ),
-              child: const Row(
+              child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  AppIcon(
+                  const AppIcon(
                     icon: HugeIcons.strokeRoundedTick02,
                     size: 12,
                     color: AppTheme.successColor,
                   ),
-                  SizedBox(width: 4),
+                  const SizedBox(width: 4),
                   Text(
-                    'Listo',
-                    style: TextStyle(
+                    AppLocalizations.of(context)?.onbPermPillReady ?? 'Listo',
+                    style: const TextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w700,
                       color: AppTheme.successColor,
@@ -2949,9 +2988,9 @@ class PermissionStatusPill extends StatelessWidget {
                   color: accentColor,
                   borderRadius: BorderRadius.circular(99),
                 ),
-                child: const Text(
-                  'Activar',
-                  style: TextStyle(
+                child: Text(
+                  AppLocalizations.of(context)?.onbPermPillEnable ?? 'Activar',
+                  style: const TextStyle(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w700,
                     color: Colors.white,

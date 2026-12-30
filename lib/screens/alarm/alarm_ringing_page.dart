@@ -11,6 +11,7 @@ import 'package:meditime/services/alarm_sound_service.dart';
 import 'package:meditime/theme/app_theme.dart';
 import 'package:meditime/core/l10n_helper.dart';
 import 'package:meditime/core/app_icons.dart';
+import 'package:meditime/l10n/generated/app_localizations.dart';
 
 class AlarmRingingPage extends StatefulWidget {
   final String userId;
@@ -697,19 +698,20 @@ color: Colors.white,
 
                   // Botones de acción táctil
                   if (_actionCompleted)
-                    const Padding(
-                      padding: EdgeInsets.all(24.0),
+                    Padding(
+                      padding: const EdgeInsets.all(24.0),
                       child: Column(
                         children: [
-                          AppIcon(
-icon: HugeIcons.strokeRoundedCheckmarkCircle02,
-color: Color(0xFF10B981),
-size: 48,
-),
-                          SizedBox(height: 8),
+                          const AppIcon(
+                            icon: HugeIcons.strokeRoundedCheckmarkCircle02,
+                            color: Color(0xFF10B981),
+                            size: 48,
+                          ),
+                          const SizedBox(height: 8),
                           Text(
-                            '¡Dosis registrada!',
-                            style: TextStyle(
+                            AppLocalizations.of(context)?.alarmDoseRecorded ??
+                                '¡Dosis registrada!',
+                            style: const TextStyle(
                               color: Colors.white,
                               fontSize: 18,
                               fontWeight: FontWeight.bold,

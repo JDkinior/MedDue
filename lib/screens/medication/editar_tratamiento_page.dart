@@ -13,6 +13,7 @@ import 'package:meditime/services/gemini_service.dart';
 import 'package:meditime/widgets/drug_interaction_dialog.dart';
 import 'package:meditime/widgets/pill_icon.dart';
 import 'package:meditime/theme/app_theme.dart';
+import 'package:meditime/core/l10n_helper.dart';
 import 'package:meditime/core/utils.dart';
 import 'package:meditime/l10n/generated/app_localizations.dart';
 import 'package:meditime/core/app_icons.dart';
@@ -179,11 +180,14 @@ class _EditarTratamientoPageState extends State<EditarTratamientoPage> {
         }
       });
 
+      final l10n = AppLocalizations.of(context);
+      final formattedTime = AppUtils.formatDoseTimeOfDay(_horaPrimeraDosis);
       ScaffoldMessenger.of(context).hideCurrentSnackBar();
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            'Horario ajustado. Primera toma programada a las ${AppUtils.formatDoseTimeOfDay(_horaPrimeraDosis)}.',
+            l10n?.editTreatScheduleAdjusted(formattedTime) ??
+                'Horario ajustado. Primera toma programada a las $formattedTime.',
           ),
           duration: const Duration(seconds: 2),
         ),
@@ -327,7 +331,10 @@ class _EditarTratamientoPageState extends State<EditarTratamientoPage> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error al actualizar el tratamiento: $e'),
+            content: Text(
+              l10n?.editTreatUpdateError(e.toString()) ??
+                  'Error al actualizar el tratamiento: $e',
+            ),
             backgroundColor: AppTheme.errorColor,
           ),
         );
@@ -339,6 +346,24 @@ class _EditarTratamientoPageState extends State<EditarTratamientoPage> {
         });
       }
     }
+  }
+
+  String _formatLocalizedEndDate(
+    BuildContext context,
+    AppLocalizations? l10n,
+    DateTime date,
+  ) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final dateToCheck = DateTime(date.year, date.month, date.day);
+    if (dateToCheck == today) {
+      return l10n?.editTreatDateToday ?? 'Hoy';
+    } else if (dateToCheck == today.subtract(const Duration(days: 1))) {
+      return l10n?.editTreatDateYesterday ?? 'Ayer';
+    } else if (dateToCheck == today.add(const Duration(days: 1))) {
+      return l10n?.editTreatDateTomorrow ?? 'Mañana';
+    }
+    return AppUtils.formatTwoDigitDate(date, resolveDateLocale(context));
   }
 
   @override
@@ -445,7 +470,7 @@ size: 20,
                   children: [
                     _buildSectionHeader(
                       icon: HugeIcons.strokeRoundedMedicine02,
-                      title: 'Medicamento',
+                      title: l10n?.editTreatSectionMed ?? 'Medicamento',
                     ),
                     const SizedBox(height: 16),
                     TextFormField(
@@ -463,7 +488,8 @@ size: 20,
                         return null;
                       },
                       decoration: InputDecoration(
-                        labelText: 'Nombre del medicamento',
+                        labelText: l10n?.editTreatMedNameLabel ??
+                            'Nombre del medicamento',
                         labelStyle: TextStyle(
                           color: AppTheme.secondaryTextColor,
                           fontSize: 14,
@@ -506,7 +532,7 @@ color: AppTheme.primaryColor,
                     ),
                     const SizedBox(height: 16),
                     Text(
-                      'Presentación',
+                      l10n?.editTreatPresentationLabel ?? 'Presentación',
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
@@ -596,7 +622,7 @@ color: AppTheme.primaryColor,
                   children: [
                     _buildSectionHeader(
                       icon: HugeIcons.strokeRoundedClock01,
-                      title: 'Dosis y Horarios',
+                      title: l10n?.editTreatSectionDoses ?? 'Dosis y Horarios',
                       trailing: Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 10,
@@ -607,7 +633,8 @@ color: AppTheme.primaryColor,
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Text(
-                          '$dosesPerDay ${dosesPerDay == 1 ? 'dosis al día' : 'dosis al día'}',
+                          l10n?.editTreatDosesPerDay(dosesPerDay) ??
+                              '$dosesPerDay dosis al día',
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.bold,
@@ -626,7 +653,8 @@ color: AppTheme.primaryColor,
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Dosis por toma',
+                                l10n?.editTreatDosePerIntakeTitle ??
+                                    'Dosis por toma',
                                 style: TextStyle(
                                   fontSize: 14,
                                   fontWeight: FontWeight.w600,
@@ -635,7 +663,8 @@ color: AppTheme.primaryColor,
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                'Cantidad administrada en cada horario',
+                                l10n?.editTreatDosePerIntakeSub ??
+                                    'Cantidad administrada en cada horario',
                                 style: TextStyle(
                                   fontSize: 12,
                                   color: AppTheme.secondaryTextColor,
@@ -703,7 +732,7 @@ color: AppTheme.primaryColor,
 
                     // Selector de frecuencia / intervalo
                     Text(
-                      'Frecuencia entre tomas',
+                      l10n?.editTreatFrequencyLabel ?? 'Frecuencia entre tomas',
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
@@ -719,7 +748,10 @@ color: AppTheme.primaryColor,
                           final isSelected =
                               !_isCustomInterval && _intervaloHoras == hours;
                           return ChoiceChip(
-                            label: Text('Cada $hours h'),
+                            label: Text(
+                              l10n?.editTreatEveryHours(hours) ??
+                                  'Cada $hours h',
+                            ),
                             selected: isSelected,
                             selectedColor: AppTheme.primaryColor,
                             labelStyle: TextStyle(
@@ -751,7 +783,7 @@ color: AppTheme.primaryColor,
                           );
                         }),
                         ChoiceChip(
-                          label: const Text('Otro'),
+                          label: Text(l10n?.editTreatOther ?? 'Otro'),
                           selected: _isCustomInterval,
                           selectedColor: AppTheme.primaryColor,
                           labelStyle: TextStyle(
@@ -790,9 +822,13 @@ color: AppTheme.primaryColor,
                               controller: _customIntervalController,
                               keyboardType: TextInputType.number,
                               decoration: InputDecoration(
-                                labelText: 'Intervalo en horas',
-                                hintText: 'Ej: 5',
-                                suffixText: 'horas',
+                                labelText: l10n?.editTreatCustomIntervalLabel ??
+                                    'Intervalo en horas',
+                                hintText: l10n?.editTreatCustomIntervalHint ??
+                                    'Ej: 5',
+                                suffixText:
+                                    l10n?.editTreatCustomIntervalSuffix ??
+                                        'horas',
                                 filled: true,
                                 fillColor:
                                     isDark
@@ -825,7 +861,8 @@ color: AppTheme.primaryColor,
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          'Horario de dosis programadas',
+                          l10n?.editTreatScheduledHeader ??
+                              'Horario de dosis programadas',
                           style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.bold,
@@ -833,7 +870,7 @@ color: AppTheme.primaryColor,
                           ),
                         ),
                         Text(
-                          'Toca para ajustar',
+                          l10n?.editTreatTapToAdjust ?? 'Toca para ajustar',
                           style: TextStyle(
                             fontSize: 12,
                             color: AppTheme.secondaryTextColor,
@@ -953,7 +990,8 @@ color: AppTheme.primaryColor,
                                           mainAxisSize: MainAxisSize.min,
                                           children: [
                                             Text(
-                                              'Dosis ${index + 1}',
+                                              l10n?.editTreatDoseNumber(index + 1) ??
+                                                  'Dosis ${index + 1}',
                                               style: TextStyle(
                                                 fontSize: 11,
                                                 fontWeight: FontWeight.w600,
@@ -1047,7 +1085,8 @@ color: AppTheme.primaryColor,
                   children: [
                     _buildSectionHeader(
                       icon: HugeIcons.strokeRoundedCalendar04,
-                      title: 'Duración del Tratamiento',
+                      title: l10n?.editTreatSectionDuration ??
+                          'Duración del Tratamiento',
                     ),
                     const SizedBox(height: 16),
 
@@ -1056,7 +1095,8 @@ color: AppTheme.primaryColor,
                       contentPadding: EdgeInsets.zero,
                       value: _esIndefinido,
                       title: Text(
-                        'Tratamiento continuo / indefinido',
+                        l10n?.editTreatContinuousTitle ??
+                            'Tratamiento continuo / indefinido',
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
@@ -1064,7 +1104,8 @@ color: AppTheme.primaryColor,
                         ),
                       ),
                       subtitle: Text(
-                        'Para medicamentos crónicos o sin fecha de término fija',
+                        l10n?.editTreatContinuousSub ??
+                            'Para medicamentos crónicos o sin fecha de término fija',
                         style: TextStyle(
                           fontSize: 12,
                           color: AppTheme.secondaryTextColor,
@@ -1094,7 +1135,8 @@ color: AppTheme.primaryColor,
                                 color: AppTheme.primaryTextColor,
                               ),
                               decoration: InputDecoration(
-                                labelText: 'Cantidad',
+                                labelText:
+                                    l10n?.editTreatQuantityLabel ?? 'Cantidad',
                                 filled: true,
                                 fillColor:
                                     isDark
@@ -1121,7 +1163,7 @@ color: AppTheme.primaryColor,
                             child: DropdownButtonFormField<DurationUnit>(
                               initialValue: _duracionUnidad,
                               decoration: InputDecoration(
-                                labelText: 'Unidad',
+                                labelText: l10n?.editTreatUnitLabel ?? 'Unidad',
                                 filled: true,
                                 fillColor:
                                     isDark
@@ -1131,18 +1173,24 @@ color: AppTheme.primaryColor,
                                   borderRadius: BorderRadius.circular(14),
                                 ),
                               ),
-                              items: const [
+                              items: [
                                 DropdownMenuItem(
                                   value: DurationUnit.days,
-                                  child: Text('Días'),
+                                  child: Text(
+                                    l10n?.editTreatUnitDays ?? 'Días',
+                                  ),
                                 ),
                                 DropdownMenuItem(
                                   value: DurationUnit.months,
-                                  child: Text('Meses'),
+                                  child: Text(
+                                    l10n?.editTreatUnitMonths ?? 'Meses',
+                                  ),
                                 ),
                                 DropdownMenuItem(
                                   value: DurationUnit.years,
-                                  child: Text('Años'),
+                                  child: Text(
+                                    l10n?.editTreatUnitYears ?? 'Años',
+                                  ),
                                 ),
                               ],
                               onChanged: (unit) {
@@ -1176,7 +1224,14 @@ color: AppTheme.primaryColor,
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
-                                'Finaliza el: ${AppUtils.formatDate(calculatedEndDate)}',
+                                l10n?.editTreatEndsOn(
+                                      _formatLocalizedEndDate(
+                                        context,
+                                        l10n,
+                                        calculatedEndDate,
+                                      ),
+                                    ) ??
+                                    'Finaliza el: ${AppUtils.formatDate(calculatedEndDate)}',
                                 style: TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w600,
@@ -1202,14 +1257,16 @@ color: AppTheme.primaryColor,
                   children: [
                     _buildSectionHeader(
                       icon: HugeIcons.strokeRoundedPackage01,
-                      title: 'Control de Inventario',
+                      title: l10n?.editTreatSectionInventory ??
+                          'Control de Inventario',
                     ),
                     const SizedBox(height: 12),
                     SwitchListTile.adaptive(
                       contentPadding: EdgeInsets.zero,
                       value: _hasInventario,
                       title: Text(
-                        'Gestionar inventario de este medicamento',
+                        l10n?.editTreatInventoryToggleTitle ??
+                            'Gestionar inventario de este medicamento',
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
@@ -1217,7 +1274,8 @@ color: AppTheme.primaryColor,
                         ),
                       ),
                       subtitle: Text(
-                        'Descuenta dosis automáticamente y te alerta si el stock es bajo',
+                        l10n?.editTreatInventoryToggleSub ??
+                            'Descuenta dosis automáticamente y te alerta si el stock es bajo',
                         style: TextStyle(
                           fontSize: 12,
                           color: AppTheme.secondaryTextColor,
@@ -1239,8 +1297,11 @@ color: AppTheme.primaryColor,
                               controller: _cantidadActualController,
                               keyboardType: TextInputType.number,
                               decoration: InputDecoration(
-                                labelText: 'Cantidad actual',
-                                hintText: 'Ej: 30',
+                                labelText:
+                                    l10n?.editTreatInventoryCurrentLabel ??
+                                        'Cantidad actual',
+                                hintText: l10n?.editTreatInventoryCurrentHint ??
+                                    'Ej: 30',
                                 filled: true,
                                 fillColor:
                                     isDark
@@ -1258,8 +1319,10 @@ color: AppTheme.primaryColor,
                               controller: _cantidadTotalController,
                               keyboardType: TextInputType.number,
                               decoration: InputDecoration(
-                                labelText: 'Total por caja',
-                                hintText: 'Ej: 60',
+                                labelText: l10n?.editTreatInventoryTotalLabel ??
+                                    'Total por caja',
+                                hintText: l10n?.editTreatInventoryTotalHint ??
+                                    'Ej: 60',
                                 filled: true,
                                 fillColor:
                                     isDark
@@ -1288,7 +1351,8 @@ color: AppTheme.primaryColor,
                   children: [
                     _buildSectionHeader(
                       icon: HugeIcons.strokeRoundedNote01,
-                      title: 'Notas e Indicaciones Médicas',
+                      title: l10n?.editTreatSectionNotes ??
+                          'Notas e Indicaciones Médicas',
                     ),
                     const SizedBox(height: 14),
                     TextFormField(
@@ -1301,7 +1365,7 @@ color: AppTheme.primaryColor,
                         color: AppTheme.primaryTextColor,
                       ),
                       decoration: InputDecoration(
-                        hintText:
+                        hintText: l10n?.editTreatNotesHint ??
                             'Ej: Tomar con las comidas, evitar tomar junto con antiácidos...',
                         hintStyle: TextStyle(
                           color: AppTheme.secondaryTextColor.withValues(
@@ -1367,7 +1431,10 @@ icon: HugeIcons.strokeRoundedCheckmarkCircle02,
 color: Colors.white,
 ),
                   label: Text(
-                    _isSaving ? 'Guardando...' : 'Guardar Cambios',
+                    _isSaving
+                        ? (l10n?.editTreatSavingButton ?? 'Guardando...')
+                        : (l10n?.editTreatSaveChangesButton ??
+                            'Guardar Cambios'),
                     style: const TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,

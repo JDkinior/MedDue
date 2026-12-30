@@ -420,6 +420,7 @@ class _OnboardingPageState extends State<OnboardingPage>
   }
 
   void _showImageSourceDialog() {
+    final l10n = AppLocalizations.of(context);
     final isDark = _effectiveIsDark(context);
     final accent = _accentColorFor(_selectedPurpose, isDark);
 
@@ -460,9 +461,9 @@ class _OnboardingPageState extends State<OnboardingPage>
                     size: 20,
                   ),
                 ),
-                title: const Text(
-                  'Tomar foto con la cámara',
-                  style: TextStyle(fontWeight: FontWeight.w600),
+                title: Text(
+                  l10n?.onboardingTakePhoto ?? 'Tomar foto con la cámara',
+                  style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
                 onTap: () {
                   Navigator.pop(ctx);
@@ -485,9 +486,9 @@ class _OnboardingPageState extends State<OnboardingPage>
                     size: 20,
                   ),
                 ),
-                title: const Text(
-                  'Elegir de la galería',
-                  style: TextStyle(fontWeight: FontWeight.w600),
+                title: Text(
+                  l10n?.onboardingChooseGallery ?? 'Elegir de la galería',
+                  style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
                 onTap: () {
                   Navigator.pop(ctx);
@@ -513,9 +514,9 @@ class _OnboardingPageState extends State<OnboardingPage>
                       size: 20,
                     ),
                   ),
-                  title: const Text(
-                    'Quitar foto',
-                    style: TextStyle(
+                  title: Text(
+                    l10n?.onbRemovePhoto ?? 'Quitar foto',
+                    style: const TextStyle(
                       fontWeight: FontWeight.w600,
                       color: AppTheme.errorColor,
                     ),
@@ -551,6 +552,7 @@ class _OnboardingPageState extends State<OnboardingPage>
 
   Future<void> _completeOnboarding() async {
     if (_isSaving) return;
+    final l10n = AppLocalizations.of(context);
     final storageService = context.read<StorageService>();
     final firestoreService = context.read<FirestoreService>();
     final profileNotifier = context.read<ProfileNotifier>();
@@ -703,7 +705,10 @@ class _OnboardingPageState extends State<OnboardingPage>
         setState(() => _isSaving = false);
         messenger.showSnackBar(
           SnackBar(
-            content: Text('Error al guardar configuración: $e'),
+            content: Text(
+              l10n?.onboardingSaveError('$e') ??
+                  'Error al guardar configuración: $e',
+            ),
             backgroundColor: AppTheme.errorColor,
           ),
         );
@@ -918,6 +923,7 @@ class _OnboardingPageState extends State<OnboardingPage>
 
   // --- PASO: BIENVENIDA Y TÉRMINOS ---
   Widget _buildWelcomeStep(bool isDark, Color accentColor) {
+    final l10n = AppLocalizations.of(context);
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(24, 12, 24, 20),
       child: Column(
@@ -952,8 +958,8 @@ class _OnboardingPageState extends State<OnboardingPage>
             child: OnboardingStepHeader(
               accentColor: accentColor,
               onDarkBackground: true,
-              title: 'Bienvenido a MedDue',
-              subtitle:
+              title: l10n?.onbWelcomeHeading ?? 'Bienvenido a MedDue',
+              subtitle: l10n?.onbWelcomeSub ??
                   'Tu asistente inteligente para no olvidar ninguna toma y cuidar de los tuyos.',
             ),
           ),
@@ -975,8 +981,8 @@ class _OnboardingPageState extends State<OnboardingPage>
                     isDark: isDark,
                     icon: HugeIcons.strokeRoundedAlarmClockCheck,
                     color: isDark ? const Color(0xFF818CF8) : Colors.indigo,
-                    title: 'Puntualidad sin internet',
-                    subtitle:
+                    title: l10n?.onbPillar1Title ?? 'Puntualidad sin internet',
+                    subtitle: l10n?.onbPillar1Sub ??
                         'Alarmas exactas incluso sin señal o en modo avión.',
                   ),
                   Divider(height: 1, color: _cardDividerColor(isDark)),
@@ -984,8 +990,8 @@ class _OnboardingPageState extends State<OnboardingPage>
                     isDark: isDark,
                     icon: HugeIcons.strokeRoundedShield01,
                     color: AppTheme.successColor,
-                    title: 'Privacidad médica blindada',
-                    subtitle:
+                    title: l10n?.onbPillar2Title ?? 'Privacidad médica blindada',
+                    subtitle: l10n?.onbPillar2Sub ??
                         'Tus tratamientos y recetas están protegidos y aislados.',
                   ),
                   Divider(height: 1, color: _cardDividerColor(isDark)),
@@ -993,8 +999,8 @@ class _OnboardingPageState extends State<OnboardingPage>
                     isDark: isDark,
                     icon: HugeIcons.strokeRoundedUserGroup,
                     color: isDark ? const Color(0xFF2DD4BF) : Colors.teal,
-                    title: 'Personal, cuidador y mascotas',
-                    subtitle:
+                    title: l10n?.onbPillar3Title ?? 'Personal, cuidador y mascotas',
+                    subtitle: l10n?.onbPillar3Sub ??
                         'Gestiona tus tomas o las de tus seres queridos en un solo lugar.',
                   ),
                 ],
@@ -1031,7 +1037,8 @@ class _OnboardingPageState extends State<OnboardingPage>
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      'Aviso médico: MedDue es una herramienta de recordatorio y registro. No es un dispositivo médico ni sustituye el criterio de tu médico tratante.',
+                      l10n?.onbMedicalNotice ??
+                          'Aviso médico: MedDue es una herramienta de recordatorio y registro. No es un dispositivo médico ni sustituye el criterio de tu médico tratante.',
                       style: TextStyle(
                         fontSize: 11.5,
                         color: isDark
@@ -1069,21 +1076,21 @@ class _OnboardingPageState extends State<OnboardingPage>
                           color: Colors.white.withValues(alpha: 0.34),
                         ),
                       ),
-                      child: const Row(
+                      child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          AppIcon(
+                          const AppIcon(
                             icon: HugeIcons.strokeRoundedFile02,
                             size: 15,
                             color: Colors.white,
                           ),
-                          SizedBox(width: 6),
+                          const SizedBox(width: 6),
                           Flexible(
                             child: Text(
-                              'Términos de Uso',
+                              l10n?.onbTermsPill ?? 'Términos de Uso',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
+                              style: const TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w700,
                                 color: Colors.white,
@@ -1111,21 +1118,21 @@ class _OnboardingPageState extends State<OnboardingPage>
                           color: Colors.white.withValues(alpha: 0.34),
                         ),
                       ),
-                      child: const Row(
+                      child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          AppIcon(
+                          const AppIcon(
                             icon: HugeIcons.strokeRoundedShield01,
                             size: 15,
                             color: Colors.white,
                           ),
-                          SizedBox(width: 6),
+                          const SizedBox(width: 6),
                           Flexible(
                             child: Text(
-                              'Privacidad',
+                              l10n?.onbPrivacyPill ?? 'Privacidad',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
+                              style: const TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w700,
                                 color: Colors.white,
@@ -1202,14 +1209,14 @@ class _OnboardingPageState extends State<OnboardingPage>
                             height: 1.35,
                           ),
                           children: [
-                            const TextSpan(text: 'He leído y acepto los '),
+                            TextSpan(text: l10n?.onbAcceptPrefix ?? 'He leído y acepto los '),
                             WidgetSpan(
                               alignment: PlaceholderAlignment.baseline,
                               baseline: TextBaseline.alphabetic,
                               child: GestureDetector(
                                 onTap: () => _openLegalSheet(0),
                                 child: Text(
-                                  'Términos de Servicio',
+                                  l10n?.onbAcceptTermsLink ?? 'Términos de Servicio',
                                   style: TextStyle(
                                     fontSize: 12.2,
                                     fontWeight: FontWeight.w700,
@@ -1219,14 +1226,14 @@ class _OnboardingPageState extends State<OnboardingPage>
                                 ),
                               ),
                             ),
-                            const TextSpan(text: ' y la '),
+                            TextSpan(text: l10n?.onbAcceptAnd ?? ' y la '),
                             WidgetSpan(
                               alignment: PlaceholderAlignment.baseline,
                               baseline: TextBaseline.alphabetic,
                               child: GestureDetector(
                                 onTap: () => _openLegalSheet(1),
                                 child: Text(
-                                  'Política de Privacidad',
+                                  l10n?.onbAcceptPrivacyLink ?? 'Política de Privacidad',
                                   style: TextStyle(
                                     fontSize: 12.2,
                                     fontWeight: FontWeight.w700,
@@ -1236,7 +1243,7 @@ class _OnboardingPageState extends State<OnboardingPage>
                                 ),
                               ),
                             ),
-                            const TextSpan(text: ' de MedDue.'),
+                            TextSpan(text: l10n?.onbAcceptSuffix ?? ' de MedDue.'),
                           ],
                         ),
                       ),
@@ -1261,7 +1268,8 @@ class _OnboardingPageState extends State<OnboardingPage>
                 const SizedBox(width: 5),
                 Flexible(
                   child: Text(
-                    'Google Play • RGPD • Sin venta de datos médicos',
+                    l10n?.onbTrustFooter ??
+                        'Google Play • RGPD • Sin venta de datos médicos',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -1459,7 +1467,7 @@ class _OnboardingPageState extends State<OnboardingPage>
                     fontWeight: FontWeight.w600,
                   ),
                   decoration: InputDecoration(
-                    hintText: 'Ej. Juan Pérez',
+                    hintText: AppLocalizations.of(context)?.onboardingNameHint ?? 'Ej. Juan Pérez',
                     hintStyle: TextStyle(
                       color: _cardSubtitleColor(isDark).withValues(alpha: 0.7),
                       fontWeight: FontWeight.w500,
@@ -1560,6 +1568,7 @@ class _OnboardingPageState extends State<OnboardingPage>
 
   // --- PASO: PROPÓSITO Y SUB-MODO ---
   Widget _buildPurposeStep(bool isDark, Color accentColor) {
+    final l10n = AppLocalizations.of(context);
     final personalColor =
         isDark ? const Color(0xFF60A5FA) : _brandBlue;
     final caregiverColor =
@@ -1576,8 +1585,8 @@ class _OnboardingPageState extends State<OnboardingPage>
             child: OnboardingStepHeader(
               accentColor: accentColor,
               onDarkBackground: true,
-              title: '¿Para qué usarás MedDue?',
-              subtitle:
+              title: l10n?.onbPurposeHeaderTitle ?? '¿Para qué usarás MedDue?',
+              subtitle: l10n?.onbPurposeHeaderSub ??
                   'Adaptaremos los colores, la pantalla principal y las funciones a tu día a día.',
             ),
           ),
@@ -1590,8 +1599,8 @@ class _OnboardingPageState extends State<OnboardingPage>
               onTap: () => setState(() => _selectedPurpose = 'personal'),
               icon: HugeIcons.strokeRoundedUser,
               color: personalColor,
-              title: 'Para mí (Uso Personal)',
-              subtitle:
+              title: l10n?.onbPurposePersonalTitle ?? 'Para mí (Uso Personal)',
+              subtitle: l10n?.onbPurposePersonalSub ??
                   'Registra tus propios medicamentos, recetas y sigue tu adherencia diaria.',
             ),
           ),
@@ -1611,23 +1620,23 @@ class _OnboardingPageState extends State<OnboardingPage>
               },
               icon: HugeIcons.strokeRoundedShield01,
               color: caregiverColor,
-              title: 'Soy Cuidador / Familiar',
-              subtitle:
+              title: l10n?.onbPurposeCaregiverTitle ?? 'Soy Cuidador / Familiar',
+              subtitle: l10n?.onbPurposeCaregiverSub ??
                   'Gestiona las tomas de tus padres, hijos o pacientes en perfiles separados.',
               footerWidget: _buildSubModeSelector<CaregiverModeType>(
                 isDark: isDark,
-                label: 'Tipo de cuidado',
+                label: l10n?.onbCareTypeLabel ?? 'Tipo de cuidado',
                 accentColor: caregiverColor,
                 selected: _selectedCaregiverType,
-                options: const [
+                options: [
                   _SubModeOption(
                     value: CaregiverModeType.familiar,
-                    label: 'Familiar',
+                    label: l10n?.onbCareTypeFamily ?? 'Familiar',
                     icon: HugeIcons.strokeRoundedHome01,
                   ),
                   _SubModeOption(
                     value: CaregiverModeType.clinico,
-                    label: 'Clínico',
+                    label: l10n?.onbCareTypeClinical ?? 'Clínico',
                     icon: HugeIcons.strokeRoundedHospital01,
                   ),
                 ],
@@ -1652,23 +1661,23 @@ class _OnboardingPageState extends State<OnboardingPage>
               },
               icon: HugeIcons.strokeRoundedPawPrint,
               color: animalColor,
-              title: 'Mascotas y Animales',
-              subtitle:
+              title: l10n?.onbPurposeAnimalTitle ?? 'Mascotas y Animales',
+              subtitle: l10n?.onbPurposeAnimalSub ??
                   'Controla dosis, vacunas y tratamientos veterinarios de forma dedicada.',
               footerWidget: _buildSubModeSelector<String>(
                 isDark: isDark,
-                label: 'Modalidad',
+                label: l10n?.onbAnimalModeLabel ?? 'Modalidad',
                 accentColor: animalColor,
                 selected: _selectedAnimalModeType,
-                options: const [
+                options: [
                   _SubModeOption(
                     value: 'individual',
-                    label: 'Hogar',
+                    label: l10n?.onbAnimalModeHome ?? 'Hogar',
                     icon: HugeIcons.strokeRoundedPawPrint,
                   ),
                   _SubModeOption(
                     value: 'veterinaria',
-                    label: 'Veterinaria',
+                    label: l10n?.onbAnimalModeVet ?? 'Veterinaria',
                     icon: HugeIcons.strokeRoundedClinic,
                   ),
                 ],
@@ -1944,6 +1953,7 @@ class _OnboardingPageState extends State<OnboardingPage>
   }
 
   Widget _buildPersistentChoiceRow(bool isDark, Color accentColor) {
+    final l10n = AppLocalizations.of(context);
     switch (_currentStep) {
       case _OnboardingStep.calendarView:
         return _buildCompactChoiceRow<String>(
@@ -1952,19 +1962,19 @@ class _OnboardingPageState extends State<OnboardingPage>
           options: [
             _CompactChoiceOption(
               value: 'weekly',
-              label: 'Semanal',
+              label: l10n?.onbCalWeekly ?? 'Semanal',
               icon: HugeIcons.strokeRoundedCalendar04,
               color: accentColor,
             ),
             _CompactChoiceOption(
               value: 'biweekly',
-              label: 'Quincenal',
+              label: l10n?.onbCalBiweekly ?? 'Quincenal',
               icon: HugeIcons.strokeRoundedCalendar04,
               color: isDark ? const Color(0xFF60A5FA) : Colors.indigo,
             ),
             _CompactChoiceOption(
               value: 'monthly',
-              label: 'Mensual',
+              label: l10n?.onbCalMonthly ?? 'Mensual',
               icon: HugeIcons.strokeRoundedCalendar04,
               color: isDark ? const Color(0xFF2DD4BF) : Colors.teal,
             ),
@@ -1978,19 +1988,19 @@ class _OnboardingPageState extends State<OnboardingPage>
           options: [
             _CompactChoiceOption(
               value: 'light',
-              label: 'Claro',
+              label: l10n?.onbThemeLight ?? 'Claro',
               icon: HugeIcons.strokeRoundedSun03,
               color: Colors.amber.shade800,
             ),
             _CompactChoiceOption(
               value: 'dark',
-              label: 'Oscuro',
+              label: l10n?.onbThemeDark ?? 'Oscuro',
               icon: HugeIcons.strokeRoundedMoon02,
               color: isDark ? const Color(0xFF818CF8) : Colors.indigo,
             ),
             _CompactChoiceOption(
               value: 'system',
-              label: 'Sistema',
+              label: l10n?.onbThemeSystem ?? 'Sistema',
               icon: HugeIcons.strokeRoundedSunCloud01,
               color: accentColor,
             ),
@@ -2004,19 +2014,19 @@ class _OnboardingPageState extends State<OnboardingPage>
           options: [
             _CompactChoiceOption(
               value: DoseReminderMode.alarm,
-              label: 'Alarma',
+              label: l10n?.onbRemAlarm ?? 'Alarma',
               icon: HugeIcons.strokeRoundedAlarmClockCheck,
               color: AppTheme.errorColor,
             ),
             _CompactChoiceOption(
               value: DoseReminderMode.active,
-              label: 'Activo',
+              label: l10n?.onbRemActive ?? 'Activo',
               icon: HugeIcons.strokeRoundedNotification01,
               color: isDark ? const Color(0xFF60A5FA) : Colors.blue,
             ),
             _CompactChoiceOption(
               value: DoseReminderMode.automatic,
-              label: 'Informativo',
+              label: l10n?.onbRemInfo ?? 'Informativo',
               icon: HugeIcons.strokeRoundedInformationCircle,
               color: isDark ? const Color(0xFF2DD4BF) : Colors.teal,
             ),
@@ -2030,19 +2040,19 @@ class _OnboardingPageState extends State<OnboardingPage>
           options: [
             _CompactChoiceOption(
               value: 'modern',
-              label: 'Moderna',
+              label: l10n?.onbStyleModern ?? 'Moderna',
               icon: HugeIcons.strokeRoundedSparkles,
               color: Colors.amber.shade800,
             ),
             _CompactChoiceOption(
               value: 'classic',
-              label: 'Clásica',
+              label: l10n?.onbStyleClassic ?? 'Clásica',
               icon: HugeIcons.strokeRoundedDashboardSquare01,
               color: accentColor,
             ),
             _CompactChoiceOption(
               value: 'simplified',
-              label: 'Accesible',
+              label: l10n?.onbStyleAccessible ?? 'Accesible',
               icon: HugeIcons.strokeRoundedAccessibility,
               color: isDark ? const Color(0xFF4ADE80) : Colors.green.shade700,
             ),
@@ -2053,26 +2063,31 @@ class _OnboardingPageState extends State<OnboardingPage>
   }
 
   (String, String) _previewHeaderFor(_OnboardingStep step) {
+    final l10n = AppLocalizations.of(context);
     switch (step) {
       case _OnboardingStep.calendarView:
         return (
-          'Vista de calendario',
-          'Elige cuántos días ver a la vez en tu calendario de tomas.',
+          l10n?.onbCalHeaderTitle ?? 'Vista de calendario',
+          l10n?.onbCalHeaderSub ??
+              'Elige cuántos días ver a la vez en tu calendario de tomas.',
         );
       case _OnboardingStep.themeMode:
         return (
-          'Tema de pantalla',
-          'Ajusta el brillo de MedDue según tu preferencia o la hora del día.',
+          l10n?.onbThemeHeaderTitle ?? 'Tema de pantalla',
+          l10n?.onbThemeHeaderSub ??
+              'Ajusta el brillo de MedDue según tu preferencia o la hora del día.',
         );
       case _OnboardingStep.reminders:
         return (
-          '¿Cómo quieres tus avisos?',
-          'Elige la intensidad de alerta para tus tomas.',
+          l10n?.onbRemHeaderTitle ?? '¿Cómo quieres tus avisos?',
+          l10n?.onbRemHeaderSub ??
+              'Elige la intensidad de alerta para tus tomas.',
         );
       default:
         return (
-          'Elige tu estilo visual',
-          'Así se verá tu pantalla de Recetas y la barra de navegación.',
+          l10n?.onbStyleHeaderTitle ?? 'Elige tu estilo visual',
+          l10n?.onbStyleHeaderSub ??
+              'Así se verá tu pantalla de Recetas y la barra de navegación.',
         );
     }
   }
@@ -2082,14 +2097,18 @@ class _OnboardingPageState extends State<OnboardingPage>
     bool isDark,
     Color accentColor,
   ) {
+    final l10n = AppLocalizations.of(context);
     final disableAnimations = MediaQuery.disableAnimationsOf(context);
     switch (step) {
       case _OnboardingStep.calendarView:
         final desc = _selectedCalendarFormat == 'weekly'
-            ? 'Muestra 1 semana y deja más espacio para tus dosis.'
+            ? (l10n?.onbCalWeeklyDesc ??
+                'Muestra 1 semana y deja más espacio para tus dosis.')
             : (_selectedCalendarFormat == 'biweekly'
-                ? 'Muestra 2 semanas seguidas para planificar mejor.'
-                : 'Vista completa del mes con estados por cada día.');
+                ? (l10n?.onbCalBiweeklyDesc ??
+                    'Muestra 2 semanas seguidas para planificar mejor.')
+                : (l10n?.onbCalMonthlyDesc ??
+                    'Vista completa del mes con estados por cada día.'));
         return _buildAnimatedDescription(
           activeKey: ValueKey('cal_$_selectedCalendarFormat'),
           text: desc,
@@ -2097,10 +2116,13 @@ class _OnboardingPageState extends State<OnboardingPage>
         );
       case _OnboardingStep.themeMode:
         final desc = _selectedThemeMode == 'light'
-            ? 'Superficies luminosas y frescas para usar de día.'
+            ? (l10n?.onbThemeLightDesc ??
+                'Superficies luminosas y frescas para usar de día.')
             : (_selectedThemeMode == 'dark'
-                ? 'Descansa la vista en ambientes con poca luz.'
-                : 'Sigue el modo claro u oscuro configurado en tu móvil.');
+                ? (l10n?.onbThemeDarkDesc ??
+                    'Descansa la vista en ambientes con poca luz.')
+                : (l10n?.onbThemeSystemDesc ??
+                    'Sigue el modo claro u oscuro configurado en tu móvil.'));
         return _buildAnimatedDescription(
           activeKey: ValueKey('theme_$_selectedThemeMode'),
           text: desc,
@@ -2110,10 +2132,13 @@ class _OnboardingPageState extends State<OnboardingPage>
         return _buildRemindersDetails(isDark, accentColor, disableAnimations);
       default:
         final desc = _selectedInterfaceStyle == 'modern'
-            ? 'Barra flotante tipo cápsula y botón + integrado.'
+            ? (l10n?.onbStyleModernDesc ??
+                'Barra flotante tipo cápsula y botón + integrado.')
             : (_selectedInterfaceStyle == 'classic'
-                ? 'Barra inferior sólida y botón + sobre la derecha.'
-                : 'Máxima legibilidad y confort táctil para uso diario sencillo.');
+                ? (l10n?.onbStyleClassicDesc ??
+                    'Barra inferior sólida y botón + sobre la derecha.')
+                : (l10n?.onbStyleAccessibleDesc ??
+                    'Máxima legibilidad y confort táctil para uso diario sencillo.'));
         return SizedBox(
           height: 60,
           width: double.infinity,
@@ -2150,9 +2175,9 @@ class _OnboardingPageState extends State<OnboardingPage>
                       spacing: 6,
                       runSpacing: 6,
                       children: [
-                        _buildMiniTag('Texto grande', Colors.white, true),
-                        _buildMiniTag('Botones amplios', Colors.white, true),
-                        _buildMiniTag('Alto contraste', Colors.white, true),
+                        _buildMiniTag(l10n?.onbTagLargeText ?? 'Texto grande', Colors.white, true),
+                        _buildMiniTag(l10n?.onbTagLargeButtons ?? 'Botones amplios', Colors.white, true),
+                        _buildMiniTag(l10n?.onbTagHighContrast ?? 'Alto contraste', Colors.white, true),
                       ],
                     ),
                   ],
@@ -2205,11 +2230,15 @@ class _OnboardingPageState extends State<OnboardingPage>
     Color accentColor,
     bool disableAnimations,
   ) {
+    final l10n = AppLocalizations.of(context);
     final reminderDescription = _selectedReminderMode == DoseReminderMode.alarm
-        ? 'Suena en bucle como despertador y enciende la pantalla.'
+        ? (l10n?.onbRemAlarmDesc ??
+            'Suena en bucle como despertador y enciende la pantalla.')
         : (_selectedReminderMode == DoseReminderMode.active
-            ? 'Notificación interactiva para Tomar, Omitir o Aplazar.'
-            : 'Aviso discreto ideal si ya tienes una rutina fija diaria.');
+            ? (l10n?.onbRemActiveDesc ??
+                'Notificación interactiva para Tomar, Omitir o Aplazar.')
+            : (l10n?.onbRemInfoDesc ??
+                'Aviso discreto ideal si ya tienes una rutina fija diaria.'));
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -2254,9 +2283,9 @@ class _OnboardingPageState extends State<OnboardingPage>
               color: Colors.white,
             ),
             const SizedBox(width: 6),
-            const Text(
-              'Aplazar:',
-              style: TextStyle(
+            Text(
+              l10n?.onbSnoozeLabel ?? 'Aplazar:',
+              style: const TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
                 color: Colors.white,
@@ -2344,7 +2373,7 @@ class _OnboardingPageState extends State<OnboardingPage>
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  'Ocultar nombres en bloqueo',
+                  l10n?.onbHideNamesOnLock ?? 'Ocultar nombres en bloqueo',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -2551,6 +2580,7 @@ class _OnboardingPageState extends State<OnboardingPage>
   // --- PASO: ALERTAS, PRIVACIDAD Y PERMISOS ---
 
   Widget _buildPermissionsStep(bool isDark, Color accentColor) {
+    final l10n = AppLocalizations.of(context);
     final allGranted = !_hasMissingAlertPermissions;
     final needsFullScreen = _selectedReminderMode == DoseReminderMode.alarm;
 
@@ -2564,8 +2594,8 @@ class _OnboardingPageState extends State<OnboardingPage>
             child: OnboardingStepHeader(
               accentColor: accentColor,
               onDarkBackground: true,
-              title: 'Activa los permisos clave',
-              subtitle:
+              title: l10n?.onbPermHeaderTitle ?? 'Activa los permisos clave',
+              subtitle: l10n?.onbPermHeaderSub ??
                   'Para que tus recordatorios suenen puntuales incluso con el teléfono bloqueado.',
             ),
           ),
@@ -2611,7 +2641,8 @@ class _OnboardingPageState extends State<OnboardingPage>
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Todo listo para avisarte a tiempo',
+                                l10n?.onbPermAllReadyTitle ??
+                                    'Todo listo para avisarte a tiempo',
                                 style: TextStyle(
                                   fontSize: 14,
                                   fontWeight: FontWeight.w700,
@@ -2620,7 +2651,8 @@ class _OnboardingPageState extends State<OnboardingPage>
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                'Tus notificaciones y alarmas están configuradas correctamente.',
+                                l10n?.onbPermAllReadySub ??
+                                    'Tus notificaciones y alarmas están configuradas correctamente.',
                                 style: TextStyle(
                                   fontSize: 12,
                                   color: _cardSubtitleColor(isDark),
@@ -2657,7 +2689,8 @@ class _OnboardingPageState extends State<OnboardingPage>
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    'Configuración rápida',
+                                    l10n?.onbPermQuickTitle ??
+                                        'Configuración rápida',
                                     style: TextStyle(
                                       fontSize: 14,
                                       fontWeight: FontWeight.w700,
@@ -2666,7 +2699,8 @@ class _OnboardingPageState extends State<OnboardingPage>
                                   ),
                                   const SizedBox(height: 2),
                                   Text(
-                                    'Concede los avisos básicos en un toque antes de ajustar opciones del sistema.',
+                                    l10n?.onbPermQuickSub ??
+                                        'Concede los avisos básicos en un toque antes de ajustar opciones del sistema.',
                                     style: TextStyle(
                                       fontSize: 12,
                                       color: _cardSubtitleColor(isDark),
@@ -2701,9 +2735,10 @@ class _OnboardingPageState extends State<OnboardingPage>
                                       color: Colors.white,
                                     ),
                                   )
-                                : const Text(
-                                    'Solicitar permisos del sistema',
-                                    style: TextStyle(
+                                : Text(
+                                    l10n?.onbPermRequestBtn ??
+                                        'Solicitar permisos del sistema',
+                                    style: const TextStyle(
                                       fontSize: 13,
                                       fontWeight: FontWeight.w700,
                                       color: Colors.white,
@@ -2735,8 +2770,8 @@ class _OnboardingPageState extends State<OnboardingPage>
                   children: [
                     PermissionStatusPill(
                       icon: HugeIcons.strokeRoundedNotification01,
-                      title: 'Notificaciones',
-                      subtitle:
+                      title: l10n?.onbPermNotifTitle ?? 'Notificaciones',
+                      subtitle: l10n?.onbPermNotifSub ??
                           'Recibe avisos puntuales y botones rápidos para tus tomas.',
                       isGranted: _notificationsEnabled,
                       accentColor: accentColor,
@@ -2745,8 +2780,8 @@ class _OnboardingPageState extends State<OnboardingPage>
                     Divider(height: 1, color: _cardDividerColor(isDark)),
                     PermissionStatusPill(
                       icon: HugeIcons.strokeRoundedAlarmClock,
-                      title: 'Alarmas exactas',
-                      subtitle:
+                      title: l10n?.onbPermExactTitle ?? 'Alarmas exactas',
+                      subtitle: l10n?.onbPermExactSub ??
                           'Suena en el minuto exacto sin retrasos del sistema.',
                       isGranted: _canScheduleExact,
                       accentColor: accentColor,
@@ -2755,8 +2790,9 @@ class _OnboardingPageState extends State<OnboardingPage>
                     Divider(height: 1, color: _cardDividerColor(isDark)),
                     PermissionStatusPill(
                       icon: HugeIcons.strokeRoundedBatteryCharging01,
-                      title: 'Batería sin restricciones',
-                      subtitle:
+                      title: l10n?.onbPermBatteryTitle ??
+                          'Batería sin restricciones',
+                      subtitle: l10n?.onbPermBatterySub ??
                           'Evita que el teléfono silencie MedDue en segundo plano.',
                       isGranted: _isIgnoringBattery,
                       accentColor: accentColor,
@@ -2767,8 +2803,9 @@ class _OnboardingPageState extends State<OnboardingPage>
                       Divider(height: 1, color: _cardDividerColor(isDark)),
                       PermissionStatusPill(
                         icon: HugeIcons.strokeRoundedFullscreen,
-                        title: 'Avisos a pantalla completa',
-                        subtitle:
+                        title: l10n?.onbPermFullTitle ??
+                            'Avisos a pantalla completa',
+                        subtitle: l10n?.onbPermFullSub ??
                             'Enciende la pantalla como un despertador cuando llega una toma.',
                         isGranted: _canUseFullScreen,
                         accentColor: accentColor,
@@ -2795,8 +2832,8 @@ class _OnboardingPageState extends State<OnboardingPage>
                 ),
                 child: PermissionStatusPill(
                   icon: HugeIcons.strokeRoundedNotification01,
-                  title: 'Notificaciones',
-                  subtitle:
+                  title: l10n?.onbPermNotifTitle ?? 'Notificaciones',
+                  subtitle: l10n?.onbPermNotifSubIos ??
                       'Recibe avisos puntuales y recordatorios de tus medicamentos.',
                   isGranted: _notificationsEnabled,
                   accentColor: accentColor,
@@ -2811,7 +2848,8 @@ class _OnboardingPageState extends State<OnboardingPage>
             delayMs: 120,
             child: Center(
               child: Text(
-                'Puedes continuar y ajustarlos más tarde desde Opciones.',
+                l10n?.onbPermLaterHint ??
+                    'Puedes continuar y ajustarlos más tarde desde Opciones.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 11.5,
@@ -2827,36 +2865,44 @@ class _OnboardingPageState extends State<OnboardingPage>
 
   // --- PASO: RESUMEN INTERACTIVO ---
   Widget _buildSummaryStep(bool isDark, Color accentColor) {
+    final l10n = AppLocalizations.of(context);
     final entered = _nameController.text.trim();
     final displayName = entered.isNotEmpty
         ? entered
         : (widget.user.displayName?.isNotEmpty == true
             ? widget.user.displayName!
-            : 'Amigo');
+            : (l10n?.onboardingDefaultFriend ?? 'Amigo'));
 
     final purposeLabel = _selectedPurpose == 'personal'
-        ? 'Uso Personal'
+        ? (l10n?.onboardingSummaryValPersonal ?? 'Uso Personal')
         : (_selectedPurpose == 'cuidador'
-            ? 'Cuidador • ${_selectedCaregiverType == CaregiverModeType.clinico ? 'Clínico' : 'Familiar'}'
-            : 'Animales • ${_selectedAnimalModeType == 'veterinaria' ? 'Veterinaria' : 'Hogar'}');
+            ? '${l10n?.onbSummaryCaregiverPrefix ?? 'Cuidador'} • ${_selectedCaregiverType == CaregiverModeType.clinico ? (l10n?.onbCareTypeClinical ?? 'Clínico') : (l10n?.onbCareTypeFamily ?? 'Familiar')}'
+            : '${l10n?.onbSummaryAnimalsPrefix ?? 'Animales'} • ${_selectedAnimalModeType == 'veterinaria' ? (l10n?.onbAnimalModeVet ?? 'Veterinaria') : (l10n?.onbAnimalModeHome ?? 'Hogar')}');
 
     final themeLabel = _selectedThemeMode == 'light'
-        ? 'Claro'
-        : (_selectedThemeMode == 'dark' ? 'Oscuro' : 'Sistema');
+        ? (l10n?.onbThemeLight ?? 'Claro')
+        : (_selectedThemeMode == 'dark'
+            ? (l10n?.onbThemeDark ?? 'Oscuro')
+            : (l10n?.onbThemeSystem ?? 'Sistema'));
     final styleLabel = _selectedInterfaceStyle == 'modern'
-        ? 'Moderna'
-        : (_selectedInterfaceStyle == 'classic' ? 'Clásica' : 'Accesible');
+        ? (l10n?.onbStyleModern ?? 'Moderna')
+        : (_selectedInterfaceStyle == 'classic'
+            ? (l10n?.onbStyleClassic ?? 'Clásica')
+            : (l10n?.onbStyleAccessible ?? 'Accesible'));
     final calendarLabel = _selectedCalendarFormat == 'weekly'
-        ? 'Semanal'
-        : (_selectedCalendarFormat == 'biweekly' ? 'Quincenal' : 'Mensual');
+        ? (l10n?.onbCalWeekly ?? 'Semanal')
+        : (_selectedCalendarFormat == 'biweekly'
+            ? (l10n?.onbCalBiweekly ?? 'Quincenal')
+            : (l10n?.onbCalMonthly ?? 'Mensual'));
 
     final reminderLabel = _selectedReminderMode == DoseReminderMode.alarm
-        ? 'Alarma'
+        ? (l10n?.onbRemAlarm ?? 'Alarma')
         : (_selectedReminderMode == DoseReminderMode.active
-            ? 'Activo'
-            : 'Informativo');
-    final privacyLabel =
-        _hideMedicineNameOnLockScreen ? 'Privado' : 'Visible';
+            ? (l10n?.onbRemActive ?? 'Activo')
+            : (l10n?.onbRemInfo ?? 'Informativo'));
+    final privacyLabel = _hideMedicineNameOnLockScreen
+        ? (l10n?.onbSummaryPrivate ?? 'Privado')
+        : (l10n?.onbSummaryVisible ?? 'Visible');
 
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(24, 14, 24, 24),
@@ -2897,8 +2943,9 @@ class _OnboardingPageState extends State<OnboardingPage>
                 OnboardingStepHeader(
                   accentColor: accentColor,
                   onDarkBackground: true,
-                  title: '¡Todo listo, $displayName!',
-                  subtitle:
+                  title: l10n?.onbSummaryGreeting(displayName) ??
+                      '¡Todo listo, $displayName!',
+                  subtitle: l10n?.onbSummarySub ??
                       'Toca cualquier fila si quieres ajustar un detalle antes de guardar.',
                 ),
               ],
@@ -2921,7 +2968,7 @@ class _OnboardingPageState extends State<OnboardingPage>
                     isDark: isDark,
                     accentColor: accentColor,
                     icon: HugeIcons.strokeRoundedUser,
-                    label: 'Perfil',
+                    label: l10n?.onbSummaryRowProfile ?? 'Perfil',
                     value: displayName,
                     onTap: () => _goToStep(_OnboardingStep.profile),
                   ),
@@ -2934,7 +2981,7 @@ class _OnboardingPageState extends State<OnboardingPage>
                         : (_selectedPurpose == 'cuidador'
                             ? HugeIcons.strokeRoundedShield01
                             : HugeIcons.strokeRoundedUser),
-                    label: 'Propósito',
+                    label: l10n?.onbSummaryRowPurpose ?? 'Propósito',
                     value: purposeLabel,
                     onTap: () => _goToStep(_OnboardingStep.purpose),
                   ),
@@ -2943,7 +2990,7 @@ class _OnboardingPageState extends State<OnboardingPage>
                     isDark: isDark,
                     accentColor: accentColor,
                     icon: HugeIcons.strokeRoundedDashboardSquare01,
-                    label: 'Estilo',
+                    label: l10n?.onbSummaryRowStyle ?? 'Estilo',
                     value: styleLabel,
                     onTap: () => _goToStep(_OnboardingStep.interfaceStyle),
                   ),
@@ -2952,7 +2999,7 @@ class _OnboardingPageState extends State<OnboardingPage>
                     isDark: isDark,
                     accentColor: accentColor,
                     icon: HugeIcons.strokeRoundedCalendar04,
-                    label: 'Calendario',
+                    label: l10n?.onbSummaryRowCalendar ?? 'Calendario',
                     value: calendarLabel,
                     onTap: () => _goToStep(_OnboardingStep.calendarView),
                   ),
@@ -2961,7 +3008,7 @@ class _OnboardingPageState extends State<OnboardingPage>
                     isDark: isDark,
                     accentColor: accentColor,
                     icon: HugeIcons.strokeRoundedPalette,
-                    label: 'Tema',
+                    label: l10n?.onbSummaryRowTheme ?? 'Tema',
                     value: themeLabel,
                     onTap: () => _goToStep(_OnboardingStep.themeMode),
                   ),
@@ -2970,7 +3017,7 @@ class _OnboardingPageState extends State<OnboardingPage>
                     isDark: isDark,
                     accentColor: accentColor,
                     icon: HugeIcons.strokeRoundedAlarmClock,
-                    label: 'Alertas',
+                    label: l10n?.onbSummaryRowAlerts ?? 'Alertas',
                     value:
                         '$reminderLabel • ${_selectedSnoozeDuration}m • $privacyLabel',
                     onTap: () => _goToStep(_OnboardingStep.reminders),
@@ -2980,10 +3027,11 @@ class _OnboardingPageState extends State<OnboardingPage>
                     isDark: isDark,
                     accentColor: accentColor,
                     icon: HugeIcons.strokeRoundedShield01,
-                    label: 'Permisos',
+                    label: l10n?.onbSummaryRowPerms ?? 'Permisos',
                     value: _hasMissingAlertPermissions
-                        ? 'Pendientes por activar'
-                        : 'Todos activos',
+                        ? (l10n?.onbSummaryPermsPending ??
+                            'Pendientes por activar')
+                        : (l10n?.onbSummaryPermsActive ?? 'Todos activos'),
                     onTap: () => _goToStep(_OnboardingStep.permissions),
                   ),
                 ],
@@ -3020,7 +3068,8 @@ class _OnboardingPageState extends State<OnboardingPage>
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
-                          'Hay permisos de alerta pendientes. Toca aquí para activarlos cuando quieras.',
+                          l10n?.onbSummaryPermWarn ??
+                              'Hay permisos de alerta pendientes. Toca aquí para activarlos cuando quieras.',
                           style: TextStyle(
                             fontSize: 11.8,
                             color: isDark

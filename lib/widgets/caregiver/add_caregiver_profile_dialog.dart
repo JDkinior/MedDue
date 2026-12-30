@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:meditime/core/caregiver_l10n.dart';
+import 'package:meditime/l10n/generated/app_localizations.dart';
 import 'package:meditime/models/caregiver_profile.dart';
 import 'package:meditime/notifiers/caregiver_notifier.dart';
 import 'package:meditime/services/auth_service.dart';
@@ -123,6 +125,7 @@ class _AddCaregiverProfileDialogState extends State<AddCaregiverProfileDialog> w
   }
 
   Future<void> _linkByEmail() async {
+    final l10n = AppLocalizations.of(context);
     final email = _emailController.text.trim();
     if (email.isEmpty) return;
 
@@ -145,11 +148,14 @@ class _AddCaregiverProfileDialogState extends State<AddCaregiverProfileDialog> w
           .limit(1)
           .get();
       if (query.docs.isEmpty) {
-        throw Exception('Usuario no encontrado.');
+        throw Exception(l10n?.cgDialogUserNotFound ?? 'Usuario no encontrado.');
       }
       final linkedUser = query.docs.first;
       if (linkedUser.id == userId) {
-        throw Exception('No puedes vincular tu propia cuenta.');
+        throw Exception(
+          l10n?.cgDialogCannotLinkOwn ??
+              'No puedes vincular tu propia cuenta.',
+        );
       }
       
       final newProfile = CaregiverProfile(
@@ -168,7 +174,13 @@ class _AddCaregiverProfileDialogState extends State<AddCaregiverProfileDialog> w
 
       if (mounted) {
         Navigator.pop(context, true);
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Perfil vinculado exitosamente')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              l10n?.cgDialogLinkedSuccess ?? 'Perfil vinculado exitosamente',
+            ),
+          ),
+        );
       }
     } catch (e) {
       if (mounted) {
@@ -180,6 +192,7 @@ class _AddCaregiverProfileDialogState extends State<AddCaregiverProfileDialog> w
   }
 
   Future<void> _submitLocalProfile() async {
+    final l10n = AppLocalizations.of(context);
     final name = _nameController.text.trim();
     final relationship = (_selectedRelationship == 'Personalizado' || _selectedRelationship == null) 
         ? _relationshipController.text.trim() 
@@ -243,7 +256,17 @@ class _AddCaregiverProfileDialogState extends State<AddCaregiverProfileDialog> w
 
       if (mounted) {
         Navigator.pop(context, true);
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(widget.initialProfile != null ? 'Perfil actualizado exitosamente' : 'Perfil creado exitosamente')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              widget.initialProfile != null
+                  ? (l10n?.cgDialogUpdatedSuccess ??
+                      'Perfil actualizado exitosamente')
+                  : (l10n?.cgDialogCreatedSuccess ??
+                      'Perfil creado exitosamente'),
+            ),
+          ),
+        );
       }
     } catch (e) {
       if (mounted) {
@@ -255,18 +278,20 @@ class _AddCaregiverProfileDialogState extends State<AddCaregiverProfileDialog> w
   }
 
   Widget _buildVinculacionEmail() {
+    final l10n = AppLocalizations.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text(
-          'Vincular con un usuario existente de MedDue.',
-          style: TextStyle(color: Colors.grey, fontSize: 13),
+        Text(
+          l10n?.cgDialogLinkDesc ??
+              'Vincular con un usuario existente de MedDue.',
+          style: const TextStyle(color: Colors.grey, fontSize: 13),
         ),
         const SizedBox(height: 16),
         StyledTextField(
           controller: _emailController,
-          labelText: 'Correo electrónico',
-          hintText: 'ejemplo@correo.com',
+          labelText: l10n?.cgDialogEmailLabel ?? 'Correo electrónico',
+          hintText: l10n?.cgLinkEmailHint ?? 'ejemplo@correo.com',
           keyboardType: TextInputType.emailAddress,
         ),
       ],
@@ -296,33 +321,37 @@ class _AddCaregiverProfileDialogState extends State<AddCaregiverProfileDialog> w
   }
 
   Widget _buildLocalProfileForm(bool isClinico) {
+    final l10n = AppLocalizations.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          'Crear un perfil gestionado enteramente por ti.',
+          l10n?.cgDialogLocalDesc ??
+              'Crear un perfil gestionado enteramente por ti.',
           style: TextStyle(color: AppTheme.secondaryTextColor, fontSize: 13),
         ),
         const SizedBox(height: 16),
         StyledTextField(
           controller: _nameController,
-          labelText: 'Nombre / Alias',
-          hintText: 'Ej: Mamá, Juan',
+          labelText: l10n?.cgDialogNameAliasLabel ?? 'Nombre / Alias',
+          hintText: l10n?.cgDialogNameAliasHint ?? 'Ej: Mamá, Juan',
         ),
         const SizedBox(height: 12),
         DropdownButtonFormField<String>(
           dropdownColor: Theme.of(context).cardColor,
           style: TextStyle(color: AppTheme.primaryTextColor, fontSize: 15),
           decoration: _buildDropdownDecoration(
-            isClinico ? 'Relación / Identificador' : 'Parentesco',
+            isClinico
+                ? (l10n?.cgDialogRelIdLabel ?? 'Relación / Identificador')
+                : (l10n?.cgDialogKinshipLabel ?? 'Parentesco'),
             isDark,
           ),
           initialValue: _selectedRelationship,
           items: (isClinico ? _clinicRelationships : _familyRelationships).map((String value) {
             return DropdownMenuItem<String>(
               value: value,
-              child: Text(value),
+              child: Text(CaregiverL10n.relationship(l10n, value)),
             );
           }).toList(),
           onChanged: (newValue) {
@@ -335,8 +364,8 @@ class _AddCaregiverProfileDialogState extends State<AddCaregiverProfileDialog> w
           const SizedBox(height: 12),
           StyledTextField(
             controller: _relationshipController,
-            labelText: 'Especificar Relación',
-            hintText: 'Ej: Tío, Cuidador',
+            labelText: l10n?.cgDialogSpecifyRelLabel ?? 'Especificar Relación',
+            hintText: l10n?.cgSpecifyRelHintHuman ?? 'Ej: Tío, Cuidador',
           ),
         ],
         if (isClinico) ...[
@@ -344,12 +373,15 @@ class _AddCaregiverProfileDialogState extends State<AddCaregiverProfileDialog> w
           DropdownButtonFormField<String>(
             dropdownColor: Theme.of(context).cardColor,
             style: TextStyle(color: AppTheme.primaryTextColor, fontSize: 15),
-            decoration: _buildDropdownDecoration('Categoría / Piso', isDark),
+            decoration: _buildDropdownDecoration(
+              l10n?.cgCategoryFloorLabel ?? 'Categoría / Piso',
+              isDark,
+            ),
             initialValue: _selectedCategory,
             items: _clinicCategories.map((String value) {
               return DropdownMenuItem<String>(
                 value: value,
-                child: Text(value),
+                child: Text(CaregiverL10n.category(l10n, value)),
               );
             }).toList(),
             onChanged: (newValue) {
@@ -362,27 +394,30 @@ class _AddCaregiverProfileDialogState extends State<AddCaregiverProfileDialog> w
             const SizedBox(height: 12),
             StyledTextField(
               controller: _categoryController,
-              labelText: 'Especificar Categoría/Piso',
-              hintText: 'Ej: Pabellón Sur, Terapia Intensiva',
+              labelText: l10n?.cgSpecifyCategoryLabel ?? 'Especificar Categoría/Piso',
+              hintText: l10n?.cgSpecifyCategoryHint ?? 'Ej: Pabellón Sur, Terapia Intensiva',
             ),
           ],
           const SizedBox(height: 12),
           StyledTextField(
             controller: _roomNumberController,
-            labelText: 'Habitación / Cama',
-            hintText: 'Ej: 204B',
+            labelText: l10n?.cgRoomBedLabel ?? 'Habitación / Cama',
+            hintText: l10n?.cgRoomBedHint ?? 'Ej: 204B',
           ),
         ],
         const SizedBox(height: 12),
         DropdownButtonFormField<String>(
           dropdownColor: Theme.of(context).cardColor,
           style: TextStyle(color: AppTheme.primaryTextColor, fontSize: 15),
-          decoration: _buildDropdownDecoration('Tipo de Sangre (Opcional)', isDark),
+          decoration: _buildDropdownDecoration(
+            l10n?.cgDialogBloodOptLabel ?? 'Tipo de Sangre (Opcional)',
+            isDark,
+          ),
           initialValue: _selectedBloodType,
           items: _bloodTypes.map((String value) {
             return DropdownMenuItem<String>(
               value: value,
-              child: Text(value),
+              child: Text(CaregiverL10n.bloodType(l10n, value)),
             );
           }).toList(),
           onChanged: (newValue) {
@@ -395,18 +430,21 @@ class _AddCaregiverProfileDialogState extends State<AddCaregiverProfileDialog> w
           const SizedBox(height: 12),
           StyledTextField(
             controller: _bloodTypeController,
-            labelText: 'Especificar Tipo de Sangre',
+            labelText: l10n?.cgSpecifyBloodLabel ?? 'Especificar Tipo de Sangre',
             hintText: 'Ej: O+',
           ),
         ],
         const SizedBox(height: 12),
         StyledTextField(
           controller: _allergiesController,
-          labelText: 'Alergias (Opcional)',
-          hintText: 'Ej: Penicilina',
+          labelText: l10n?.cgDialogAllergiesOptLabel ?? 'Alergias (Opcional)',
+          hintText: l10n?.cgDialogAllergiesShortHint ?? 'Ej: Penicilina',
         ),
         const SizedBox(height: 16),
-        Text('Color identificador', style: TextStyle(color: AppTheme.primaryTextColor, fontWeight: FontWeight.bold)),
+        Text(
+          l10n?.cgColorIdentifier ?? 'Color identificador',
+          style: TextStyle(color: AppTheme.primaryTextColor, fontWeight: FontWeight.bold),
+        ),
         const SizedBox(height: 8),
         Wrap(
           spacing: 12,
@@ -433,6 +471,7 @@ class _AddCaregiverProfileDialogState extends State<AddCaregiverProfileDialog> w
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final caregiverNotifier = context.watch<CaregiverNotifier>();
     final isClinico = caregiverNotifier.modeType == CaregiverModeType.clinico;
 
@@ -449,7 +488,9 @@ class _AddCaregiverProfileDialogState extends State<AddCaregiverProfileDialog> w
         child: Column(
           children: [
             Text(
-              widget.initialProfile != null ? 'Editar Persona' : 'Agregar Persona',
+              widget.initialProfile != null
+                  ? (l10n?.cgDialogEditPerson ?? 'Editar Persona')
+                  : (l10n?.cgDialogAddPerson ?? 'Agregar Persona'),
               style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
@@ -463,9 +504,9 @@ class _AddCaregiverProfileDialogState extends State<AddCaregiverProfileDialog> w
                 labelColor: AppTheme.primaryColor,
                 unselectedLabelColor: AppTheme.secondaryTextColor,
                 indicatorColor: AppTheme.primaryColor,
-                tabs: const [
-                  Tab(text: 'Vincular (Correo)'),
-                  Tab(text: 'Crear Local'),
+                tabs: [
+                  Tab(text: l10n?.cgDialogTabLinkEmail ?? 'Vincular (Correo)'),
+                  Tab(text: l10n?.cgDialogTabCreateLocal ?? 'Crear Local'),
                 ],
               ),
             ],
@@ -494,7 +535,9 @@ class _AddCaregiverProfileDialogState extends State<AddCaregiverProfileDialog> w
                 child: _isLoading
                     ? const CircularProgressIndicator(color: Colors.white)
                     : Text(
-                        widget.initialProfile != null ? 'Guardar Cambios' : 'Guardar Perfil',
+                        widget.initialProfile != null
+                            ? (l10n?.cgSaveChanges ?? 'Guardar Cambios')
+                            : (l10n?.cgDialogSaveProfile ?? 'Guardar Perfil'),
                         style: const TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,

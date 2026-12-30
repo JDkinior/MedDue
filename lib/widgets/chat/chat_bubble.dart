@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:meditime/core/app_icons.dart';
+import 'package:meditime/l10n/generated/app_localizations.dart';
 import 'package:meditime/models/chat_message.dart';
 import 'package:meditime/models/caregiver_profile.dart';
 import 'package:meditime/theme/app_theme.dart';
@@ -171,10 +172,11 @@ class ChatBubble extends StatelessWidget {
                   _CopyMessageButton(textToCopy: message.text),
                   if (onEdit != null)
                     Tooltip(
-                      message: 'Editar',
+                      message: AppLocalizations.of(context)?.commonEdit ?? 'Editar',
                       child: Semantics(
                         button: true,
-                        label: 'Editar mensaje',
+                        label: AppLocalizations.of(context)?.chatBotEditMessageTitle ??
+                            'Editar mensaje',
                         child: InkWell(
                           borderRadius: BorderRadius.circular(18),
                           onTap: () {
@@ -227,12 +229,18 @@ class ChatBubble extends StatelessWidget {
                   if (onToggleSpeak != null) ...[
                     const SizedBox(width: 6),
                     Tooltip(
-                      message: isSpeaking ? 'Detener' : 'Escuchar',
+                      message: isSpeaking
+                          ? (AppLocalizations.of(context)?.chatBubbleStopTooltip ??
+                              'Detener')
+                          : (AppLocalizations.of(context)?.chatBubbleListenTooltip ??
+                              'Escuchar'),
                       child: Semantics(
                         button: true,
                         label: isSpeaking
-                            ? 'Detener lectura de voz'
-                            : 'Escuchar respuesta',
+                            ? (AppLocalizations.of(context)?.chatBubbleStopLabel ??
+                                'Detener lectura de voz')
+                            : (AppLocalizations.of(context)?.chatBubbleListenLabel ??
+                                'Escuchar respuesta'),
                         child: InkWell(
                           borderRadius: BorderRadius.circular(18),
                           onTap: () {
@@ -258,10 +266,14 @@ class ChatBubble extends StatelessWidget {
                   _CopyMessageButton(textToCopy: message.text),
                   if (onRegenerate != null)
                     Tooltip(
-                      message: 'Regenerar',
+                      message:
+                          AppLocalizations.of(context)?.chatBubbleRegenerateTooltip ??
+                              'Regenerar',
                       child: Semantics(
                         button: true,
-                        label: 'Regenerar respuesta',
+                        label:
+                            AppLocalizations.of(context)?.chatBubbleRegenerateLabel ??
+                                'Regenerar respuesta',
                         child: InkWell(
                           borderRadius: BorderRadius.circular(18),
                           onTap: () {
@@ -281,10 +293,14 @@ class ChatBubble extends StatelessWidget {
                     ),
                   if (onReport != null)
                     Tooltip(
-                      message: 'Reportar error',
+                      message:
+                          AppLocalizations.of(context)?.chatBubbleReportTooltip ??
+                              'Reportar error',
                       child: Semantics(
                         button: true,
-                        label: 'Reportar error en respuesta',
+                        label:
+                            AppLocalizations.of(context)?.chatBubbleReportLabel ??
+                                'Reportar error en respuesta',
                         child: InkWell(
                           borderRadius: BorderRadius.circular(18),
                           onTap: () {
@@ -420,12 +436,17 @@ class _CopyMessageButtonState extends State<_CopyMessageButton> {
   @override
   Widget build(BuildContext context) {
     final palette = AppTheme.of(context);
+    final l10n = AppLocalizations.of(context);
     final color = _copied ? palette.primaryColor : palette.secondaryTextColor;
     return Tooltip(
-      message: _copied ? 'Copiado' : 'Copiar',
+      message: _copied
+          ? (l10n?.chatBubbleCopiedTooltip ?? 'Copiado')
+          : (l10n?.chatBubbleCopyTooltip ?? 'Copiar'),
       child: Semantics(
         button: true,
-        label: _copied ? 'Copiado' : 'Copiar mensaje',
+        label: _copied
+            ? (l10n?.chatBubbleCopiedTooltip ?? 'Copiado')
+            : (l10n?.chatBubbleCopyLabel ?? 'Copiar mensaje'),
         child: InkWell(
           borderRadius: BorderRadius.circular(18),
           onTap: _copy,

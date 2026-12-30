@@ -302,7 +302,10 @@ class _FullTreatmentBreakdownSheetState
                             ),
                           ),
                           Text(
-                            '${widget.tratamientos.length} tratamientos en este período',
+                            l10n?.breakdownCountPeriod(
+                                  widget.tratamientos.length,
+                                ) ??
+                                '${widget.tratamientos.length} tratamientos en este período',
                             style: TextStyle(
                               fontSize: 12,
                               color: AppTheme.secondaryTextColor,
@@ -327,7 +330,7 @@ class _FullTreatmentBreakdownSheetState
                   child: Row(
                     children: [
                       _buildFilterChip(
-                        label: 'Todos',
+                        label: l10n?.histFilterAllM ?? 'Todos',
                         isSelected: _selectedAdherenceTier == null,
                         onTap: () => setState(() => _selectedAdherenceTier = null),
                         color: AppTheme.primaryColor,
@@ -336,7 +339,7 @@ class _FullTreatmentBreakdownSheetState
                       ),
                       const SizedBox(width: 8),
                       _buildFilterChip(
-                        label: 'Alta (≥80%)',
+                        label: l10n?.breakdownTierHigh ?? 'Alta (≥80%)',
                         isSelected: _selectedAdherenceTier == 'high',
                         onTap:
                             () => setState(
@@ -352,7 +355,7 @@ class _FullTreatmentBreakdownSheetState
                       ),
                       const SizedBox(width: 8),
                       _buildFilterChip(
-                        label: 'Media (50-79%)',
+                        label: l10n?.breakdownTierMedium ?? 'Media (50-79%)',
                         isSelected: _selectedAdherenceTier == 'medium',
                         onTap:
                             () => setState(
@@ -368,7 +371,7 @@ class _FullTreatmentBreakdownSheetState
                       ),
                       const SizedBox(width: 8),
                       _buildFilterChip(
-                        label: 'Baja (<50%)',
+                        label: l10n?.breakdownTierLow ?? 'Baja (<50%)',
                         isSelected: _selectedAdherenceTier == 'low',
                         onTap:
                             () => setState(
@@ -411,7 +414,8 @@ class _FullTreatmentBreakdownSheetState
                           color: AppTheme.primaryTextColor,
                         ),
                         decoration: InputDecoration(
-                          hintText: 'Buscar medicamento...',
+                          hintText: l10n?.breakdownSearchHint ??
+                              'Buscar medicamento...',
                           hintStyle: TextStyle(
                             fontSize: 13,
                             color: AppTheme.secondaryTextColor,
@@ -445,7 +449,8 @@ color: AppTheme.secondaryTextColor,
                       filtered.isEmpty
                           ? Center(
                             child: Text(
-                              'No hay tratamientos registrados con este filtro.',
+                              l10n?.breakdownEmptyFilter ??
+                                  'No hay tratamientos registrados con este filtro.',
                               style: TextStyle(
                                 color: AppTheme.secondaryTextColor,
                                 fontSize: 13,

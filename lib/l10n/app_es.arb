@@ -890,10 +890,10 @@
       }
     }
   },
-  "onboardingSummaryUser": "Usuário",
+  "onboardingSummaryUser": "Usuario",
   "onboardingSummaryPurpose": "Objetivo",
   "onboardingSummaryStyle": "Estilo Visual",
-  "onboardingSummaryReminders": "Lembretes",
+  "onboardingSummaryReminders": "Recordatorios",
   "optionsSectionGeneral": "General y Personalización",
   "optionsSectionAlerts": "Alertas y Privacidad",
   "optionsSectionModes": "Modos Especializados",
@@ -1637,5 +1637,1938 @@
   "drawerSectionMyVet": "MI VETERINARIA",
   "drawerVetTeamTitle": "Equipo Veterinario (QR / Enlace)",
   "drawerVetTeamSubMember": "Ver plan compartido y salir",
-  "drawerVetTeamSubOwner": "Invita veterinarios o auxiliares"
+  "drawerVetTeamSubOwner": "Invita veterinarios o auxiliares",
+  "qrJoinWithCodeDesc": "Escanea el QR o ingresa el código de invitación para activar tu acceso dentro de un grupo familiar o una empresa (hospital, clínica o veterinaria).",
+  "qrOrEnterManually": "o ingresa el código manualmente",
+  "qrActivateAccessButton": "Activar acceso",
+  "qrCodeEmptySnack": "Escanea un QR o ingresa el código de invitación.",
+  "qrLoginRequiredSnack": "Inicia sesión para activar tu acceso compartido.",
+  "qrAccessActivatedSnack": "Acceso activado en {name}",
+  "@qrAccessActivatedSnack": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "planShortPersonal": "Personal",
+  "planShortFamily": "Familiar",
+  "planShortVet": "Veterinarias",
+  "planShortClinic": "Clínicas",
+  "planShortHospital": "Hospitales",
+  "reportsChartErrorSnack": "Error al generar el gráfico del reporte.",
+  "reportsIntervalThisWeek": "Esta Semana",
+  "reportsIntervalThisMonth": "Este Mes",
+  "reportsIntervalThisYear": "Este Año",
+  "reportsIntervalHistory": "Histórico",
+  "reportsImprovementTitle": "¡Sigue mejorando!",
+  "reportsImprovementBody": "Tu adherencia ha mejorado un {percent}% respecto al período anterior.",
+  "@reportsImprovementBody": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "reportsOmissionNoneTitle": "¡Gran constancia!",
+  "reportsOmissionNoneSubtitle": "No presentas omisiones de dosis registradas.",
+  "reportsOmissionNoneRec": "Sigue con esta excelente disciplina de toma.",
+  "reportsOmissionMorningTitle": "Sueles omitir más dosis en la mañana",
+  "reportsOmissionMorningRange": "Entre 6:00 a. m. y 12:00 p. m.",
+  "reportsOmissionMorningRec": "Recomendación: Deja tu pastillero cerca del desayuno para no olvidarlo.",
+  "reportsOmissionAfternoonTitle": "Sueles omitir más dosis en la tarde",
+  "reportsOmissionAfternoonRange": "Entre 12:00 p. m. y 6:00 p. m.",
+  "reportsOmissionAfternoonRec": "Recomendación: Activa recordatorios en ese horario para mejorar tu adherencia.",
+  "reportsOmissionNightTitle": "Sueles omitir más dosis en la noche",
+  "reportsOmissionNightRange": "Entre 6:00 p. m. y 12:00 a. m.",
+  "reportsOmissionNightRec": "Recomendación: Configura una alarma de soporte 15 minutos antes de dormir.",
+  "reportsOmissionEarlyTitle": "Sueles omitir más dosis de madrugada",
+  "reportsOmissionEarlyRange": "Entre 12:00 a. m. y 6:00 a. m.",
+  "reportsOmissionEarlyRec": "Recomendación: Ajusta las horas de tus tomas para evitar interrumpir tu sueño.",
+  "omissionAnalysisTitle": "Análisis de omisiones",
+  "omissionAnalysisSubtitle": "Patrones y momentos críticos detectados",
+  "omissionTimeDistributionTitle": "Distribución por franja horaria",
+  "omissionSlotMorning": "Mañana (6:00 - 12:00)",
+  "omissionSlotAfternoon": "Tarde (12:00 - 18:00)",
+  "omissionSlotNight": "Noche (18:00 - 24:00)",
+  "omissionSlotEarly": "Madrugada (0:00 - 6:00)",
+  "omissionMostMissedTitle": "Medicamentos más omitidos",
+  "omissionTimesCount": "{count, plural, =1{1 vez ({percent}%)} other{{count} veces ({percent}%)}}",
+  "@omissionTimesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "omissionRecommendationHeader": "Recomendación personalizada",
+  "omissionRecMorning": "La mayoría de tus omisiones ocurren por la mañana. Intenta vincular la toma de tus medicamentos con tu rutina de desayuno o coloca los medicamentos cerca de tu cafetera o cepillo de dientes.",
+  "omissionRecAfternoon": "Sueles olvidar dosis durante la tarde, probablemente por actividades laborales o salidas. Configura alarmas audibles o lleva un pastillero de bolsillo contigo.",
+  "omissionRecNight": "El horario nocturno concentra más olvidos. Vincula tu medicación con el momento de ir a la cama o activa el recordatorio inteligente antes de acostarte.",
+  "omissionRecEarly": "Tienes omisiones en horario de madrugada. Si tu tratamiento no requiere tomas nocturnas estrictas, consulta con tu médico la posibilidad de ajustar los horarios para no interrumpir tu descanso.",
+  "treatmentEveryHoursCompact": "Cada {hours}h",
+  "@treatmentEveryHoursCompact": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "treatmentEveryHoursSpaced": "Cada {hours} h",
+  "@treatmentEveryHoursSpaced": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "treatmentStartLabel": "Inicio",
+  "treatmentEndLabel": "Fin",
+  "treatmentDoseLabel": "Dosis",
+  "treatmentViewFullDetail": "Ver detalle completo del medicamento",
+  "midiStyleConciseSub": "Ideal para voz",
+  "midiStyleBalancedSub": "Claro y natural",
+  "midiStyleDetailedSub": "Más clínico",
+  "midiVoicePreviewStop": "Detener",
+  "midiVoicePreviewPlay": "Probar voz",
+  "alarmCustomCampanaTitle": "Campana Médica",
+  "alarmCustomCampanaSubtitle": "Acordes armónicos suaves de doble campana",
+  "alarmCustomClasicaTitle": "Alarma Clásica",
+  "alarmCustomClasicaSubtitle": "Timbre rítmico tradicional estilo despertador",
+  "alarmCustomDigitalTitle": "Pulso Digital",
+  "alarmCustomDigitalSubtitle": "Secuencia electrónica moderna y nítida",
+  "alarmCustomSuaveTitle": "Melodía Suave",
+  "alarmCustomSuaveSubtitle": "Arpegio tranquilo y cálido tipo marimba",
+  "optTitle": "Optimización de Alarmas",
+  "optRefreshTooltip": "Actualizar estado",
+  "optSectionDiagnosis": "Diagnóstico y Permisos",
+  "optStatusCardTitle": "Estado de Permisos y Batería",
+  "optStatusCardSubtitle": "Verifica si el sistema operativo permite que MedDue suene en segundo plano.",
+  "optBadgeNeedsSetup": "Requiere Ajustes",
+  "optBatteryTitle": "Optimización de Batería",
+  "optBatteryOk": "Sin restricciones (Óptimo)",
+  "optBatteryWarn": "Optimizada (Android puede demorar alarmas)",
+  "optActionReview": "Revisar",
+  "optActionDisable": "Desactivar",
+  "optActionConfigured": "Configurado",
+  "optActionAllow": "Permitir",
+  "optActionView": "Ver",
+  "optActionEnable": "Activar",
+  "optExactTitle": "Alarmas Exactas",
+  "optExactOk": "Permitido (Sonará a la hora programada)",
+  "optExactWarn": "Restringido (El sistema agrupa avisos)",
+  "optNotifTitle": "Notificaciones del Sistema",
+  "optNotifOk": "Activas y autorizadas",
+  "optNotifWarn": "Desactivadas (No recibirás avisos)",
+  "optFullScreenTitle": "Avisos en Pantalla Completa (Android 14+)",
+  "optFullScreenOk": "Autorizado (Enciende y muestra alarma al sonar)",
+  "optFullScreenWarn": "Restringido (Solo mostrará banner flotante)",
+  "optShortcutsTitle": "Accesos Directos del Sistema",
+  "optShortcutsSubtitle": "Abre directamente las pantallas de configuración de tu teléfono.",
+  "optShortcutBatteryTitle": "Ahorro de Batería",
+  "optShortcutBatterySub": "Selecciona \"Sin restricciones\" o \"No optimizar\"",
+  "optShortcutExactTitle": "Alarmas y Recordatorios Exactos",
+  "optShortcutExactSub": "Permitir programación de alarmas al minuto exacto",
+  "optShortcutAutoStartTitle": "Inicio Automático (Autostart)",
+  "optShortcutAutoStartSub": "Permitir ejecución tras reiniciar o limpiar memoria",
+  "optShortcutNotifTitle": "Ajustes de Notificaciones",
+  "optShortcutNotifSub": "Gestionar canales, sonido y prioridad en pantalla",
+  "optShortcutFullScreenTitle": "Avisos en Pantalla Completa",
+  "optShortcutFullScreenSub": "Permitir encendido directo de la alarma (Android 14+)",
+  "optShortcutAppInfoTitle": "Información de la App",
+  "optShortcutAppInfoSub": "Permisos del sistema, almacenamiento y pantalla completa",
+  "optSectionGuides": "Guías por Marca y Ayuda Técnica",
+  "optReasonsTitle": "¿Por qué ocurre esto en Android?",
+  "optReasonsSubtitle": "Conoce los motivos técnicos por los que el sistema puede silenciar recordatorios.",
+  "optReason1Title": "1. Suspensión y \"Doze Mode\" de Android",
+  "optReason1Desc": "Cuando la pantalla se apaga, Android suspende procesos en segundo plano. Si MedDue no tiene el permiso \"Sin restricciones\", las alarmas se silencian hasta que vuelvas a encender la pantalla.",
+  "optReason2Title": "2. Gestión estricta de memoria (Xiaomi, Samsung, Huawei)",
+  "optReason2Desc": "Las capas de personalización cierran apps de la memoria RAM automáticamente. Para evitarlo, es necesario activar \"Inicio Automático\" y fijar MedDue con candado en las aplicaciones recientes.",
+  "optReason3Title": "3. Restricción de Alarmas Exactas (Android 12+)",
+  "optReason3Desc": "En versiones modernas de Android, las apps requieren autorización explícita para programar alarmas al minuto exacto. Sin este permiso, Android puede demorarlas entre 10 y 30 minutos.",
+  "optReason4Title": "4. Pantalla de Bloqueo y Alarma Completa",
+  "optReason4Desc": "Para que la alarma despierte y encienda la pantalla completa con botones de toma y aplazamiento, la app requiere permisos de visualización sobre pantalla de bloqueo.",
+  "optBrandGuideTitle": "Guía por Fabricante",
+  "optBrandGuideSubtitle": "Dispositivo detectado: {manufacturer}. Pasos específicos según la marca:",
+  "@optBrandGuideSubtitle": {
+    "placeholders": {
+      "manufacturer": {
+        "type": "String"
+      }
+    }
+  },
+  "optBrandXiaomiStep1": "1. Toca en \"Inicio Automático\" arriba y activa MedDue.",
+  "optBrandXiaomiStep2": "2. En Ajustes > Apps > Administrar apps > MedDue > Ahorro de batería, elige \"Sin restricciones\".",
+  "optBrandXiaomiStep3": "3. En \"Otros permisos\", activa \"Mostrar en pantalla de bloqueo\" y \"Ventanas emergentes\".",
+  "optBrandXiaomiStep4": "4. En apps recientes, mantén pulsada la tarjeta de MedDue y toca el candado 🔒.",
+  "optBrandSamsungStep1": "1. En \"Ahorro de Batería\", busca MedDue y selecciona \"No restringida\".",
+  "optBrandSamsungStep2": "2. Ve a Ajustes > Cuidado del dispositivo > Batería > Límites de uso en segundo plano.",
+  "optBrandSamsungStep3": "3. En \"Aplicaciones nunca suspendidas\", toca \"+\" y añade MedDue.",
+  "optBrandHuaweiStep1": "1. Ve a Ajustes > Batería > Inicio de aplicaciones > MedDue.",
+  "optBrandHuaweiStep2": "2. Desactiva \"Gestionar automáticamente\".",
+  "optBrandHuaweiStep3": "3. Activa las 3 casillas: Inicio automático, Inicio secundario y Ejecutar en 2do plano.",
+  "optBrandOppoStep1": "1. Ve a Ajustes > Batería > Más ajustes > Uso de batería de la app > MedDue.",
+  "optBrandOppoStep2": "2. Activa \"Permitir actividad en segundo plano\" e \"Inicio automático\".",
+  "optBrandOppoStep3": "3. Bloquea la app con candado en Aplicaciones recientes.",
+  "optBrandGenericTitle": "Motorola / Google Pixel / Genérico",
+  "optBrandGenericStep1": "1. Ve a Información de la App > Uso de batería > \"Sin restricciones\".",
+  "optBrandGenericStep2": "2. Ve a Información de la App > Alarmas y recordatorios > \"Permitido\".",
+  "optBrandGenericStep3": "3. Desactiva \"Pausar actividad de la app si no se usa\".",
+  "optDontKillTitle": "Base de Datos DontKillMyApp",
+  "optDontKillSubtitle": "Consulta trucos adicionales para cualquier modelo.",
+  "optDontKillVisit": "Visitar",
+  "optDoneButton": "Entendido y Configurado",
+  "privacyHistoryDeletedSnack": "Historial de medicamentos eliminado con éxito.",
+  "privacyHistoryDeleteErrorSnack": "Error al eliminar historial: {error}",
+  "@privacyHistoryDeleteErrorSnack": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "privacyClearHistoryDialogTitle": "¿Eliminar historial médico?",
+  "privacyClearHistoryDialogBody": "Esta acción eliminará de forma permanente todos tus medicamentos registrados y sus recordatorios programados. Esta acción no se puede deshacer.\n\n¿Deseas continuar?",
+  "privacyDeleteAllButton": "Eliminar Todo",
+  "privacyChatsDeletedSnack": "Historial de chats con Midi eliminado con éxito.",
+  "privacyChatsDeleteErrorSnack": "Error al eliminar chats: {error}",
+  "@privacyChatsDeleteErrorSnack": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "privacyClearChatsDialogTitle": "¿Eliminar chats con Midi?",
+  "privacyClearChatsDialogBody": "Esta acción eliminará de forma permanente todo tu historial de conversaciones con el asistente Midi. Esta acción no se puede deshacer.\n\n¿Deseas continuar?",
+  "privacyAccountDeletedSnack": "Tu cuenta y todos tus datos fueron eliminados correctamente.",
+  "privacyAccountDeleteErrorFallback": "Error al eliminar la cuenta.",
+  "privacyGoogleReauthErrorFallback": "Error al reautenticar con Google.",
+  "privacyReauthTitle": "Confirma tu contraseña",
+  "privacyReauthBody": "Por motivos de seguridad, introduce tu contraseña actual para confirmar la eliminación definitiva de tu cuenta:",
+  "privacyReauthPasswordLabel": "Contraseña",
+  "privacyReauthConfirmButton": "Confirmar Eliminación",
+  "privacyDeleteAccountDialogTitle": "¿Eliminar cuenta permanentemente?",
+  "privacyDeleteAccountDialogBody": "Esta acción es definitiva e IRREVERSIBLE.\n\nSe eliminarán permanentemente de la base de datos de MedDue:\n• Tu cuenta y credenciales de acceso\n• Todos tus tratamientos y recordatorios\n• Tus perfiles de cuidadores o mascotas gestionados\n• Tu historial médico y de consultas con Midi\n\n¿Estás seguro de que deseas continuar?",
+  "privacyDeleteMyAccountButton": "Eliminar Mi Cuenta",
+  "tutorialGuideCloseTooltip": "Cerrar guía",
+  "tutorialIllusCoreLosartan": "Losartán 50 mg",
+  "tutorialIllusCoreVitaminD": "Vitamina D3",
+  "tutorialIllusCoreCalendarSync": "Vista semanal y mensual sincronizada",
+  "tutorialIllusCoreOptimalAdh": "Adherencia óptima",
+  "tutorialIllusCoreStreak": "Racha de 14 días sin olvidar tus tomas.",
+  "tutorialIllusCoreMidiQ": "“¿Puedo tomar este medicamento con el desayuno?”",
+  "tutorialIllusCaregiverGrandpa": "Abuelo Carlos",
+  "tutorialIllusCaregiverMyProfile": "Mi Perfil",
+  "tutorialIllusCaregiverAll": "Todos",
+  "tutorialIllusCaregiverShortName": "Abuelo",
+  "tutorialIllusCaregiverLinked": "Abuelo Carlos · Familiar vinculado",
+  "tutorialIllusCaregiverLiveQr": "Vinculado en vivo por QR o enlace",
+  "tutorialIllusAnimalAlert": "⚠️ Dosis pendiente para Michi",
+  "tutorialIllusCaregiverAlert": "⚠️ Abuelo Carlos aún no marcó su dosis",
+  "tutorialIllusAlertDelay": "Pasaron 5 min. Puedes marcarla o avisarle.",
+  "tutorialIllusActionTake": "Tomar",
+  "tutorialIllusActionSkip": "Omitir",
+  "tutorialIllusActionSnooze": "Aplazar",
+  "tutorialIllusHideMyProfile": "Ocultar \"Mi Perfil\": Desactivado (tus recetas siguen visibles)",
+  "tutorialIllusAnimalCardTitle": "Michi · Felino",
+  "tutorialIllusAnimalCardSub": "4.2 kg · Box 3 · Chip activo",
+  "tutorialIllusFamilyChip": "Familia",
+  "tutorialIllusPetsChip": "Mascotas",
+  "tutorialIllusVetTeamSync": "Equipo Veterinario sincronizado en tiempo real",
+  "tutorialIllusProUnlimited": "Recetas y perfiles ilimitados",
+  "tutorialIllusProWidgets": "Widgets interactivos en inicio",
+  "tutorialIllusProMidiVoice": "Asistente Midi IA con voz en tiempo real",
+  "tutorialIllusProPdfReady": "Informe clínico de adherencia listo en PDF",
+  "tutorialIllusProShareTitle": "Comparte por QR o enlace",
+  "tutorialIllusProShareSub": "Hasta 5 familiares o 50 miembros de equipo.",
+  "qrTeamSheetTitle": "Equipo y acceso compartido",
+  "qrPlanSeatsTitle": "Cupos del plan",
+  "qrPlanSeatsCount": "{used} de {total} usuarios",
+  "@qrPlanSeatsCount": {
+    "placeholders": {
+      "used": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "qrLinkedMembersTitle": "Miembros vinculados ({count})",
+  "@qrLinkedMembersTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "qrEmptyMembersCaregiver": "Aún no hay miembros unidos. Cuando escaneen tu QR aparecerán aquí y en Modo Cuidador automáticamente.",
+  "qrEmptyMembersSimple": "Aún no hay miembros unidos. Cuando escaneen tu QR aparecerán aquí.",
+  "qrMemberStatusActive": "Activo",
+  "qrMemberStatusInvited": "Invitado",
+  "qrCaregiverModeBadge": "Modo Cuidador",
+  "qrAlertDelayBadge": "Alerta +{minutes}m",
+  "@qrAlertDelayBadge": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "qrEditMemberTooltip": "Editar miembro",
+  "qrRemoveAccessTooltip": "Quitar acceso",
+  "qrScanInstruction": "Pide a tu equipo o familia escanear este QR o ingresar el código en MedDue Pro.",
+  "qrRegenerateTooltip": "Regenerar código QR",
+  "qrCopyCodeButton": "Copiar código",
+  "qrCopyLinkButton": "Copiar enlace",
+  "qrShareInviteButton": "Compartir invitación",
+  "qrInviteByEmailHeader": "Invitar por correo electrónico",
+  "qrEmailHint": "correo@clinica.com",
+  "qrAddMemberButton": "Agregar",
+  "qrShareMessageBody": "¡Únete a mi plan {groupName} en MedDue! 🎉\n\nAbre o copia este enlace en MedDue Pro:\n{inviteLink}\n\nO ingresa el código: {code}",
+  "@qrShareMessageBody": {
+    "placeholders": {
+      "groupName": {
+        "type": "String"
+      },
+      "inviteLink": {
+        "type": "String"
+      },
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "qrShareSubject": "Invitación a {groupName} en MedDue",
+  "@qrShareSubject": {
+    "placeholders": {
+      "groupName": {
+        "type": "String"
+      }
+    }
+  },
+  "qrFamilyNameDialogTitle": "Nombre de la familia",
+  "qrOrgNameDialogTitle": "Nombre del equipo / organización",
+  "qrFamilyNameHint": "Ej: Familia Pérez",
+  "qrOrgNameHint": "Ej: Clínica San Rafael",
+  "qrOrgNameResetSnack": "Nombre restablecido al predeterminado del plan",
+  "qrOrgNameUpdatedSnack": "Nombre actualizado a \"{name}\"",
+  "@qrOrgNameUpdatedSnack": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "qrOrgNameErrorSnack": "No se pudo actualizar el nombre: {error}",
+  "@qrOrgNameErrorSnack": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "qrEditMemberTitle": "Editar miembro",
+  "qrMemberNameLabel": "Nombre o apodo",
+  "qrMemberNameHint": "Ej: Abuelo Carlos",
+  "qrMemberRoleLabel": "Rol en el grupo",
+  "qrMissedAlertTitle": "Avisarme si no toma su dosis",
+  "qrMissedAlertDesc": "Recibe una notificación si pasa el tiempo y no marca su toma, para recordarle o marcarla tú.",
+  "qrMemberUpdatedSnack": "Miembro actualizado correctamente",
+  "qrMemberUpdateErrorSnack": "No se pudo actualizar el miembro: {error}",
+  "@qrMemberUpdateErrorSnack": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "qrInvalidEmailSnack": "Ingresa un correo electrónico válido.",
+  "qrInviteRegisteredSnack": "Invitación registrada para {email}",
+  "@qrInviteRegisteredSnack": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "qrRemoveMemberTitle": "¿Quitar a {name} del grupo?",
+  "@qrRemoveMemberTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "qrRemoveMemberBody": "Esta persona perderá el acceso compartido a MedDue Pro hasta que vuelva a ser invitada.",
+  "qrRemoveButton": "Quitar",
+  "qrMemberRemovedSnack": "{name} fue removido del grupo",
+  "@qrMemberRemovedSnack": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "qrMemberRemoveErrorSnack": "No se pudo quitar al usuario: {error}",
+  "@qrMemberRemoveErrorSnack": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "qrRegeneratedSnack": "Nuevo código QR generado. El anterior fue desactivado.",
+  "qrRegenerateErrorSnack": "Error al regenerar código: {error}",
+  "@qrRegenerateErrorSnack": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "qrScannerCloseTooltip": "Cerrar escáner",
+  "qrScannerTorchTooltip": "Linterna",
+  "qrScannerHint": "Apunta al código QR de tu familia, clínica, veterinaria u hospital para activar tu acceso.",
+  "planFullPersonal": "MedDue Pro Personal",
+  "planFullFamily": "MedDue Pro Familiar",
+  "planFullVet": "MedDue Veterinarias",
+  "planFullClinic": "MedDue Clínicas",
+  "planFullHospital": "MedDue Hospitales",
+  "cgManagePatientsTitle": "Gestión de Pacientes",
+  "cgManagePetsTitle": "Gestión de Mascotas / Pacientes",
+  "cgAddPatientButton": "Agregar Paciente",
+  "cgAddPetButton": "Agregar Mascota",
+  "cgSummaryPatientsTitle": "Resumen de Pacientes",
+  "cgSummaryPetsTitle": "Resumen de Mascotas",
+  "cgModeBadgeAnimals": "Modo Animales",
+  "cgModeBadgeClinical": "Modo Clínico",
+  "cgModeBadgeFamily": "Modo Familiar",
+  "cgStatTotal": "Total",
+  "cgStatMicrochip": "Con Microchip",
+  "cgStatInRoom": "En Habitación",
+  "cgStatLinked": "Vinculados",
+  "cgListPatientsTitle": "Listado de Pacientes",
+  "cgListPetsTitle": "Listado de Mascotas",
+  "cgEmptyPatientsTitle": "No tienes pacientes registrados",
+  "cgEmptyPetsTitle": "No tienes mascotas registradas",
+  "cgEmptyPatientsDesc": "Agrega pacientes familiares o de hospital para gestionar sus medicamentos.",
+  "cgEmptyPetsDesc": "Agrega a tus mascotas o pacientes veterinarios para gestionar sus medicamentos y dosis.",
+  "cgAddFirstPatient": "Agregar Primer Paciente",
+  "cgAddFirstPet": "Agregar Primera Mascota",
+  "cgBadgeRoom": "Hab: {room}",
+  "@cgBadgeRoom": {
+    "placeholders": {
+      "room": {
+        "type": "String"
+      }
+    }
+  },
+  "cgBadgeBox": "Box: {box}",
+  "@cgBadgeBox": {
+    "placeholders": {
+      "box": {
+        "type": "String"
+      }
+    }
+  },
+  "cgBadgeChip": "Chip: {chip}",
+  "@cgBadgeChip": {
+    "placeholders": {
+      "chip": {
+        "type": "String"
+      }
+    }
+  },
+  "cgBadgeLinked": "Vinculado",
+  "cgBadgeAllergies": "Alergias: {allergies}",
+  "@cgBadgeAllergies": {
+    "placeholders": {
+      "allergies": {
+        "type": "String"
+      }
+    }
+  },
+  "cgBadgeHasNotes": "Con notas",
+  "cgDeletePatientTitle": "Eliminar Paciente",
+  "cgDeletePetTitle": "Eliminar Mascota",
+  "cgDeletePatientBody": "¿Estás seguro de que deseas eliminar a \"{name}\"?\n\nEsta acción borrará permanentemente sus medicamentos e historial asociados.",
+  "@cgDeletePatientBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "cgDeletePetBody": "¿Estás seguro de que deseas eliminar a \"{name}\"?\n\nEsta acción borrará permanentemente sus medicamentos y tratamientos asociados.",
+  "@cgDeletePetBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "cgDeletedPatientSnack": "Paciente eliminado exitosamente.",
+  "cgDeletedPetSnack": "Mascota eliminada exitosamente.",
+  "cgDeleteErrorSnack": "Error al eliminar: {error}",
+  "@cgDeleteErrorSnack": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "cgEditPatientTitle": "Editar Paciente",
+  "cgEditPetTitle": "Editar Mascota / Animal",
+  "cgAddPetPageTitle": "Agregar Mascota / Animal",
+  "cgTabManagedProfile": "Perfil Gestionado",
+  "cgTabPetProfile": "Perfil de Mascota",
+  "cgTabLinkEmail": "Vincular por Correo",
+  "cgTabLinkTutor": "Vincular Tutor",
+  "cgLinkExistingTitle": "Vincular Cuenta Existente",
+  "cgLinkExistingSubtitle": "El usuario debe tener una cuenta registrada en MedDue",
+  "cgLinkEmailLabel": "Correo electrónico del usuario",
+  "cgLinkEmailHint": "ejemplo@correo.com",
+  "cgLinkUserButton": "Vincular Usuario",
+  "cgSectionMainInfo": "Información Principal",
+  "cgSectionPetInfo": "Información de la Mascota",
+  "cgPatientNameLabel": "Nombre / Alias del Paciente",
+  "cgPetNameLabel": "Nombre de la Mascota / Animal",
+  "cgPatientNameHint": "Ej: Juan David",
+  "cgPetNameHint": "Ej: Max, Luna, Toby",
+  "cgSpeciesLabel": "Especie",
+  "cgSpecifySpeciesLabel": "Especificar Especie",
+  "cgSpecifySpeciesHint": "Ej: Hurón, Loro, Erizo",
+  "cgBreedLabel": "Raza / Cruce (Opcional)",
+  "cgBreedHint": "Ej: Golden Retriever, Siamés, Mestizo",
+  "cgWeightLabel": "Peso en kg (Opcional)",
+  "cgWeightHint": "Ej: 14.5",
+  "cgMicrochipLabel": "Microchip / ID (Opcional)",
+  "cgMicrochipHint": "Ej: 981098...",
+  "cgRoleStatusLabel": "Rol / Estado",
+  "cgRelationshipRoleLabel": "Relación / Rol",
+  "cgFamilyRelationLabel": "Relación Familiar",
+  "cgSpecifyRelLabel": "Especificar Relación / Rol",
+  "cgSpecifyRelHintAnimal": "Ej: En acogida temporal",
+  "cgSpecifyRelHintHuman": "Ej: Tío, Cuidador",
+  "cgVetAreaLabel": "Área / Sala Veterinaria",
+  "cgCategoryFloorLabel": "Categoría / Piso",
+  "cgSpecifyAreaLabel": "Especificar Área/Sala",
+  "cgSpecifyCategoryLabel": "Especificar Categoría/Piso",
+  "cgSpecifyAreaHint": "Ej: Quirófano, Hospitalización",
+  "cgSpecifyCategoryHint": "Ej: Pabellón Sur, Terapia Intensiva",
+  "cgCageBoxLabel": "Jaula / Box / Canil (Opcional)",
+  "cgRoomBedLabel": "Habitación / Cama",
+  "cgCageBoxHint": "Ej: Box 3, Jaula B",
+  "cgRoomBedHint": "Ej: 204B",
+  "cgSectionMedInfo": "Información Médica (Opcional)",
+  "cgSectionVetInfo": "Información Veterinaria (Opcional)",
+  "cgBloodTypeLabel": "Tipo de Sangre",
+  "cgSpecifyBloodLabel": "Especificar Tipo de Sangre",
+  "cgAllergiesLabelHuman": "Alergias o Observaciones",
+  "cgAllergiesLabelAnimal": "Alergias o Contraindicaciones",
+  "cgAllergiesHintHuman": "Ej: Penicilina, Intolerancia a la lactosa",
+  "cgAllergiesHintAnimal": "Ej: Ivermectina, Alergia al pollo",
+  "cgVetNotesLabel": "Notas Clínicas / Indicaciones del Veterinario",
+  "cgVetNotesHint": "Ej: No bañar por 10 días, suministrar pastillas con paté...",
+  "cgColorIdentifier": "Color Identificador",
+  "cgSaveChanges": "Guardar Cambios",
+  "cgSavePatient": "Guardar Paciente",
+  "cgSavePet": "Guardar Mascota",
+  "cgEmailRequiredSnack": "Por favor ingresa un correo electrónico.",
+  "cgUserNotFoundSnack": "No se encontró ningún usuario con ese correo.",
+  "cgCannotLinkSelfSnack": "No puedes vincularte a ti mismo.",
+  "cgUserLinkedSnack": "¡Usuario {name} vinculado con éxito!",
+  "@cgUserLinkedSnack": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "cgLinkErrorSnack": "Error al vincular: {error}",
+  "@cgLinkErrorSnack": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "cgPatientNameRequiredSnack": "El nombre del paciente es obligatorio.",
+  "cgPetNameRequiredSnack": "El nombre de la mascota es obligatorio.",
+  "cgPatientUpdatedSnack": "¡Paciente actualizado con éxito!",
+  "cgPetUpdatedSnack": "¡Mascota/Animal actualizada con éxito!",
+  "cgPatientAddedSnack": "¡Paciente agregado con éxito!",
+  "cgPetAddedSnack": "¡Mascota/Animal agregada con éxito!",
+  "cgSaveErrorSnack": "Error al guardar: {error}",
+  "@cgSaveErrorSnack": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "cgOptUnknown": "No lo sé",
+  "cgOptCustom": "Personalizado",
+  "cgRelChild": "Hijo/a",
+  "cgRelParent": "Padre/Madre",
+  "cgRelGrandparent": "Abuelo/a",
+  "cgRelPartner": "Pareja",
+  "cgRelSibling": "Hermano/a",
+  "cgRelPatient": "Paciente",
+  "cgRelResident": "Residente",
+  "cgRelLinkedFamily": "Familiar Vinculado",
+  "cgRelLinkedTutor": "Tutor Vinculado",
+  "cgRelOwnPet": "Mascota propia",
+  "cgRelClinicPet": "Paciente en clínica",
+  "cgRelObservation": "En observación",
+  "cgRelAdoption": "En adopción",
+  "cgCatFloor": "Piso {num}",
+  "@cgCatFloor": {
+    "placeholders": {
+      "num": {
+        "type": "String"
+      }
+    }
+  },
+  "cgCatWing": "Pabellón {wing}",
+  "@cgCatWing": {
+    "placeholders": {
+      "wing": {
+        "type": "String"
+      }
+    }
+  },
+  "cgSpecDog": "Canino (Perro)",
+  "cgSpecCat": "Felino (Gato)",
+  "cgSpecHorse": "Equino (Caballo)",
+  "cgSpecBovine": "Bovino",
+  "cgSpecBird": "Ave",
+  "cgSpecRodent": "Roedor / Conejo",
+  "cgSpecPorcine": "Porcino",
+  "cgSpecExotic": "Exótico",
+  "cgDialogEditPerson": "Editar Persona",
+  "cgDialogAddPerson": "Agregar Persona",
+  "cgDialogTabLinkEmail": "Vincular (Correo)",
+  "cgDialogTabCreateLocal": "Crear Local",
+  "cgDialogSaveProfile": "Guardar Perfil",
+  "cgDialogLinkDesc": "Vincular con un usuario existente de MedDue.",
+  "cgDialogLocalDesc": "Crear un perfil gestionado enteramente por ti.",
+  "cgDialogEmailLabel": "Correo electrónico",
+  "cgDialogNameAliasLabel": "Nombre / Alias",
+  "cgDialogNameAliasHint": "Ej: Mamá, Juan",
+  "cgDialogRelIdLabel": "Relación / Identificador",
+  "cgDialogKinshipLabel": "Parentesco",
+  "cgDialogSpecifyRelLabel": "Especificar Relación",
+  "cgDialogBloodOptLabel": "Tipo de Sangre (Opcional)",
+  "cgDialogAllergiesOptLabel": "Alergias (Opcional)",
+  "cgDialogAllergiesShortHint": "Ej: Penicilina",
+  "cgDialogLinkedSuccess": "Perfil vinculado exitosamente",
+  "cgDialogUpdatedSuccess": "Perfil actualizado exitosamente",
+  "cgDialogCreatedSuccess": "Perfil creado exitosamente",
+  "cgDialogUserNotFound": "Usuario no encontrado.",
+  "cgDialogCannotLinkOwn": "No puedes vincular tu propia cuenta.",
+  "onbPrevStepTooltip": "Paso anterior",
+  "onbCloseTooltip": "Cerrar asistente",
+  "onbRemovePhoto": "Quitar foto",
+  "onbWelcomeHeading": "Bienvenido a MedDue",
+  "onbWelcomeSub": "Tu asistente inteligente para no olvidar ninguna toma y cuidar de los tuyos.",
+  "onbPillar1Title": "Puntualidad sin internet",
+  "onbPillar1Sub": "Alarmas exactas incluso sin señal o en modo avión.",
+  "onbPillar2Title": "Privacidad médica blindada",
+  "onbPillar2Sub": "Tus tratamientos y recetas están protegidos y aislados.",
+  "onbPillar3Title": "Personal, cuidador y mascotas",
+  "onbPillar3Sub": "Gestiona tus tomas o las de tus seres queridos en un solo lugar.",
+  "onbMedicalNotice": "Aviso médico: MedDue es una herramienta de recordatorio y registro. No es un dispositivo médico ni sustituye el criterio de tu médico tratante.",
+  "onbTermsPill": "Términos de Uso",
+  "onbPrivacyPill": "Privacidad",
+  "onbAcceptPrefix": "He leído y acepto los ",
+  "onbAcceptTermsLink": "Términos de Servicio",
+  "onbAcceptAnd": " y la ",
+  "onbAcceptPrivacyLink": "Política de Privacidad",
+  "onbAcceptSuffix": " de MedDue.",
+  "onbTrustFooter": "Google Play • RGPD • Sin venta de datos médicos",
+  "onbPurposeHeaderTitle": "¿Para qué usarás MedDue?",
+  "onbPurposeHeaderSub": "Adaptaremos los colores, la pantalla principal y las funciones a tu día a día.",
+  "onbPurposePersonalTitle": "Para mí (Uso Personal)",
+  "onbPurposePersonalSub": "Registra tus propios medicamentos, recetas y sigue tu adherencia diaria.",
+  "onbPurposeCaregiverTitle": "Soy Cuidador / Familiar",
+  "onbPurposeCaregiverSub": "Gestiona las tomas de tus padres, hijos o pacientes en perfiles separados.",
+  "onbCareTypeLabel": "Tipo de cuidado",
+  "onbCareTypeFamily": "Familiar",
+  "onbCareTypeClinical": "Clínico",
+  "onbPurposeAnimalTitle": "Mascotas y Animales",
+  "onbPurposeAnimalSub": "Controla dosis, vacunas y tratamientos veterinarios de forma dedicada.",
+  "onbAnimalModeLabel": "Modalidad",
+  "onbAnimalModeHome": "Hogar",
+  "onbAnimalModeVet": "Veterinaria",
+  "onbStyleHeaderTitle": "Elige tu estilo visual",
+  "onbStyleHeaderSub": "Así se verá tu pantalla de Recetas y la barra de navegación.",
+  "onbStyleModern": "Moderna",
+  "onbStyleClassic": "Clásica",
+  "onbStyleAccessible": "Accesible",
+  "onbStyleModernDesc": "Barra flotante tipo cápsula y botón + integrado.",
+  "onbStyleClassicDesc": "Barra inferior sólida y botón + sobre la derecha.",
+  "onbStyleAccessibleDesc": "Máxima legibilidad y confort táctil para uso diario sencillo.",
+  "onbTagLargeText": "Texto grande",
+  "onbTagLargeButtons": "Botones amplios",
+  "onbTagHighContrast": "Alto contraste",
+  "onbCalHeaderTitle": "Vista de calendario",
+  "onbCalHeaderSub": "Elige cuántos días ver a la vez en tu calendario de tomas.",
+  "onbCalWeekly": "Semanal",
+  "onbCalBiweekly": "Quincenal",
+  "onbCalMonthly": "Mensual",
+  "onbCalWeeklyDesc": "Muestra 1 semana y deja más espacio para tus dosis.",
+  "onbCalBiweeklyDesc": "Muestra 2 semanas seguidas para planificar mejor.",
+  "onbCalMonthlyDesc": "Vista completa del mes con estados por cada día.",
+  "onbThemeHeaderTitle": "Tema de pantalla",
+  "onbThemeHeaderSub": "Ajusta el brillo de MedDue según tu preferencia o la hora del día.",
+  "onbThemeLight": "Claro",
+  "onbThemeDark": "Oscuro",
+  "onbThemeSystem": "Sistema",
+  "onbThemeLightDesc": "Superficies luminosas y frescas para usar de día.",
+  "onbThemeDarkDesc": "Descansa la vista en ambientes con poca luz.",
+  "onbThemeSystemDesc": "Sigue el modo claro u oscuro configurado en tu móvil.",
+  "onbRemHeaderTitle": "¿Cómo quieres tus avisos?",
+  "onbRemHeaderSub": "Elige la intensidad de alerta para tus tomas.",
+  "onbRemAlarm": "Alarma",
+  "onbRemActive": "Activo",
+  "onbRemInfo": "Informativo",
+  "onbRemAlarmDesc": "Suena en bucle como despertador y enciende la pantalla.",
+  "onbRemActiveDesc": "Notificación interactiva para Tomar, Omitir o Aplazar.",
+  "onbRemInfoDesc": "Aviso discreto ideal si ya tienes una rutina fija diaria.",
+  "onbSnoozeLabel": "Aplazar:",
+  "onbHideNamesOnLock": "Ocultar nombres en bloqueo",
+  "onbPermHeaderTitle": "Activa los permisos clave",
+  "onbPermHeaderSub": "Para que tus recordatorios suenen puntuales incluso con el teléfono bloqueado.",
+  "onbPermAllReadyTitle": "Todo listo para avisarte a tiempo",
+  "onbPermAllReadySub": "Tus notificaciones y alarmas están configuradas correctamente.",
+  "onbPermQuickTitle": "Configuración rápida",
+  "onbPermQuickSub": "Concede los avisos básicos en un toque antes de ajustar opciones del sistema.",
+  "onbPermRequestBtn": "Solicitar permisos del sistema",
+  "onbPermNotifTitle": "Notificaciones",
+  "onbPermNotifSub": "Recibe avisos puntuales y botones rápidos para tus tomas.",
+  "onbPermNotifSubIos": "Recibe avisos puntuales y recordatorios de tus medicamentos.",
+  "onbPermExactTitle": "Alarmas exactas",
+  "onbPermExactSub": "Suena en el minuto exacto sin retrasos del sistema.",
+  "onbPermBatteryTitle": "Batería sin restricciones",
+  "onbPermBatterySub": "Evita que el teléfono silencie MedDue en segundo plano.",
+  "onbPermFullTitle": "Avisos a pantalla completa",
+  "onbPermFullSub": "Enciende la pantalla como un despertador cuando llega una toma.",
+  "onbPermLaterHint": "Puedes continuar y ajustarlos más tarde desde Opciones.",
+  "onbPermPillReady": "Listo",
+  "onbPermPillEnable": "Activar",
+  "onbSummaryGreeting": "¡Todo listo, {name}!",
+  "@onbSummaryGreeting": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "onbSummarySub": "Toca cualquier fila si quieres ajustar un detalle antes de guardar.",
+  "onbSummaryRowProfile": "Perfil",
+  "onbSummaryRowPurpose": "Propósito",
+  "onbSummaryRowStyle": "Estilo",
+  "onbSummaryRowCalendar": "Calendario",
+  "onbSummaryRowTheme": "Tema",
+  "onbSummaryRowAlerts": "Alertas",
+  "onbSummaryRowPerms": "Permisos",
+  "onbSummaryPrivate": "Privado",
+  "onbSummaryVisible": "Visible",
+  "onbSummaryPermsPending": "Pendientes por activar",
+  "onbSummaryPermsActive": "Todos activos",
+  "onbSummaryPermWarn": "Hay permisos de alerta pendientes. Toca aquí para activarlos cuando quieras.",
+  "onbSummaryAnimalsPrefix": "Animales",
+  "onbSummaryCaregiverPrefix": "Cuidador",
+  "onbMockPlanToday": "Aquí está tu plan para este día",
+  "onbMockSampleDate": "Jueves, 22 de oct",
+  "onbMockSampleDateShort": "Jue, 22 de octubre",
+  "onbMockSampleMonth": "octubre de 2026",
+  "onbMockDaySummary": "Resumen del día",
+  "onbMockStatPend": "PEND.",
+  "onbMockStatTaken": "TOMADAS",
+  "onbMockStatAdh": "ADHER.",
+  "onbMockDosesOfDay": "Dosis del día",
+  "onbMockMedsOfDay": "Medicamentos del día",
+  "onbMockDoseProgress": "3 de 5 dosis",
+  "onbMockDoseDetail1": "Cada 8h • 1 Emulsión",
+  "onbMockDoseDetail2": "Cada 8h • 1 Sobre",
+  "onbMockOverallPerf": "Tu desempeño general",
+  "onbMockDoseRatio": "211 / 337 dosis",
+  "onbMockOnTimeDesc": "Dosis tomadas a tiempo",
+  "onbMockClinicalGoal": "Meta clínica: 80%",
+  "onbMockCapTaken": "63% a tiempo",
+  "onbMockCapMissed": "33% sin tomar",
+  "onbMockCapSnoozed": "Pospuestas",
+  "onbMockCapNotified": "Por confirmar",
+  "onbMockZeroDays": "0 días",
+  "onbMockNoStreak": "Sin racha",
+  "onbMockMorningMiss": "Olvidos matutinos",
+  "onbMockViewAnalysis": "Ver análisis →",
+  "onbMockIntWeek": "Sem",
+  "onbMockIntMonth": "Mes",
+  "onbMockIntYear": "Año",
+  "onbMockIntAll": "Todo",
+  "onbMockNavRx": "Receta",
+  "onbMockNavCal": "Cal.",
+  "onbMockNavProg": "Prog.",
+  "onbMockAlarmBanner": "ALARMA DE MEDICAMENTO",
+  "onbMockHiddenTitle": "Medicamento programado",
+  "onbMockHiddenSub": "Oculto por privacidad",
+  "onbMockMedDetail": "1 tableta • Hora de tu toma",
+  "onbMockTakeDose": "Tomar Dosis",
+  "onbMockSnoozeBtn": "Aplazar {minutes}m",
+  "@onbMockSnoozeBtn": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "onbMockNow": "ahora",
+  "loadingUserData": "Cargando datos del usuario...",
+  "registerTermsPrefix": "Al registrarte, podrás personalizar tu experiencia y aceptar los ",
+  "registerTermsAnd": " y la ",
+  "registerGoogleUnexpectedError": "Error inesperado al registrarse con Google: {error}",
+  "@registerGoogleUnexpectedError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "authNoActiveSession": "No hay ninguna sesión activa.",
+  "authSignInError": "Error al iniciar sesión: {error}",
+  "@authSignInError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "authSignUpError": "Error al crear la cuenta: {error}",
+  "@authSignUpError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "authSignOutError": "Error al cerrar sesión: {error}",
+  "@authSignOutError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "authGoogleCancelled": "Inicio de sesión con Google cancelado o sin respuesta.",
+  "authGoogleReauthCancelled": "Reautenticación con Google cancelada.",
+  "authGoogleReauthError": "Error de reautenticación con Google: {error}",
+  "@authGoogleReauthError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "authGoogleNoToken": "No se pudo obtener el token de Google. Verifica Play Services y configuración OAuth/SHA-1 en Firebase.",
+  "authGoogleDevError": "Google Sign-In rechazado (Error 10 / DEVELOPER_ERROR). Falta registrar la huella SHA-1 o SHA-256 en Firebase Console para com.meditime.app.",
+  "authGoogleUnexpectedError": "Error inesperado al iniciar sesión con Google: {error}",
+  "@authGoogleUnexpectedError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "authGoogleSignInError": "Error al iniciar sesión con Google: {error}",
+  "@authGoogleSignInError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "authGoogleAuthError": "Error de autenticación con Google",
+  "authWrongPasswordReauth": "Contraseña incorrecta. Por favor, verifica tus credenciales.",
+  "authDeleteAccountError": "Error al eliminar la cuenta: {error}",
+  "@authDeleteAccountError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "authDeleteAccountCodeError": "Error al eliminar la cuenta ({code}): {message}",
+  "@authDeleteAccountCodeError": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      },
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "authGenericPlatformError": "Error de plataforma",
+  "authGenericFailure": "Fallo de autenticación",
+  "midiReportTitle": "Reportar error en Midi",
+  "midiReportSubtitle": "Tu reporte nos ayuda a mejorar la precisión y seguridad.",
+  "midiReportQuestion": "¿Qué salió mal?",
+  "midiReportDetailsLabel": "Detalles adicionales (opcional)",
+  "midiReportDetailsHint": "Describe brevemente qué ocurrió o qué esperabas...",
+  "midiReportSubmitButton": "Enviar reporte",
+  "midiReportErrorSnack": "No se pudo enviar el reporte. Verifica tu conexión e inténtalo de nuevo.",
+  "midiReportSuccessSnack": "¡Gracias! Recibimos tu reporte sobre Midi.",
+  "midiCatIncorrectInfo": "Información incorrecta",
+  "midiCatDoseError": "Error de dosis / horario",
+  "midiCatVoiceIssue": "Problema de voz",
+  "midiCatAppBug": "Falla de la app",
+  "midiCatOther": "Otro",
+  "chatBubbleStopTooltip": "Detener",
+  "chatBubbleListenTooltip": "Escuchar",
+  "chatBubbleStopLabel": "Detener lectura de voz",
+  "chatBubbleListenLabel": "Escuchar respuesta",
+  "chatBubbleRegenerateTooltip": "Regenerar",
+  "chatBubbleRegenerateLabel": "Regenerar respuesta",
+  "chatBubbleReportTooltip": "Reportar error",
+  "chatBubbleReportLabel": "Reportar error en respuesta",
+  "chatBubbleCopiedTooltip": "Copiado",
+  "chatBubbleCopyTooltip": "Copiar",
+  "chatBubbleCopyLabel": "Copiar mensaje",
+  "chatHistoryBackTooltip": "Volver al chat",
+  "chatHistoryTooltip": "Historial",
+  "chatHistoryTitle": "Historial de Chats",
+  "chatHistorySearchHint": "Buscar en el historial...",
+  "chatHistoryLoginRequired": "Inicia sesión para ver tu historial.",
+  "chatHistoryEmpty": "No hay chats anteriores.",
+  "chatHistoryNoMatches": "No se encontraron coincidencias.",
+  "chatHistoryUntitled": "Sin título",
+  "chatHistoryDeleteTitle": "Eliminar chat",
+  "chatHistoryDeleteConfirm": "¿Estás seguro de que quieres eliminar esta conversación?",
+  "chatHistoryNewChat": "Nuevo Chat",
+  "chatMidiSpeaking": "Midi está hablando...",
+  "chatRecordingStartError": "Error al iniciar grabación: {error}",
+  "@chatRecordingStartError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "chatTranscribeError": "Error al transcribir: {error}",
+  "@chatTranscribeError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "chatSaveError": "Error al guardar: {error}",
+  "@chatSaveError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "chatErrMissingGroqKey": "Falta configurar la clave de Groq API (--dart-define=GROQ_API_KEY=tu_clave).",
+  "chatErrInvalidGroqKey": "La clave de Groq no es válida o expiró (Error 401). Verifica tu clave en console.groq.com.",
+  "chatErrTooLarge": "El mensaje fue demasiado extenso (Error 413). Intenta con una pregunta más corta o inicia una nueva conversación para limpiar el contexto.",
+  "chatErrRateLimit": "Se alcanzó el límite gratuito temporal de Groq (Error 429). Espera un minuto e inténtalo nuevamente.",
+  "chatErrModelNotFound": "El modelo de IA solicitado no está disponible temporalmente en tu cuenta de Groq (Error 404).",
+  "chatErrTimeout": "La respuesta tardó demasiado. Verifica tu conexión a internet e inténtalo de nuevo.",
+  "chatErrGeneric": "No fue posible generar una respuesta. Detalle técnico: {error}",
+  "@chatErrGeneric": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "chatQuotaExceededTitle": "Límite diario alcanzado",
+  "chatQuotaExceededPremium": "Has alcanzado el límite de seguridad de {limit} consultas diarias con Midi. Tu cuota se reiniciará automáticamente a las 00:00.",
+  "@chatQuotaExceededPremium": {
+    "placeholders": {
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "chatQuotaExceededFree": "Has completado tus {freeLimit} consultas diarias gratuitas con Midi. Tu cuota se renovará automáticamente a medianoche.\n\nPuedes actualizar a MedDue Premium para disfrutar de hasta {premiumLimit} consultas diarias y respuestas prioritarias.",
+  "@chatQuotaExceededFree": {
+    "placeholders": {
+      "freeLimit": {
+        "type": "int"
+      },
+      "premiumLimit": {
+        "type": "int"
+      }
+    }
+  },
+  "chatQuotaUnderstood": "Entendido",
+  "chatQuotaViewPremium": "Ver Planes Premium",
+  "chatQuotaSourceExpanded": "consultas ampliadas con el asistente de IA Midi",
+  "chatQuotaSourceUpTo": "hasta {limit} consultas diarias con el asistente Midi",
+  "@chatQuotaSourceUpTo": {
+    "placeholders": {
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "chatLimitsBadgeFree": "Gratuito",
+  "chatLimitsTitle": "Límites de uso y configuración rápida",
+  "chatLimitsUsedToday": "Consultas utilizadas hoy",
+  "chatLimitsAvailable": "{count} consultas disponibles",
+  "@chatLimitsAvailable": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatLimitsResetAt": "Reinicia a las 00:00",
+  "chatLimitsUpgradeButton": "Ampliar límite con Premium",
+  "chatLimitsStyleLabel": "Estilo de respuesta",
+  "chatLimitsVoiceTitle": "Voz neuronal y velocidad",
+  "chatLimitsVoiceSubtitle": "Elige y prueba las voces disponibles",
+  "chatLimitsTooltip": "Límites y configuración de Midi ({remaining}/{limit} disponibles)",
+  "@chatLimitsTooltip": {
+    "placeholders": {
+      "remaining": {
+        "type": "int"
+      },
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "chatBannerPetAssisting": "Modo Mascotas • Asistiendo a {name} ({species}{weight})",
+  "@chatBannerPetAssisting": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "species": {
+        "type": "String"
+      },
+      "weight": {
+        "type": "String"
+      }
+    }
+  },
+  "chatBannerPetDefaultSpecies": "Mascota",
+  "chatBannerPetGeneral": "Modo Mascotas • Vista General ({count} mascotas registradas)",
+  "@chatBannerPetGeneral": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatBannerModeClinical": "Modo Clínico",
+  "chatBannerModeCaregiver": "Modo Cuidador",
+  "chatBannerPatient": "{mode} • Paciente: {name}{extra}",
+  "@chatBannerPatient": {
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      },
+      "extra": {
+        "type": "String"
+      }
+    }
+  },
+  "chatBannerRoomShort": "Hab. {room}",
+  "@chatBannerRoomShort": {
+    "placeholders": {
+      "room": {
+        "type": "String"
+      }
+    }
+  },
+  "chatBannerCaregiverGeneral": "{mode} • Vista General ({count} pacientes a cargo)",
+  "@chatBannerCaregiverGeneral": {
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatWelcomeAnimalProfile": "¡Hola! Soy Midi, tu asistente veterinario de MedDue 🐾. Te ayudo a organizar los tratamientos de **{name}**{species}, consultar cuándo finaliza cada medicación, recordar las dosis prescritas por su veterinario y prevenir intoxicaciones con alimentos o fármacos humanos peligrosos. ¿En qué te ayudo hoy?",
+  "@chatWelcomeAnimalProfile": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "species": {
+        "type": "String"
+      }
+    }
+  },
+  "chatWelcomeAnimalGeneral": "¡Hola! Soy Midi, tu asistente veterinario en la **vista general** 🐾{countText}. Te ayudo a supervisar los tratamientos de todas tus mascotas, saber cuándo termina el tratamiento de cada una y cuidar su salud sin confusiones. ¿Sobre qué mascota o dosis deseas consultar?",
+  "@chatWelcomeAnimalGeneral": {
+    "placeholders": {
+      "countText": {
+        "type": "String"
+      }
+    }
+  },
+  "chatWelcomeAnimalCount": " ({count} mascotas registradas)",
+  "@chatWelcomeAnimalCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatWelcomeCaregiverProfile": "¡Hola! Soy Midi, tu asistente de cuidado de MedDue 🩺. Estoy enfocado en los tratamientos y seguridad de **{name}**{room}. Te asisto verificando dosis según los 5 correctos, alertándote de alergias y consultando cuándo termina cada tratamiento. ¿En qué te colaboro hoy?",
+  "@chatWelcomeCaregiverProfile": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "room": {
+        "type": "String"
+      }
+    }
+  },
+  "chatWelcomeCaregiverGeneral": "¡Hola! Soy Midi, tu asistente de cuidado en la **vista general de pacientes** 🩺{countText}. Supervisas múltiples pacientes y te ayudo a organizar sus tomas, revisar qué dosis tocan hoy por paciente y saber cuándo finalizan sus tratamientos. ¿En qué te asisto hoy?",
+  "@chatWelcomeCaregiverGeneral": {
+    "placeholders": {
+      "countText": {
+        "type": "String"
+      }
+    }
+  },
+  "chatWelcomeCaregiverCount": " ({count} pacientes asignados)",
+  "@chatWelcomeCaregiverCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatDisclaimerAnimal": "Midi no reemplaza la consulta con un médico veterinario colegiado. Ante sospecha de intoxicación por fármacos humanos o emergencias, acude de inmediato a una clínica veterinaria.",
+  "chatDisclaimerCaregiver": "Midi es un asistente de apoyo al cuidado. La administración de medicamentos debe ser verificada según las prescripciones médicas y la regla de los 5 correctos.",
+  "chatQuickPlanOf": "Plan de {name}",
+  "@chatQuickPlanOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatQuickDosesSchedules": "Dosis y horarios",
+  "chatPromptPetActive": "¿Cuáles son los tratamientos activos de {name}?",
+  "@chatPromptPetActive": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatQuickWhenEndsShort": "Días restantes y fin",
+  "chatPromptPetWhenEnds": "¿Cuándo va a terminar el tratamiento de {name} y cuántos días faltan?",
+  "@chatPromptPetWhenEnds": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatQuickDoseByWeightTitle": "Dosis por peso",
+  "chatQuickDoseByWeightSub": "Cálculo para {name}",
+  "@chatQuickDoseByWeightSub": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatPromptPetDoseWeight": "¿Cómo se calculan las dosis por peso para {name} y por qué es peligroso asumir dosis humanas?",
+  "@chatPromptPetDoseWeight": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatQuickToxicDrugsTitle": "Fármacos tóxicos",
+  "chatQuickToxicDrugsSub": "Peligros para mascotas",
+  "chatPromptToxicDrugs": "¿Qué medicamentos humanos comunes son tóxicos o mortales para perros y gatos?",
+  "chatQuickTreatmentsTitle": "Tratamientos",
+  "chatQuickAllPetsSub": "Ver todas las mascotas",
+  "chatPromptAllPetsActive": "¿Cuáles son los tratamientos activos de cada una de mis mascotas?",
+  "chatQuickWhenTheyEndTitle": "¿Cuándo terminan?",
+  "chatQuickEndPerPetSub": "Fin por mascota",
+  "chatPromptAllPetsWhenEnds": "¿Cuándo finaliza el tratamiento de cada una de mis mascotas y cuántos días le quedan a cada una?",
+  "chatQuickToxicDrugsDeadlySub": "Peligros mortales",
+  "chatQuickForbiddenFoodsTitle": "Alimentos prohibidos",
+  "chatQuickForbiddenFoodsSub": "Comidas y plantas tóxicas",
+  "chatPromptForbiddenFoods": "¿Qué alimentos y plantas habituales en el hogar son tóxicos para perros y gatos?",
+  "chatQuickMedsSchedulesSub": "Medicamentos y horarios",
+  "chatPromptPatientActive": "¿Cuáles son los tratamientos y horarios programados para {name}?",
+  "@chatPromptPatientActive": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatPromptPatientWhenEnds": "¿Cuándo finaliza el tratamiento de {name} y cuántos días le faltan?",
+  "@chatPromptPatientWhenEnds": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatQuickFiveRightsTitle": "Los 5 correctos",
+  "chatQuickFiveRightsSub": "Seguridad en administración",
+  "chatPromptFiveRightsPatient": "Recuérdame la regla de los 5 correctos para la administración segura de medicamentos a {name}.",
+  "@chatPromptFiveRightsPatient": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatQuickAlertsCareTitle": "Alertas y cuidados",
+  "chatQuickAlertsCareSub": "Alergias y notas",
+  "chatPromptPatientAlerts": "¿Qué precauciones y posibles alergias debo vigilar con los tratamientos de {name}?",
+  "@chatPromptPatientAlerts": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatQuickPatientDosesTitle": "Dosis de pacientes",
+  "chatQuickTodaySummarySub": "Resumen de hoy",
+  "chatPromptPatientsDosesToday": "¿Cuáles son las dosis programadas para hoy agrupadas por paciente?",
+  "chatQuickEndPerPatientSub": "Fin de tratamiento por paciente",
+  "chatPromptPatientsWhenEnds": "¿Cuándo termina el tratamiento de cada paciente y cuántos días restan para cada uno?",
+  "chatQuickClinicalSafetySub": "Seguridad clínica",
+  "chatPromptFiveRightsGeneral": "Recuérdame la regla de los 5 correctos para la administración segura de medicamentos.",
+  "chatQuickDoseLogTitle": "Registro de tomas",
+  "chatQuickPendingPerPatientSub": "Pendientes por paciente",
+  "chatPromptPatientsPending": "¿Qué dosis de hoy están marcadas como tomadas o pendientes según cada paciente?",
+  "editTreatScheduleAdjusted": "Horario ajustado. Primera toma programada a las {time}.",
+  "@editTreatScheduleAdjusted": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "editTreatUpdateError": "Error al actualizar el tratamiento: {error}",
+  "@editTreatUpdateError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "editTreatSectionMed": "Medicamento",
+  "editTreatMedNameLabel": "Nombre del medicamento",
+  "editTreatPresentationLabel": "Presentación",
+  "editTreatSectionDoses": "Dosis y Horarios",
+  "editTreatDosesPerDay": "{count} dosis al día",
+  "@editTreatDosesPerDay": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "editTreatDosePerIntakeTitle": "Dosis por toma",
+  "editTreatDosePerIntakeSub": "Cantidad administrada en cada horario",
+  "editTreatFrequencyLabel": "Frecuencia entre tomas",
+  "editTreatEveryHours": "Cada {hours} h",
+  "@editTreatEveryHours": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "editTreatOther": "Otro",
+  "editTreatCustomIntervalLabel": "Intervalo en horas",
+  "editTreatCustomIntervalHint": "Ej: 5",
+  "editTreatCustomIntervalSuffix": "horas",
+  "editTreatScheduledHeader": "Horario de dosis programadas",
+  "editTreatTapToAdjust": "Toca para ajustar",
+  "editTreatDoseNumber": "Dosis {number}",
+  "@editTreatDoseNumber": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "editTreatSectionDuration": "Duración del Tratamiento",
+  "editTreatContinuousTitle": "Tratamiento continuo / indefinido",
+  "editTreatContinuousSub": "Para medicamentos crónicos o sin fecha de término fija",
+  "editTreatQuantityLabel": "Cantidad",
+  "editTreatUnitLabel": "Unidad",
+  "editTreatUnitDays": "Días",
+  "editTreatUnitMonths": "Meses",
+  "editTreatUnitYears": "Años",
+  "editTreatEndsOn": "Finaliza el: {date}",
+  "@editTreatEndsOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "editTreatDateToday": "Hoy",
+  "editTreatDateYesterday": "Ayer",
+  "editTreatDateTomorrow": "Mañana",
+  "editTreatSectionInventory": "Control de Inventario",
+  "editTreatInventoryToggleTitle": "Gestionar inventario de este medicamento",
+  "editTreatInventoryToggleSub": "Descuenta dosis automáticamente y te alerta si el stock es bajo",
+  "editTreatInventoryCurrentLabel": "Cantidad actual",
+  "editTreatInventoryCurrentHint": "Ej: 30",
+  "editTreatInventoryTotalLabel": "Total por caja",
+  "editTreatInventoryTotalHint": "Ej: 60",
+  "editTreatSectionNotes": "Notas e Indicaciones Médicas",
+  "editTreatNotesHint": "Ej: Tomar con las comidas, evitar tomar junto con antiácidos...",
+  "editTreatSavingButton": "Guardando...",
+  "editTreatSaveChangesButton": "Guardar Cambios",
+  "instrStep1Title": "Paso 1: Ingresa los datos del usuario",
+  "instrStep1Body": "En la pantalla principal, ingresa el nombre del usuario que recibirá la receta. Asegúrate de escribir el nombre completo y correcto del paciente.",
+  "instrStep2Title": "Paso 2: Agrega el medicamento",
+  "instrStep2Body": "En el campo \"Nombre del medicamento\", escribe el nombre del medicamento que se recetará. Puedes ingresar el nombre comercial o el nombre genérico del medicamento.",
+  "instrStep3Title": "Paso 3: Selecciona la hora de toma",
+  "instrStep3Body": "Toca el campo \"Hora de tomar el medicamento\". Se abrirá un selector de tiempo. Ajusta la hora y los minutos en que el paciente debe tomar el medicamento.",
+  "instrStep4Title": "Paso 4: Elige el número de dosis",
+  "instrStep4Body": "En el menú desplegable \"Número de dosis\", selecciona la cantidad de veces al día que el paciente debe tomar el medicamento. Las opciones disponibles generalmente van desde 1 hasta 10 dosis.",
+  "instrStep5Title": "Paso 5: Revisa y confirma",
+  "instrStep5Body": "Revisa cuidadosamente todos los datos ingresados: nombre del usuario, nombre del medicamento, hora de toma y número de dosis. Asegúrate de que toda la información sea correcta y completa.",
+  "instrStep6Title": "Paso 6: Agrega la receta",
+  "instrStep6Body": "Presiona el botón \"Agregar\". La aplicación validará la información ingresada. Si todo está correcto, se mostrará un mensaje de confirmación indicando que la receta se ha agregado correctamente. La nueva receta se guardará y estará disponible para su consulta en la sección de recetas de la aplicación.",
+  "helpTutorialsInteractiveTitle": "Tutoriales y Guías Interactivas",
+  "helpTutorialsInteractiveSubtitle": "Aprende a usar recetas, Modo Cuidador, Veterinaria y funciones Pro.",
+  "homeTipCatVet": "VETERINARIA",
+  "homeTipCatCaregiver": "MODO CUIDADOR",
+  "homeTipPetsSelectorTitle": "Selector de Mascotas y Mi Perfil",
+  "homeTipPatientsSelectorTitle": "Selector de Perfil y Pacientes",
+  "homeTipPetsSelectorDesc": "Alterna con un toque entre tus mascotas, Vista General o Mi Perfil (Mis Recetas).",
+  "homeTipPatientsSelectorDesc": "Alterna con un toque entre Mi Perfil (Mis Recetas), Vista General o cada familiar/paciente.",
+  "selectPatient": "Seleccionar Paciente",
+  "tutorialCtaStartTour": "Iniciar recorrido en pantalla",
+  "tutorialCtaManagePatients": "Gestionar Pacientes",
+  "tutorialCtaViewProFamily": "Ver MedDue Pro Familiar",
+  "tutorialCtaSourceCaregiver": "el Modo Cuidador Familiar y alertas",
+  "tutorialCtaManagePets": "Gestionar Mascotas",
+  "tutorialCtaViewPetPlans": "Ver Planes con Mascotas",
+  "tutorialCtaSourceAnimal": "el Modo Mascotas y Veterinaria",
+  "tutorialCtaManageMyPlan": "Gestionar mi plan",
+  "tutorialCtaExplorePro": "Explorar MedDue Pro",
+  "selectorTabFamily": "Familia",
+  "selectorTabPets": "Mascotas",
+  "selectorSearchPetHint": "Buscar mascota, especie o box...",
+  "selectorSearchPatientHint": "Buscar paciente o habitación...",
+  "selectorMyProfileTitle": "Mi Perfil (Mis Recetas)",
+  "selectorMyProfileSub": "Mis medicamentos y recordatorios personales",
+  "selectorAllPetsTitle": "Todas las mascotas",
+  "selectorAllPetsSub": "Ver el plan de todas tus mascotas",
+  "selectorAllPatientsSub": "Ver el plan de todos tus pacientes",
+  "selectorSectionPets": "MASCOTAS Y ANIMALES",
+  "selectorSectionPatients": "PACIENTES",
+  "selectorSortAZ": "Nombre (A-Z)",
+  "selectorSortZA": "Nombre (Z-A)",
+  "selectorNoPetsFound": "No se encontraron mascotas",
+  "selectorNoPatientsFound": "No se encontraron pacientes",
+  "selectorDosesToday": "Dosis hoy",
+  "selectorManagePetsTitle": "Gestionar mascotas y animales",
+  "selectorManagePatientsTitle": "Gestionar pacientes",
+  "selectorManagePetsSub": "Agregar, editar o dar de alta mascotas",
+  "selectorManagePatientsSub": "Agregar, editar o eliminar pacientes",
+  "pharmTitle": "Localizador de Farmacias",
+  "pharmLocDialogTitle": "Uso de Ubicación",
+  "pharmLocDialogIntro": "MedDue solicita acceso a la ubicación de tu dispositivo mientras usas el Localizador de Farmacias para:",
+  "pharmLocDialogBullets": "• Detectar tu posición actual y posicionarte en el mapa.\n• Buscar y calcular la distancia hacia farmacias, boticas y centros de salud cercanos.",
+  "pharmLocDialogPrivacyTitle": "🔒 Compromiso de Privacidad:",
+  "pharmLocDialogPrivacyBullets": "• Tu ubicación no se almacena en nuestros servidores ni en bases de datos externas.\n• No se recopila ubicación en segundo plano.\n• No se comparte con redes publicitarias ni terceros.",
+  "pharmLocNotNow": "Ahora no",
+  "pharmLocContinue": "Entendido y Continuar",
+  "pharmErrGpsOff": "Los servicios de ubicación (GPS) están desactivados en tu dispositivo. Por favor actívalos.",
+  "pharmErrPermRequired": "Se requiere permiso de ubicación para mostrarte farmacias cercanas.",
+  "pharmErrPermDenied": "Activa el permiso de ubicación para buscar farmacias cercanas.",
+  "pharmErrPermForever": "El permiso de ubicación fue denegado permanentemente. Actívalo desde ajustes.",
+  "pharmErrNoLocation": "No fue posible obtener tu ubicación actual.",
+  "pharmErrLoadFailed": "No fue posible cargar el localizador: {error}",
+  "@pharmErrLoadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "pharmErrOpenMaps": "No se pudo abrir la aplicación de mapas.",
+  "pharmErrMapLoad": "No se pudo cargar el mapa.",
+  "pharmRadiusLabel": "Radio:",
+  "pharmRetry": "Reintentar",
+  "pharmOpenSettings": "Abrir ajustes",
+  "pharmEmptyRadius": "No se encontraron farmacias dentro del radio seleccionado.",
+  "pharmFoundTitle": "Farmacias encontradas",
+  "rxCardSavedTitle": "Receta Guardada",
+  "rxCardExtractedTitle": "Datos Extraídos de la Receta",
+  "rxCardPetPatientLabel": "Mascota / Paciente",
+  "rxCardPetToTreatLabel": "Paciente / Mascota a tratar",
+  "rxCardAssignedPatientLabel": "Paciente asignado",
+  "rxCardPersonalMe": "Mi Perfil Personal (Yo)",
+  "rxCardMedNameLabel": "Nombre del Medicamento",
+  "rxCardDosePerIntake": "Dosis por toma",
+  "rxCardIntervalHours": "Intervalo (horas)",
+  "rxCardDurationDays": "Duración (días)",
+  "rxCardExtraNotes": "Notas adicionales",
+  "rxCardValidationName": "El nombre del medicamento es requerido.",
+  "rxCardValidationPositive": "La dosis, el intervalo y la duración deben ser mayores a 0.",
+  "rxCardConfirmSave": "Confirmar y Guardar",
+  "adhCardPeriodToday": "{date} (Hoy)",
+  "@adhCardPeriodToday": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "adhCardPeriodThisMonth": "{range} (Mes en curso)",
+  "@adhCardPeriodThisMonth": {
+    "placeholders": {
+      "range": {
+        "type": "String"
+      }
+    }
+  },
+  "adhCardPeriodThisYear": "{year} (Año en curso)",
+  "@adhCardPeriodThisYear": {
+    "placeholders": {
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "adhCardPeriodLastDays": "{range} (Últimos {days} días)",
+  "@adhCardPeriodLastDays": {
+    "placeholders": {
+      "range": {
+        "type": "String"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "adhCardGreatConsistency": "¡Gran constancia!",
+  "adhCardNoOmissions": "No presentas omisiones registradas en el período evaluado.",
+  "adhCardMostMissedMorning": "Mayor omisión: Mañana",
+  "adhCardTipMorning": "Tip: Deja tu pastillero cerca del desayuno.",
+  "adhCardMostMissedAfternoon": "Mayor omisión: Tarde",
+  "adhCardTipAfternoon": "Tip: Activa recordatorios extra en ese horario.",
+  "adhCardMostMissedNight": "Mayor omisión: Noche",
+  "adhCardTipNight": "Tip: Alarma 15 min antes de dormir.",
+  "adhCardMostMissedEarly": "Mayor omisión: Madrugada",
+  "adhCardTipEarly": "Tip: Ajusta horarios para no interrumpir el sueño.",
+  "adhCardRoomToImprove": "Oportunidad de mejora",
+  "adhCardPendingCount": "Registras {count} dosis pendientes o no confirmadas en este período.",
+  "@adhCardPendingCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "adhCardLoginRequired": "Inicia sesión para ver tu progreso.",
+  "adhCardEmptyActive": "Aún no tienes medicamentos activos registrados para calcular tu progreso de adherencia.",
+  "adhCardTitle": "Reporte de Adherencia",
+  "adhCardBadgeGood": "✓ Buena",
+  "adhCardBadgeFair": "⚠ Mejorable",
+  "adhCardTaken": "Tomadas",
+  "adhCardMissed": "Omitidas",
+  "adhCardNotified": "Notificadas",
+  "adhCardScheduled": "Programadas",
+  "adhCardBreakdownTitle": "Desglose por tratamiento",
+  "adhCardBreakdownStats": "Tomadas {taken} · Omitidas {missed} · Notif. {notified}",
+  "@adhCardBreakdownStats": {
+    "placeholders": {
+      "taken": {
+        "type": "int"
+      },
+      "missed": {
+        "type": "int"
+      },
+      "notified": {
+        "type": "int"
+      }
+    }
+  },
+  "adhCardRecentHistory": "Historial reciente",
+  "adhCardStatusTaken": "Tomada",
+  "adhCardStatusMissed": "Omitida",
+  "adhCardStatusNotified": "Notificada",
+  "adhCardStatusPending": "Pendiente",
+  "adhCardBannerGood": "¡Excelente trabajo! Mantén esta constancia con tus medicamentos.",
+  "adhCardBannerFair": "Tu adherencia puede mejorar. Intenta activar recordatorios 15 min antes de cada dosis.",
+  "adhCardTapFooter": "Toca para ver el reporte completo y tendencias",
+  "chatRxAnalyzedPrompt": "He analizado tu receta. Por favor, confirma los datos extraídos para poder guardarla:",
+  "chatRxExtractFailed": "No logré extraer la información de la receta. Por favor, asegúrate de que la foto sea clara e inténtalo de nuevo, o escribe los datos.",
+  "chatAdhIntroToday": "del día de hoy",
+  "chatAdhIntroMonth": "del mes en curso",
+  "chatAdhIntroYear": "del año en curso",
+  "chatAdhIntroPeriod": "del período consultado",
+  "chatAdhIntroMessage": "Aquí tienes tu reporte de adherencia {period} con el progreso de tus tratamientos y dosis:",
+  "@chatAdhIntroMessage": {
+    "placeholders": {
+      "period": {
+        "type": "String"
+      }
+    }
+  },
+  "chatReportLoginRequired": "Inicia sesión para poder enviar reportes.",
+  "chatDoseBulkUpdated": "¡Se actualizaron **{count}** dosis de tus medicamentos activos{profile} a **{status}** con éxito!",
+  "@chatDoseBulkUpdated": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "profile": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "chatDoseNoneFound": "No encontré ninguna dosis programada o pendiente cercana para actualizar.",
+  "chatDoseMedNotFound": "No se encontró el medicamento \"{med}\".",
+  "@chatDoseMedNotFound": {
+    "placeholders": {
+      "med": {
+        "type": "String"
+      }
+    }
+  },
+  "chatDoseNoneForMed": "No encontré ninguna dosis pendiente o programada cercana para **{med}**{profile}.",
+  "@chatDoseNoneForMed": {
+    "placeholders": {
+      "med": {
+        "type": "String"
+      },
+      "profile": {
+        "type": "String"
+      }
+    }
+  },
+  "chatDoseBulkUpdatedMed": "¡Se actualizaron **{count}** dosis de **{med}**{profile} a **{status}** con éxito!",
+  "@chatDoseBulkUpdatedMed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "med": {
+        "type": "String"
+      },
+      "profile": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "chatDoseSnoozed": "¡Dosis de **{med}**{profile} aplazada por **{minutes} minutos** con éxito!",
+  "@chatDoseSnoozed": {
+    "placeholders": {
+      "med": {
+        "type": "String"
+      },
+      "profile": {
+        "type": "String"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "chatDoseMarked": "¡Dosis de **{med}**{profile} marcada como **{status}** con éxito!",
+  "@chatDoseMarked": {
+    "placeholders": {
+      "med": {
+        "type": "String"
+      },
+      "profile": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "chatDoseLowStockWarn": "\n⚠️ *Advertencia: Stock bajo de este medicamento. Te quedan {remaining} dosis.*",
+  "@chatDoseLowStockWarn": {
+    "placeholders": {
+      "remaining": {
+        "type": "int"
+      }
+    }
+  },
+  "chatDoseUpdateError": "No pude realizar la acción de actualización: {error}",
+  "@chatDoseUpdateError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "chatInteractionFallback": "Se ha detectado una posible interacción medicamentosa.",
+  "chatSavingTreatmentDialog": "Guardando tratamiento en MedDue...",
+  "chatTreatmentSavedAnimal": "¡Tratamiento de **{med}** asignado y registrado para **{name}** 🐾! Las alarmas y dosis han quedado programadas.",
+  "@chatTreatmentSavedAnimal": {
+    "placeholders": {
+      "med": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatTreatmentSavedCaregiver": "¡Tratamiento de **{med}** asignado con éxito a **{name}** 🩺! Las alertas de administración están activas.",
+  "@chatTreatmentSavedCaregiver": {
+    "placeholders": {
+      "med": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatTreatmentSavedPersonal": "¡Tratamiento de **{med}** agregado con éxito a tu cuenta de MedDue! Las alarmas y notificaciones han sido configuradas.",
+  "@chatTreatmentSavedPersonal": {
+    "placeholders": {
+      "med": {
+        "type": "String"
+      }
+    }
+  },
+  "evoDetailsSubtitle": "Detalle de cumplimiento por periodo",
+  "evoKpiAverage": "Promedio",
+  "evoKpiHighest": "Mayor",
+  "evoKpiLowest": "Menor",
+  "evoBreakdownTitle": "Desglose por fecha / periodo",
+  "evoEmptyPeriod": "No hay datos registrados en este periodo.",
+  "evoNoDoses": "Sin dosis",
+  "evoDosesTakenRatio": "{taken} de {total} dosis tomadas",
+  "@evoDosesTakenRatio": {
+    "placeholders": {
+      "taken": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "evoZeroScheduled": "0 dosis programadas",
+  "evoMissedShort": "{count} omitidas ",
+  "@evoMissedShort": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "evoNotifiedShort": "{count} notif. ",
+  "@evoNotifiedShort": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "evoSnoozedShort": "{count} aplaz.",
+  "@evoSnoozedShort": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "histSheetTitle": "Historial de tomas",
+  "histDosesRecorded": "{count} dosis registradas",
+  "@histDosesRecorded": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "histFilterAllF": "Todas",
+  "histFilterAllM": "Todos",
+  "histFilterTaken": "Tomadas",
+  "histFilterMissed": "Omitidas",
+  "histFilterNotified": "Notificadas",
+  "histFilterSnoozed": "Aplazadas",
+  "histEmptyFilter": "No hay tomas registradas con este filtro.",
+  "histStatusSnoozed": "Aplazada",
+  "breakdownCountPeriod": "{count} tratamientos en este período",
+  "@breakdownCountPeriod": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "breakdownTierHigh": "Alta (≥80%)",
+  "breakdownTierMedium": "Media (50-79%)",
+  "breakdownTierLow": "Baja (<50%)",
+  "breakdownSearchHint": "Buscar medicamento...",
+  "breakdownEmptyFilter": "No hay tratamientos registrados con este filtro.",
+  "streakMilestone7": "Semana Impecable",
+  "streakMilestone14": "Hábito de Hierro",
+  "streakMilestone30": "Mes Perfecto",
+  "streakMilestoneMastery": "Maestría Clínica",
+  "streakBadgeActive": "RACHA ACTIVA",
+  "streakBadgeNone": "SIN RACHA",
+  "streakDaysHeadline": "{count, plural, =1{1 DÍA} other{{count} DÍAS}}",
+  "@streakDaysHeadline": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "streakMsgOnFire": "¡Tu racha está que arde!",
+  "streakMsgStarted": "¡Constancia encendida!",
+  "streakMsgZero": "¡Hoy es el día ideal para iniciar tu racha!",
+  "streakBodyMotivation": "Tomar cada medicamento a tiempo fortalece tu salud y crea una disciplina de bienestar duradera.",
+  "streakWeekChainTitle": "Cadena de esta semana",
+  "streakWeekCompleted": "{done}/7 completados",
+  "@streakWeekCompleted": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      }
+    }
+  },
+  "streakNextMilestone": "Próxima meta: {name} ({days} días)",
+  "@streakNextMilestone": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "streakDaysRemaining": "{days, plural, =1{Falta 1 día consecutivo para desbloquearlo} other{Faltan {days} días consecutivos para desbloquearlo}}",
+  "@streakDaysRemaining": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "streakGoalAchieved": "¡Meta superada con honores!",
+  "streakContinueBtn": "¡CONTINUAR!",
+  "rolePersonal": "Personal",
+  "roleFamily": "Familiar",
+  "roleCaregiver": "Cuidador",
+  "rolePets": "Mascotas",
+  "roleVeterinarian": "Veterinario",
+  "roleAssistant": "Auxiliar",
+  "roleReception": "Recepción",
+  "roleDoctor": "Médico",
+  "roleNurse": "Enfermero/a",
+  "roleCoordinator": "Coordinador",
+  "genCgLoginRequired": "Inicia sesión para ver las recetas.",
+  "genCgEmptyPets": "No tienes mascotas registradas. Agrega una desde el selector.",
+  "genCgEmptyPatients": "No tienes pacientes asignados. Agrega uno desde el menú desplegable.",
+  "genCgLoadError": "Ocurrió un error al cargar las recetas.",
+  "genCgNoData": "No hay datos disponibles.",
+  "genCgTitle": "Vista General",
+  "genCgSubtitlePets": "Tratamientos de todas las mascotas",
+  "genCgSubtitlePatients": "Medicamentos de todos los pacientes",
+  "genCgUpcomingPets": "Próximas dosis (Todas las mascotas)",
+  "genCgUpcomingAll": "Próximas dosis (Todos)",
+  "genCgDayPets": "Dosis del día (Todas las mascotas)",
+  "genCgDayAll": "Dosis del día (Todos)",
+  "genCgNoDosesTodayPets": "No hay dosis programadas para hoy en ninguna mascota.",
+  "genCgNoDosesTodayPatients": "No hay dosis programadas para hoy en ningún paciente.",
+  "genCgNoDosesDayPets": "No hay dosis programadas para este día en ninguna mascota.",
+  "genCgNoDosesDayPatients": "No hay dosis programadas para este día en ningún paciente.",
+  "genCgDoseLine": "Dosis: {amount} {form}",
+  "@genCgDoseLine": {
+    "placeholders": {
+      "amount": {
+        "type": "int"
+      },
+      "form": {
+        "type": "String"
+      }
+    }
+  },
+  "genCgConfirmDoseTitle": "Confirmar dosis",
+  "genCgConfirmDoseBody": "¿Marcar la dosis de {med} de {name} como tomada?",
+  "@genCgConfirmDoseBody": {
+    "placeholders": {
+      "med": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "genCgDoseMarkedTaken": "Dosis marcada como tomada.",
+  "genCgMarkAsTakenBtn": "Marcar como tomada",
+  "calDoseOptionsTitle": "Opciones de la Dosis",
+  "calLowStockSnack": "Stock bajo: te quedan {count} dosis",
+  "@calLowStockSnack": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "calMarkTakenSub": "Descuenta del inventario automáticamente",
+  "calMarkMissedTitle": "Marcar como omitida",
+  "calMarkMissedSub": "No descontará inventario pero registrará la omisión",
+  "calDoseMarkedMissed": "Dosis marcada como omitida.",
+  "calSnoozeTitle": "Aplazar dosis",
+  "calSnoozeSub": "Pospone la toma 10, 15, 30 o 60 minutos",
+  "calSnoozePrompt": "Selecciona cuánto tiempo deseas posponer la toma:",
+  "calSnoozeOneHour": "+1 hora",
+  "calDoseSnoozedSnack": "Dosis aplazada por {minutes} minutos.",
+  "@calDoseSnoozedSnack": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "calEditTreatmentTitle": "Editar tratamiento",
+  "calEditTreatmentSub": "Modificar solo esta dosis o el tratamiento completo",
+  "calDeleteTreatmentTitle": "Eliminar tratamiento",
+  "calDeleteTreatmentSub": "Remueve este tratamiento y todas sus alarmas",
+  "calConfirmDeleteTitle": "Confirmar eliminación",
+  "calConfirmDeleteBody": "¿Estás seguro de que deseas eliminar este tratamiento?",
+  "calTreatmentDeletedSnack": "Tratamiento eliminado.",
+  "calWhatToEditTitle": "¿Qué deseas editar?",
+  "calEditOnlyThisDoseTitle": "Editar solo esta dosis",
+  "calEditOnlyThisDoseSub": "Cambiar la hora programada para esta toma ({time})",
+  "@calEditOnlyThisDoseSub": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "calEditFullTreatmentTitle": "Editar tratamiento completo",
+  "calEditFullTreatmentSub": "Modificar medicamento, horarios, duración e inventario",
+  "indefInfoTitle": "Tratamiento Indefinido",
+  "indefInfoBody": "Este tratamiento se ejecutará de forma continua hasta que lo marques como completado o lo elimines.",
+  "indefInfoBullets": "• Las dosis se generan automáticamente según sea necesario\n• Puedes pausar o detener el tratamiento en cualquier momento\n• El calendario mostrará las dosis mes a mes para mejor rendimiento",
+  "stateErrorGeneric": "Ocurrió un error inesperado. Por favor, intenta de nuevo.",
+  "stateEmptyGeneric": "No se encontraron datos.",
+  "patientRxTitle": "Recetas de {email}",
+  "@patientRxTitle": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "patientRxLoadError": "Ocurrió un error al cargar las recetas del paciente.",
+  "patientRxEmptyMeds": "El paciente aún no tiene medicamentos registrados.",
+  "patientRxEmptyFuture": "El paciente no tiene dosis futuras programadas.",
+  "patientRxSubtitle": "Dosis: {amount} {form}\nPróxima toma: {time}",
+  "@patientRxSubtitle": {
+    "placeholders": {
+      "amount": {
+        "type": "int"
+      },
+      "form": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "guardMoreTreatments": "más de 3 tratamientos a la vez",
+  "guardPetProfiles": "perfiles de mascotas (Pro Personal, Familiar o Veterinarias)",
+  "guardPatientProfiles": "perfiles de pacientes (Pro Familiar, Clínicas u Hospitales)",
+  "guardExportPdf": "la exportación de reportes en PDF para el médico",
+  "guardVoiceAssistant": "el asistente por voz con Inteligencia Artificial",
+  "guardCaregiverMode": "el Modo Cuidador (planes Familiar, Clínicas u Hospitales)",
+  "guardCaregiverClinical": "el Modo Cuidador Clínico / Hospitalario",
+  "guardAnimalMode": "el Modo Animales (Pro Personal, Familiar o Veterinarias)",
+  "guardAnimalClinic": "el Modo Clínica Veterinaria",
+  "reportsDaysRangeShort": "Días {start}-{end}",
+  "@reportsDaysRangeShort": {
+    "placeholders": {
+      "start": {
+        "type": "int"
+      },
+      "end": {
+        "type": "int"
+      }
+    }
+  },
+  "reportsDaysRangeFull": "Días {start} al {end} de {month}",
+  "@reportsDaysRangeFull": {
+    "placeholders": {
+      "start": {
+        "type": "int"
+      },
+      "end": {
+        "type": "int"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "chatRateLimitWait": "Por favor, espera un momento antes de enviar otra consulta.",
+  "alarmDoseRecorded": "¡Dosis registrada!",
+  "chatMidiNamePersonal": "Midi",
+  "chatMidiNamePatients": "Midi Pacientes",
+  "chatMidiNameVet": "Midi Veterinario",
+  "chatHeaderOverviewPatients": "Vista general • {count} pacientes",
+  "@chatHeaderOverviewPatients": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatHeaderOverviewPets": "Vista general • {count} mascotas",
+  "@chatHeaderOverviewPets": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

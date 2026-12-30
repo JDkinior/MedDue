@@ -10,6 +10,7 @@ import 'package:meditime/widgets/chat/ai_glow_widgets.dart';
 import 'package:meditime/widgets/glass_surface.dart';
 import 'package:meditime/widgets/frosted_drawer_backdrop.dart';
 import 'package:meditime/widgets/frosted_glass_bottom_sheet.dart';
+import 'package:meditime/widgets/midi_blinking_icon.dart';
 import 'dart:convert';
 import 'dart:math';
 
@@ -38,6 +39,7 @@ import 'package:meditime/models/caregiver_profile.dart';
 import 'package:meditime/l10n/generated/app_localizations.dart';
 import 'package:meditime/widgets/modern_app_bar.dart';
 import 'package:meditime/widgets/modern_content_fade.dart';
+import 'package:meditime/core/caregiver_l10n.dart';
 import 'package:meditime/core/subscription_guard.dart';
 import 'package:meditime/notifiers/subscription_notifier.dart';
 import 'package:meditime/notifiers/profile_notifier.dart';
@@ -68,9 +70,6 @@ class ChatBotScreen extends StatefulWidget {
 }
 
 class _ChatBotScreenState extends State<ChatBotScreen> {
-  static const String _midiOpenAsset = 'assets/chatbot/midi_open.png';
-  static const String _midiBlinkAsset = 'assets/chatbot/midi_blink.png';
-
   final TextEditingController _messageController = TextEditingController();
   final FocusNode _inputFocusNode = FocusNode();
   int _inputGlowTrigger = 0;
@@ -102,7 +101,6 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
   final GlobalKey _chatBackdropKey = GlobalKey();
   final ValueNotifier<ui.Image?> _chatBackdropImage = ValueNotifier<ui.Image?>(null);
   bool _capturingChatBackdrop = false;
-  bool _imagesPrecached = false;
   bool _isRecording = false;
   bool _isTranscribing = false;
   bool _wasLastInputVoice = false;
@@ -147,11 +145,6 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (!_imagesPrecached) {
-      _imagesPrecached = true;
-      precacheImage(const AssetImage(_midiOpenAsset), context);
-      precacheImage(const AssetImage(_midiBlinkAsset), context);
-    }
 
     final prefNotifier = Provider.of<PreferenceNotifier>(context, listen: false);
     final caregiverNotifier = Provider.of<CaregiverNotifier>(context, listen: false);
@@ -183,22 +176,36 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
       if (isAnimal) {
         if (activeProfile != null) {
           final petName = activeProfile.name.trim();
-          final species = activeProfile.species?.trim().isNotEmpty == true ? ' (${activeProfile.species!.trim()})' : '';
-          welcomeText = '¡Hola! Soy Midi, tu asistente veterinario de MedDue 🐾. Te ayudo a organizar los tratamientos de **$petName**$species, consultar cuándo finaliza cada medicación, recordar las dosis prescritas por su veterinario y prevenir intoxicaciones con alimentos o fármacos humanos peligrosos. ¿En qué te ayudo hoy?';
+          final species = activeProfile.species?.trim().isNotEmpty == true
+              ? ' (${CaregiverL10n.species(l10n, activeProfile.species!.trim())})'
+              : '';
+          welcomeText = l10n?.chatWelcomeAnimalProfile(petName, species) ??
+              '¡Hola! Soy Midi, tu asistente veterinario de MedDue 🐾. Te ayudo a organizar los tratamientos de **$petName**$species, consultar cuándo finaliza cada medicación, recordar las dosis prescritas por su veterinario y prevenir intoxicaciones con alimentos o fármacos humanos peligrosos. ¿En qué te ayudo hoy?';
         } else {
           final petCount = caregiverNotifier.managedProfiles.where((p) => p.isAnimal).length;
-          final petsStr = petCount > 0 ? ' ($petCount mascotas registradas)' : '';
-          welcomeText = '¡Hola! Soy Midi, tu asistente veterinario en la **vista general** 🐾$petsStr. Te ayudo a supervisar los tratamientos de todas tus mascotas, saber cuándo termina el tratamiento de cada una y cuidar su salud sin confusiones. ¿Sobre qué mascota o dosis deseas consultar?';
+          final petsStr = petCount > 0
+              ? (l10n?.chatWelcomeAnimalCount(petCount) ??
+                  ' ($petCount mascotas registradas)')
+              : '';
+          welcomeText = l10n?.chatWelcomeAnimalGeneral(petsStr) ??
+              '¡Hola! Soy Midi, tu asistente veterinario en la **vista general** 🐾$petsStr. Te ayudo a supervisar los tratamientos de todas tus mascotas, saber cuándo termina el tratamiento de cada una y cuidar su salud sin confusiones. ¿Sobre qué mascota o dosis deseas consultar?';
         }
       } else if (isCaregiver) {
         if (activeProfile != null) {
           final patientName = activeProfile.name.trim();
-          final room = activeProfile.roomNumber?.trim().isNotEmpty == true ? ' (Hab. ${activeProfile.roomNumber!.trim()})' : '';
-          welcomeText = '¡Hola! Soy Midi, tu asistente de cuidado de MedDue 🩺. Estoy enfocado en los tratamientos y seguridad de **$patientName**$room. Te asisto verificando dosis según los 5 correctos, alertándote de alergias y consultando cuándo termina cada tratamiento. ¿En qué te colaboro hoy?';
+          final room = activeProfile.roomNumber?.trim().isNotEmpty == true
+              ? ' (${l10n?.chatBannerRoomShort(activeProfile.roomNumber!.trim()) ?? 'Hab. ${activeProfile.roomNumber!.trim()}'})'
+              : '';
+          welcomeText = l10n?.chatWelcomeCaregiverProfile(patientName, room) ??
+              '¡Hola! Soy Midi, tu asistente de cuidado de MedDue 🩺. Estoy enfocado en los tratamientos y seguridad de **$patientName**$room. Te asisto verificando dosis según los 5 correctos, alertándote de alergias y consultando cuándo termina cada tratamiento. ¿En qué te colaboro hoy?';
         } else {
           final patientCount = caregiverNotifier.managedProfiles.where((p) => !p.isAnimal).length;
-          final patientsStr = patientCount > 0 ? ' ($patientCount pacientes asignados)' : '';
-          welcomeText = '¡Hola! Soy Midi, tu asistente de cuidado en la **vista general de pacientes** 🩺$patientsStr. Supervisas múltiples pacientes y te ayudo a organizar sus tomas, revisar qué dosis tocan hoy por paciente y saber cuándo finalizan sus tratamientos. ¿En qué te asisto hoy?';
+          final patientsStr = patientCount > 0
+              ? (l10n?.chatWelcomeCaregiverCount(patientCount) ??
+                  ' ($patientCount pacientes asignados)')
+              : '';
+          welcomeText = l10n?.chatWelcomeCaregiverGeneral(patientsStr) ??
+              '¡Hola! Soy Midi, tu asistente de cuidado en la **vista general de pacientes** 🩺$patientsStr. Supervisas múltiples pacientes y te ayudo a organizar sus tomas, revisar qué dosis tocan hoy por paciente y saber cuándo finalizan sus tratamientos. ¿En qué te asisto hoy?';
         }
       } else {
         welcomeText = l10n?.chatBotWelcome ??
@@ -359,7 +366,8 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
         setState(() {
           _messages.removeAt(loadingMessageIndex);
           _messages.add(_ChatMessage(
-            text: 'He analizado tu receta. Por favor, confirma los datos extraídos para poder guardarla:',
+            text: AppLocalizations.of(context)?.chatRxAnalyzedPrompt ??
+                'He analizado tu receta. Por favor, confirma los datos extraídos para poder guardarla:',
             isUser: false,
             prescriptionData: parsedData,
           ));
@@ -370,7 +378,8 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
     } catch (e) {
       setState(() {
         _messages[loadingMessageIndex] = _ChatMessage(
-          text: 'No logré extraer la información de la receta. Por favor, asegúrate de que la foto sea clara e inténtalo de nuevo, o escribe los datos.',
+          text: AppLocalizations.of(context)?.chatRxExtractFailed ??
+              'No logré extraer la información de la receta. Por favor, asegúrate de que la foto sea clara e inténtalo de nuevo, o escribe los datos.',
           isUser: false,
         );
       });
@@ -454,9 +463,12 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
       if (await quotaService.isCoolingDown(user.uid)) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Por favor, espera un momento antes de enviar otra consulta.'),
-              duration: Duration(seconds: 2),
+            SnackBar(
+              content: Text(
+                AppLocalizations.of(context)?.chatRateLimitWait ??
+                    'Por favor, espera un momento antes de enviar otra consulta.',
+              ),
+              duration: const Duration(seconds: 2),
             ),
           );
         }
@@ -629,13 +641,17 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
              finalText.contains('No fue posible generar una respuesta') ||
              finalText.isEmpty)) {
           final args = adherenceChartData ?? {};
+          final l10n = mounted ? AppLocalizations.of(context) : null;
           final p = args['periodo']?.toString() ?? 'solicitado';
           final pText = p == 'dia'
-              ? 'del día de hoy'
+              ? (l10n?.chatAdhIntroToday ?? 'del día de hoy')
               : (p == 'mes'
-                  ? 'del mes en curso'
-                  : (p == 'anio' ? 'del año en curso' : 'del período consultado'));
-          finalText = 'Aquí tienes tu reporte de adherencia $pText con el progreso de tus tratamientos y dosis:';
+                  ? (l10n?.chatAdhIntroMonth ?? 'del mes en curso')
+                  : (p == 'anio'
+                      ? (l10n?.chatAdhIntroYear ?? 'del año en curso')
+                      : (l10n?.chatAdhIntroPeriod ?? 'del período consultado')));
+          finalText = l10n?.chatAdhIntroMessage(pText) ??
+              'Aquí tienes tu reporte de adherencia $pText con el progreso de tus tratamientos y dosis:';
         }
 
         setState(() {
@@ -764,6 +780,7 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
   }
 
   void _showQuotaExceededDialog({required bool isPremium}) {
+    final l10n = AppLocalizations.of(context);
     showDialog(
       context: context,
       builder: (dialogCtx) => AlertDialog(
@@ -779,24 +796,29 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
               child: const AppIcon(icon: HugeIcons.strokeRoundedHourglass, color: Colors.amber, size: 24),
             ),
             const SizedBox(width: 10),
-            const Expanded(
+            Expanded(
               child: Text(
-                'Límite diario alcanzado',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                l10n?.chatQuotaExceededTitle ?? 'Límite diario alcanzado',
+                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
               ),
             ),
           ],
         ),
         content: Text(
           isPremium
-              ? 'Has alcanzado el límite de seguridad de ${AiQuotaService.premiumDailyLimit} consultas diarias con Midi. Tu cuota se reiniciará automáticamente a las 00:00.'
-              : 'Has completado tus ${AiQuotaService.freeDailyLimit} consultas diarias gratuitas con Midi. Tu cuota se renovará automáticamente a medianoche.\n\nPuedes actualizar a MedDue Premium para disfrutar de hasta ${AiQuotaService.premiumDailyLimit} consultas diarias y respuestas prioritarias.',
+              ? (l10n?.chatQuotaExceededPremium(AiQuotaService.premiumDailyLimit) ??
+                  'Has alcanzado el límite de seguridad de ${AiQuotaService.premiumDailyLimit} consultas diarias con Midi. Tu cuota se reiniciará automáticamente a las 00:00.')
+              : (l10n?.chatQuotaExceededFree(
+                    AiQuotaService.freeDailyLimit,
+                    AiQuotaService.premiumDailyLimit,
+                  ) ??
+                  'Has completado tus ${AiQuotaService.freeDailyLimit} consultas diarias gratuitas con Midi. Tu cuota se renovará automáticamente a medianoche.\n\nPuedes actualizar a MedDue Premium para disfrutar de hasta ${AiQuotaService.premiumDailyLimit} consultas diarias y respuestas prioritarias.'),
           style: const TextStyle(fontSize: 14, height: 1.4),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogCtx),
-            child: const Text('Entendido'),
+            child: Text(l10n?.chatQuotaUnderstood ?? 'Entendido'),
           ),
           if (!isPremium)
             ElevatedButton(
@@ -810,13 +832,14 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
                 Navigator.push(
                   context,
                   MaterialPageRoute(
-                    builder: (context) => const SubscriptionPage(
-                      sourceFeature: 'consultas ampliadas con el asistente de IA Midi',
+                    builder: (context) => SubscriptionPage(
+                      sourceFeature: l10n?.chatQuotaSourceExpanded ??
+                          'consultas ampliadas con el asistente de IA Midi',
                     ),
                   ),
                 );
               },
-              child: const Text('Ver Planes Premium'),
+              child: Text(l10n?.chatQuotaViewPremium ?? 'Ver Planes Premium'),
             ),
         ],
       ),
@@ -840,8 +863,11 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
     if (user == null) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Inicia sesión para poder enviar reportes.'),
+        SnackBar(
+          content: Text(
+            AppLocalizations.of(context)?.chatReportLoginRequired ??
+                'Inicia sesión para poder enviar reportes.',
+          ),
         ),
       );
       return;
@@ -864,9 +890,13 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
     );
 
     if (submitted == true && mounted) {
+      final l10n = AppLocalizations.of(context);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: const Text('¡Gracias! Recibimos tu reporte sobre Midi.'),
+          content: Text(
+            l10n?.midiReportSuccessSnack ??
+                '¡Gracias! Recibimos tu reporte sobre Midi.',
+          ),
           backgroundColor: AppTheme.of(context).primaryColor,
         ),
       );
@@ -931,54 +961,84 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
                       const SizedBox(height: 16),
                       Row(
                         children: [
-                          _MidiQuotaAvatarRing(
-                            progress: ringProgress,
-                            isPremium: isPremium,
-                            isLow: isLow,
-                            isBlinkingNotifier: _isBlinkingNotifier,
-                            size: 52,
-                            avatarSize: 40,
-                            strokeWidth: 3.2,
-                            primaryColor: palette.primaryColor,
-                          ),
-                          const SizedBox(width: 14),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
+                          Builder(
+                            builder: (sheetHeaderCtx) {
+                              final sheetVariant = MidiVariant.resolve(
+                                context,
+                                listen: false,
+                              );
+                              final sheetL10n =
+                                  AppLocalizations.of(sheetHeaderCtx);
+                              final sheetMidiName = _midiDisplayName(
+                                sheetL10n,
+                                sheetVariant,
+                              );
+                              return Expanded(
+                                child: Row(
                                   children: [
-                                    Text(
-                                      'Midi',
-                                      style: TextStyle(
-                                        fontSize: 20,
-                                        fontWeight: FontWeight.w700,
-                                        color: palette.primaryTextColor,
-                                      ),
+                                    _MidiQuotaAvatarRing(
+                                      progress: ringProgress,
+                                      isPremium: isPremium,
+                                      isLow: isLow,
+                                      isBlinkingNotifier: _isBlinkingNotifier,
+                                      variant: sheetVariant,
+                                      size: 52,
+                                      avatarSize: 40,
+                                      strokeWidth: 3.2,
+                                      primaryColor: sheetVariant.palette.accent,
                                     ),
-                                    const SizedBox(width: 8),
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 8,
-                                        vertical: 3,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        gradient: isPremium
-                                            ? const LinearGradient(
-                                                colors: [
-                                                  Color(0xFF8B5CF6),
-                                                  Color(0xFF4F46E5),
-                                                ],
-                                              )
-                                            : null,
-                                        color: isPremium
-                                            ? null
-                                            : palette.primaryColor
-                                                .withValues(alpha: 0.12),
+                                    const SizedBox(width: 14),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Row(
+                                            children: [
+                                              Flexible(
+                                                child: Text(
+                                                  sheetMidiName,
+                                                  style: TextStyle(
+                                                    fontSize: 20,
+                                                    fontWeight: FontWeight.w700,
+                                                    color: palette
+                                                        .primaryTextColor,
+                                                  ),
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                ),
+                                              ),
+                                              const SizedBox(width: 8),
+                                              Container(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                  horizontal: 8,
+                                                  vertical: 3,
+                                                ),
+                                                decoration: BoxDecoration(
+                                                  gradient: isPremium
+                                                      ? const LinearGradient(
+                                                          colors: [
+                                                            Color(0xFF8B5CF6),
+                                                            Color(0xFF4F46E5),
+                                                          ],
+                                                        )
+                                                      : null,
+                                                  color: isPremium
+                                                      ? null
+                                                      : palette.primaryColor
+                                                          .withValues(
+                                                          alpha: 0.12,
+                                                        ),
                                         borderRadius: BorderRadius.circular(12),
                                       ),
                                       child: Text(
-                                        isPremium ? 'PRO' : 'Gratuito',
+                                        isPremium
+                                            ? 'PRO'
+                                            : (AppLocalizations.of(sheetCtx)
+                                                    ?.chatLimitsBadgeFree ??
+                                                'Gratuito'),
                                         style: TextStyle(
                                           fontSize: 10.5,
                                           fontWeight: FontWeight.w800,
@@ -989,19 +1049,27 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
                                         ),
                                       ),
                                     ),
-                                  ],
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  'Límites de uso y configuración rápida',
-                                  style: TextStyle(
-                                    fontSize: 12.5,
-                                    color: palette.secondaryTextColor,
+                                              ],
+                                            ),
+                                            const SizedBox(height: 2),
+                                            Text(
+                                              AppLocalizations.of(sheetCtx)
+                                                      ?.chatLimitsTitle ??
+                                                  'Límites de uso y configuración rápida',
+                                              style: TextStyle(
+                                                fontSize: 12.5,
+                                                color:
+                                                    palette.secondaryTextColor,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
                                   ),
-                                ),
-                              ],
+                                );
+                              },
                             ),
-                          ),
                         ],
                       ),
                       const SizedBox(height: 20),
@@ -1022,7 +1090,9 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
                                 Text(
-                                  'Consultas utilizadas hoy',
+                                  AppLocalizations.of(sheetCtx)
+                                          ?.chatLimitsUsedToday ??
+                                      'Consultas utilizadas hoy',
                                   style: TextStyle(
                                     fontSize: 13.5,
                                     color: palette.primaryTextColor,
@@ -1058,7 +1128,9 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
                                 Text(
-                                  '$remaining consultas disponibles',
+                                  AppLocalizations.of(sheetCtx)
+                                          ?.chatLimitsAvailable(remaining) ??
+                                      '$remaining consultas disponibles',
                                   style: TextStyle(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w600,
@@ -1070,7 +1142,9 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
                                   ),
                                 ),
                                 Text(
-                                  'Reinicia a las 00:00',
+                                  AppLocalizations.of(sheetCtx)
+                                          ?.chatLimitsResetAt ??
+                                      'Reinicia a las 00:00',
                                   style: TextStyle(
                                     fontSize: 12,
                                     color: palette.secondaryTextColor,
@@ -1095,18 +1169,23 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
                               ),
                             ),
                             icon: const AppIcon(icon: HugeIcons.strokeRoundedStar),
-                            label: const Text(
-                              'Ampliar límite con Premium',
-                              style: TextStyle(fontWeight: FontWeight.bold),
+                            label: Text(
+                              AppLocalizations.of(sheetCtx)
+                                      ?.chatLimitsUpgradeButton ??
+                                  'Ampliar límite con Premium',
+                              style: const TextStyle(fontWeight: FontWeight.bold),
                             ),
                             onPressed: () {
+                              final sheetL10n = AppLocalizations.of(sheetCtx);
                               Navigator.pop(sheetCtx);
                               Navigator.push(
                                 context,
                                 MaterialPageRoute(
-                                  builder: (context) => const SubscriptionPage(
-                                    sourceFeature:
-                                        'hasta 120 consultas diarias con el asistente Midi',
+                                  builder: (context) => SubscriptionPage(
+                                    sourceFeature: sheetL10n?.chatQuotaSourceUpTo(
+                                          AiQuotaService.premiumDailyLimit,
+                                        ) ??
+                                        'hasta ${AiQuotaService.premiumDailyLimit} consultas diarias con el asistente Midi',
                                   ),
                                 ),
                               );
@@ -1118,7 +1197,8 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
 
                       // ── Estilo de respuesta ──
                       Text(
-                        'Estilo de respuesta',
+                        AppLocalizations.of(sheetCtx)?.chatLimitsStyleLabel ??
+                            'Estilo de respuesta',
                         style: TextStyle(
                           fontSize: 13.5,
                           fontWeight: FontWeight.w700,
@@ -1129,7 +1209,9 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
                       Row(
                         children: [
                           _HubStyleChip(
-                            label: 'Conciso',
+                            label: AppLocalizations.of(sheetCtx)
+                                    ?.midiStyleConcise ??
+                                'Conciso',
                             isSelected: pref.midiResponseStyle == 'concise',
                             palette: palette,
                             surfaceColor: innerSurfaceColor,
@@ -1141,7 +1223,9 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
                           ),
                           const SizedBox(width: 8),
                           _HubStyleChip(
-                            label: 'Equilibrado',
+                            label: AppLocalizations.of(sheetCtx)
+                                    ?.midiStyleBalanced ??
+                                'Equilibrado',
                             isSelected: pref.midiResponseStyle == 'balanced',
                             palette: palette,
                             surfaceColor: innerSurfaceColor,
@@ -1153,7 +1237,9 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
                           ),
                           const SizedBox(width: 8),
                           _HubStyleChip(
-                            label: 'Detallado',
+                            label: AppLocalizations.of(sheetCtx)
+                                    ?.midiStyleDetailed ??
+                                'Detallado',
                             isSelected: pref.midiResponseStyle == 'detailed',
                             palette: palette,
                             surfaceColor: innerSurfaceColor,
@@ -1169,7 +1255,8 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
 
                       // ── Lectura automática ──
                       Text(
-                        'Lectura automática',
+                        AppLocalizations.of(sheetCtx)?.midiAutoReadLabel ??
+                            'Lectura automática',
                         style: TextStyle(
                           fontSize: 13.5,
                           fontWeight: FontWeight.w700,
@@ -1189,7 +1276,9 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
                         child: Row(
                           children: [
                             _HubSegmentedOption(
-                              label: 'Solo voz',
+                              label: AppLocalizations.of(sheetCtx)
+                                      ?.midiAutoReadVoiceOnly ??
+                                  'Solo voz',
                               isSelected:
                                   pref.midiVoiceAutoRead == 'voice_only',
                               palette: palette,
@@ -1199,7 +1288,9 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
                               },
                             ),
                             _HubSegmentedOption(
-                              label: 'Siempre',
+                              label: AppLocalizations.of(sheetCtx)
+                                      ?.midiAutoReadAlways ??
+                                  'Siempre',
                               isSelected: pref.midiVoiceAutoRead == 'always',
                               palette: palette,
                               onTap: () {
@@ -1208,7 +1299,9 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
                               },
                             ),
                             _HubSegmentedOption(
-                              label: 'Off',
+                              label: AppLocalizations.of(sheetCtx)
+                                      ?.midiAutoReadOff ??
+                                  'Off',
                               isSelected: pref.midiVoiceAutoRead == 'off',
                               palette: palette,
                               onTap: () {
@@ -1271,7 +1364,9 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      'Voz neuronal y velocidad',
+                                      AppLocalizations.of(sheetCtx)
+                                              ?.chatLimitsVoiceTitle ??
+                                          'Voz neuronal y velocidad',
                                       style: TextStyle(
                                         fontSize: 14,
                                         fontWeight: FontWeight.w700,
@@ -1279,7 +1374,9 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
                                       ),
                                     ),
                                     Text(
-                                      'Elige y prueba las voces disponibles',
+                                      AppLocalizations.of(sheetCtx)
+                                              ?.chatLimitsVoiceSubtitle ??
+                                          'Elige y prueba las voces disponibles',
                                       style: TextStyle(
                                         fontSize: 12,
                                         color: palette.secondaryTextColor,
@@ -1308,12 +1405,66 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
     );
   }
 
+  String _midiDisplayName(AppLocalizations? l10n, MidiVariant variant) {
+    switch (variant) {
+      case MidiVariant.vet:
+        return l10n?.chatMidiNameVet ?? 'Midi Veterinario';
+      case MidiVariant.patients:
+        return l10n?.chatMidiNamePatients ?? 'Midi Pacientes';
+      case MidiVariant.personal:
+        return l10n?.chatMidiNamePersonal ?? 'Midi';
+    }
+  }
+
+  String? _midiContextSubtitle(BuildContext context, MidiVariant variant) {
+    if (variant == MidiVariant.personal) return null;
+    final l10n = AppLocalizations.of(context);
+    final caregiverNotifier = context.watch<CaregiverNotifier>();
+    final activeProfile = _getActiveProfile();
+
+    if (variant == MidiVariant.vet) {
+      if (activeProfile != null) {
+        final petName = activeProfile.name.trim();
+        final species = activeProfile.species?.trim().isNotEmpty == true
+            ? CaregiverL10n.species(l10n, activeProfile.species!.trim())
+            : (l10n?.chatBannerPetDefaultSpecies ?? 'Mascota');
+        final weight = activeProfile.weight?.trim().isNotEmpty == true
+            ? ' • ${activeProfile.weight!.trim()}'
+            : '';
+        return '$petName • $species$weight';
+      }
+      final petCount =
+          caregiverNotifier.managedProfiles.where((p) => p.isAnimal).length;
+      return l10n?.chatHeaderOverviewPets(petCount) ??
+          'Vista general • $petCount mascotas';
+    }
+
+    if (activeProfile != null) {
+      final patientName = activeProfile.name.trim();
+      final extra = activeProfile.relationship.trim().isNotEmpty
+          ? ' • ${CaregiverL10n.relationship(l10n, activeProfile.relationship.trim())}'
+          : (activeProfile.roomNumber != null &&
+                  activeProfile.roomNumber!.trim().isNotEmpty
+              ? ' • ${l10n?.chatBannerRoomShort(activeProfile.roomNumber!.trim()) ?? 'Hab. ${activeProfile.roomNumber!.trim()}'}'
+              : '');
+      return '$patientName$extra';
+    }
+    final patientCount =
+        caregiverNotifier.managedProfiles.where((p) => !p.isAnimal).length;
+    return l10n?.chatHeaderOverviewPatients(patientCount) ??
+        'Vista general • $patientCount pacientes';
+  }
+
   Widget _buildMidiHeaderTitle() {
     final authService = context.watch<AuthService>();
     final user = authService.currentUser;
     final quotaService = context.read<AiQuotaService>();
     final isPremium = context.watch<SubscriptionNotifier>().isPremium;
+    final variant = MidiVariant.resolve(context, listen: true);
     final palette = AppTheme.of(context);
+    final l10n = AppLocalizations.of(context);
+    final midiName = _midiDisplayName(l10n, variant);
+    final subtitle = _midiContextSubtitle(context, variant);
     final limit = isPremium
         ? AiQuotaService.premiumDailyLimit
         : AiQuotaService.freeDailyLimit;
@@ -1323,7 +1474,8 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
       final progress = limit > 0 ? (remaining / limit).clamp(0.0, 1.0) : 0.0;
 
       return Tooltip(
-        message: 'Límites y configuración de Midi ($remaining/$limit disponibles)',
+        message: l10n?.chatLimitsTooltip(remaining, limit) ??
+            'Límites y configuración de Midi ($remaining/$limit disponibles)',
         child: _PressableScale(
           scaleFactor: 0.96,
           onTap: () => _showMidiHubSheet(remaining, isPremium),
@@ -1337,27 +1489,58 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
                   isPremium: isPremium,
                   isLow: isLow,
                   isBlinkingNotifier: _isBlinkingNotifier,
+                  variant: variant,
                   size: 46,
                   avatarSize: 36,
                   strokeWidth: 3.0,
-                  primaryColor: palette.primaryColor,
+                  primaryColor: variant.palette.accent,
                 ),
                 const SizedBox(width: 10),
-                Text(
-                  'Midi',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 22,
-                    color: palette.primaryTextColor,
-                  ),
-                ),
-                const SizedBox(width: 6),
-                Container(
-                  width: 9,
-                  height: 9,
-                  decoration: const BoxDecoration(
-                    color: Color(0xFF59C156),
-                    shape: BoxShape.circle,
+                Flexible(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Flexible(
+                            child: Text(
+                              midiName,
+                              style: TextStyle(
+                                fontWeight: FontWeight.w700,
+                                fontSize: subtitle != null ? 18.5 : 22,
+                                height: 1.12,
+                                color: palette.primaryTextColor,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Container(
+                            width: 8.5,
+                            height: 8.5,
+                            decoration: const BoxDecoration(
+                              color: Color(0xFF59C156),
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (subtitle != null)
+                        Text(
+                          subtitle,
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w500,
+                            height: 1.2,
+                            color: palette.secondaryTextColor,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                    ],
                   ),
                 ),
               ],
@@ -1381,163 +1564,15 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
     );
   }
 
-  Widget _buildModeContextBanner() {
-    final prefNotifier = context.watch<PreferenceNotifier>();
-    final caregiverNotifier = context.watch<CaregiverNotifier>();
-    final isAnimal = prefNotifier.isAnimalMode;
-    final isCaregiver = caregiverNotifier.isCaregiverModeActive;
-
-    if (!isAnimal && !isCaregiver) {
-      return const SizedBox.shrink();
-    }
-
-    final activeProfile = _getActiveProfile();
-
-    if (isAnimal) {
-      if (activeProfile != null) {
-        final petName = activeProfile.name.trim();
-        final species = activeProfile.species?.trim().isNotEmpty == true ? activeProfile.species!.trim() : 'Mascota';
-        final weight = activeProfile.weight?.trim().isNotEmpty == true ? ' • ${activeProfile.weight!.trim()}' : '';
-
-        return Container(
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          decoration: BoxDecoration(
-            color: Colors.green.withValues(alpha: 0.12),
-            border: Border(
-              bottom: BorderSide(color: Colors.green.withValues(alpha: 0.3)),
-            ),
-          ),
-          child: Row(
-            children: [
-              const AppIcon(icon: HugeIcons.strokeRoundedPawPrint, size: 18, color: Colors.green),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  'Modo Mascotas • Asistiendo a $petName ($species$weight)',
-                  style: const TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.green,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            ],
-          ),
-        );
-      } else {
-        final petCount = caregiverNotifier.managedProfiles.where((p) => p.isAnimal).length;
-        return Container(
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          decoration: BoxDecoration(
-            color: Colors.green.withValues(alpha: 0.12),
-            border: Border(
-              bottom: BorderSide(color: Colors.green.withValues(alpha: 0.3)),
-            ),
-          ),
-          child: Row(
-            children: [
-              const AppIcon(icon: HugeIcons.strokeRoundedPawPrint, size: 18, color: Colors.green),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  'Modo Mascotas • Vista General ($petCount mascotas registradas)',
-                  style: const TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.green,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            ],
-          ),
-        );
-      }
-    } else {
-      final isClinico = caregiverNotifier.modeType == CaregiverModeType.clinico;
-      final modeTitle = isClinico ? "Modo Clínico" : "Modo Cuidador";
-
-      if (activeProfile != null) {
-        final patientName = activeProfile.name.trim();
-        final extra = activeProfile.relationship.trim().isNotEmpty == true
-            ? ' • ${activeProfile.relationship.trim()}'
-            : (activeProfile.roomNumber != null ? ' • Hab. ${activeProfile.roomNumber}' : '');
-
-        return Container(
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          decoration: BoxDecoration(
-            color: Colors.indigo.withValues(alpha: 0.10),
-            border: Border(
-              bottom: BorderSide(color: Colors.indigo.withValues(alpha: 0.25)),
-            ),
-          ),
-          child: Row(
-            children: [
-              AppIcon(icon: isClinico ? HugeIcons.strokeRoundedFirstAidKit : HugeIcons.strokeRoundedUserGroup, size: 18, color: Colors.indigo),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  '$modeTitle • Paciente: $patientName$extra',
-                  style: const TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.indigo,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            ],
-          ),
-        );
-      } else {
-        final patientCount = caregiverNotifier.managedProfiles.where((p) => !p.isAnimal).length;
-        return Container(
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          decoration: BoxDecoration(
-            color: Colors.indigo.withValues(alpha: 0.10),
-            border: Border(
-              bottom: BorderSide(color: Colors.indigo.withValues(alpha: 0.25)),
-            ),
-          ),
-          child: Row(
-            children: [
-              AppIcon(icon: isClinico ? HugeIcons.strokeRoundedFirstAidKit : HugeIcons.strokeRoundedUserGroup, size: 18, color: Colors.indigo),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  '$modeTitle • Vista General ($patientCount pacientes a cargo)',
-                  style: const TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.indigo,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            ],
-          ),
-        );
-      }
-    }
-  }
-
   // ─── Voice Chat Methods ───
 
   void _editMessageDialog(int index, String oldText) {
+    final l10n = AppLocalizations.of(context);
     final controller = TextEditingController(text: oldText);
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Editar mensaje'),
+        title: Text(l10n?.chatBotEditMessageTitle ?? 'Editar mensaje'),
         content: TextField(
           controller: controller,
           maxLines: null,
@@ -1546,14 +1581,14 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Cancelar'),
+            child: Text(l10n?.commonCancel ?? 'Cancelar'),
           ),
           ElevatedButton(
             onPressed: () {
               Navigator.pop(context);
               _editMessage(index, controller.text);
             },
-            child: const Text('Guardar y re-enviar'),
+            child: Text(l10n?.chatBotSaveAndResend ?? 'Guardar y re-enviar'),
           ),
         ],
       ),
@@ -1705,9 +1740,13 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
       setState(() => _isRecording = true);
     } catch (e) {
       if (mounted) {
+        final l10n = AppLocalizations.of(context);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error al iniciar grabación: $e'),
+            content: Text(
+              l10n?.chatRecordingStartError(e.toString()) ??
+                  'Error al iniciar grabación: $e',
+            ),
             backgroundColor: AppTheme.errorColor,
           ),
         );
@@ -1733,9 +1772,13 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
       final transcribedText = await _voiceService!.stopRecordingAndTranscribe();
       if (transcribedText.trim().isEmpty) {
         if (mounted) {
+          final l10n = AppLocalizations.of(context);
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('No se detectó audio. Intenta de nuevo.'),
+            SnackBar(
+              content: Text(
+                l10n?.chatBotNoAudioDetected ??
+                    'No se detectó audio. Intenta de nuevo.',
+              ),
               backgroundColor: Colors.orange,
             ),
           );
@@ -1747,9 +1790,13 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
       _sendMessage(fromVoice: true);
     } catch (e) {
       if (mounted) {
+        final l10n = AppLocalizations.of(context);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error al transcribir: $e'),
+            content: Text(
+              l10n?.chatTranscribeError(e.toString()) ??
+                  'Error al transcribir: $e',
+            ),
             backgroundColor: AppTheme.errorColor,
           ),
         );
@@ -1859,18 +1906,43 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
           }
         }
 
+        final l10n = mounted ? AppLocalizations.of(context) : null;
+        final statusLabel = switch (status) {
+          DoseStatus.tomada => l10n?.adhCardStatusTaken ?? status.displayName,
+          DoseStatus.omitida => l10n?.adhCardStatusMissed ?? status.displayName,
+          DoseStatus.notificada =>
+            l10n?.adhCardStatusNotified ?? status.displayName,
+          _ => l10n?.adhCardStatusPending ?? status.displayName,
+        };
         setState(() {
           _messages.add(_ChatMessage(
             text: updatedCount > 0
-                ? '¡Se actualizaron **$updatedCount** dosis de tus medicamentos activos$profileLabel a **${status.displayName}** con éxito!'
-                : 'No encontré ninguna dosis programada o pendiente cercana para actualizar.',
+                ? (l10n?.chatDoseBulkUpdated(
+                      updatedCount,
+                      profileLabel,
+                      statusLabel,
+                    ) ??
+                    '¡Se actualizaron **$updatedCount** dosis de tus medicamentos activos$profileLabel a **$statusLabel** con éxito!')
+                : (l10n?.chatDoseNoneFound ??
+                    'No encontré ninguna dosis programada o pendiente cercana para actualizar.'),
             isUser: false,
           ));
         });
       } else {
+        final l10n = mounted ? AppLocalizations.of(context) : null;
+        final statusLabel = switch (status) {
+          DoseStatus.tomada => l10n?.adhCardStatusTaken ?? status.displayName,
+          DoseStatus.omitida => l10n?.adhCardStatusMissed ?? status.displayName,
+          DoseStatus.notificada =>
+            l10n?.adhCardStatusNotified ?? status.displayName,
+          _ => l10n?.adhCardStatusPending ?? status.displayName,
+        };
         final treatment = runningTreatments.firstWhere(
           (t) => t.nombreMedicamento.toLowerCase().contains(medName.toLowerCase()),
-          orElse: () => throw Exception('No se encontró el medicamento "$medName".'),
+          orElse: () => throw Exception(
+            l10n?.chatDoseMedNotFound(medName) ??
+                'No se encontró el medicamento "$medName".',
+          ),
         );
 
         if (updateAll) {
@@ -1890,7 +1962,11 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
           if (pendingDoses.isEmpty) {
             setState(() {
               _messages.add(_ChatMessage(
-                text: 'No encontré ninguna dosis pendiente o programada cercana para **${treatment.nombreMedicamento}**$profileLabel.',
+                text: l10n?.chatDoseNoneForMed(
+                      treatment.nombreMedicamento,
+                      profileLabel,
+                    ) ??
+                    'No encontré ninguna dosis pendiente o programada cercana para **${treatment.nombreMedicamento}**$profileLabel.',
                 isUser: false,
               ));
             });
@@ -1932,7 +2008,13 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
 
           setState(() {
             _messages.add(_ChatMessage(
-              text: '¡Se actualizaron **$updatedCount** dosis de **${treatment.nombreMedicamento}**$profileLabel a **${status.displayName}** con éxito!',
+              text: l10n?.chatDoseBulkUpdatedMed(
+                    updatedCount,
+                    treatment.nombreMedicamento,
+                    profileLabel,
+                    statusLabel,
+                  ) ??
+                  '¡Se actualizaron **$updatedCount** dosis de **${treatment.nombreMedicamento}**$profileLabel a **$statusLabel** con éxito!',
               isUser: false,
               timestamp: DateTime.now(),
             ));
@@ -1942,7 +2024,11 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
           if (doseTime == null) {
             setState(() {
               _messages.add(_ChatMessage(
-                text: 'No encontré ninguna dosis pendiente o programada cercana para **${treatment.nombreMedicamento}**$profileLabel.',
+                text: l10n?.chatDoseNoneForMed(
+                      treatment.nombreMedicamento,
+                      profileLabel,
+                    ) ??
+                    'No encontré ninguna dosis pendiente o programada cercana para **${treatment.nombreMedicamento}**$profileLabel.',
                 isUser: false,
                 timestamp: DateTime.now(),
               ));
@@ -1974,7 +2060,12 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
 
             setState(() {
               _messages.add(_ChatMessage(
-                text: '¡Dosis de **${treatment.nombreMedicamento}**$profileLabel aplazada por **$minutes minutos** con éxito!',
+                text: l10n?.chatDoseSnoozed(
+                      treatment.nombreMedicamento,
+                      profileLabel,
+                      minutes,
+                    ) ??
+                    '¡Dosis de **${treatment.nombreMedicamento}**$profileLabel aplazada por **$minutes minutos** con éxito!',
                 isUser: false,
               ));
             });
@@ -1987,9 +2078,17 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
               targetProfile,
             );
 
-            String successMsg = '¡Dosis de **${treatment.nombreMedicamento}**$profileLabel marcada como **${status.displayName}** con éxito!';
+            String successMsg = l10n?.chatDoseMarked(
+                  treatment.nombreMedicamento,
+                  profileLabel,
+                  statusLabel,
+                ) ??
+                '¡Dosis de **${treatment.nombreMedicamento}**$profileLabel marcada como **$statusLabel** con éxito!';
             if (status == DoseStatus.tomada && inventoryResult?.stockBajo == true) {
-              successMsg += '\n⚠️ *Advertencia: Stock bajo de este medicamento. Te quedan ${inventoryResult!.dosisRestantes} dosis.*';
+              successMsg += l10n?.chatDoseLowStockWarn(
+                    inventoryResult!.dosisRestantes,
+                  ) ??
+                  '\n⚠️ *Advertencia: Stock bajo de este medicamento. Te quedan ${inventoryResult!.dosisRestantes} dosis.*';
             }
 
             setState(() {
@@ -2004,9 +2103,11 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
       _scrollToBottom();
       _saveChatToFirestore();
     } catch (e) {
+      final l10n = mounted ? AppLocalizations.of(context) : null;
       setState(() {
         _messages.add(_ChatMessage(
-          text: 'No pude realizar la acción de actualización: ${e.toString()}',
+          text: l10n?.chatDoseUpdateError(e.toString()) ??
+              'No pude realizar la acción de actualización: ${e.toString()}',
           isUser: false,
         ));
       });
@@ -2125,43 +2226,51 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
   }
 
   String _buildUserFriendlyError(Object error) {
+    final l10n = mounted ? AppLocalizations.of(context) : null;
     final errorText = error.toString();
     final normalized = errorText.toLowerCase();
 
     if (normalized.contains('falta la clave') ||
         normalized.contains('missing groq api key')) {
-      return 'Falta configurar la clave de Groq API (--dart-define=GROQ_API_KEY=tu_clave).';
+      return l10n?.chatErrMissingGroqKey ??
+          'Falta configurar la clave de Groq API (--dart-define=GROQ_API_KEY=tu_clave).';
     }
 
     if (normalized.contains('401') ||
         normalized.contains('invalid api key') ||
         normalized.contains('autenticación') ||
         normalized.contains('invalid_api_key')) {
-      return 'La clave de Groq no es válida o expiró (Error 401). Verifica tu clave en console.groq.com.';
+      return l10n?.chatErrInvalidGroqKey ??
+          'La clave de Groq no es válida o expiró (Error 401). Verifica tu clave en console.groq.com.';
     }
 
     if (normalized.contains('413') || normalized.contains('request too large') || normalized.contains('extenso')) {
-      return 'El mensaje fue demasiado extenso (Error 413). Intenta con una pregunta más corta o inicia una nueva conversación para limpiar el contexto.';
+      return l10n?.chatErrTooLarge ??
+          'El mensaje fue demasiado extenso (Error 413). Intenta con una pregunta más corta o inicia una nueva conversación para limpiar el contexto.';
     }
 
     if (normalized.contains('429') ||
         normalized.contains('rate limit') ||
         normalized.contains('quota') ||
         normalized.contains('rate_limit_exceeded')) {
-      return 'Se alcanzó el límite gratuito temporal de Groq (Error 429). Espera un minuto e inténtalo nuevamente.';
+      return l10n?.chatErrRateLimit ??
+          'Se alcanzó el límite gratuito temporal de Groq (Error 429). Espera un minuto e inténtalo nuevamente.';
     }
 
     if (normalized.contains('404') ||
         normalized.contains('model_not_found') ||
         normalized.contains('does not exist')) {
-      return 'El modelo de IA solicitado no está disponible temporalmente en tu cuenta de Groq (Error 404).';
+      return l10n?.chatErrModelNotFound ??
+          'El modelo de IA solicitado no está disponible temporalmente en tu cuenta de Groq (Error 404).';
     }
 
     if (normalized.contains('timeout') || normalized.contains('timed out')) {
-      return 'La respuesta tardó demasiado. Verifica tu conexión a internet e inténtalo de nuevo.';
+      return l10n?.chatErrTimeout ??
+          'La respuesta tardó demasiado. Verifica tu conexión a internet e inténtalo de nuevo.';
     }
 
-    return 'No fue posible generar una respuesta. Detalle técnico: $errorText';
+    return l10n?.chatErrGeneric(errorText) ??
+        'No fue posible generar una respuesta. Detalle técnico: $errorText';
   }
 
   void _scrollToBottom() {
@@ -2284,6 +2393,7 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
       activeProfileName: _getActiveProfile()?.name,
       hasPrescriptionCard: lastMessage.prescriptionData != null,
       hasAdherenceChart: lastMessage.showAdherenceChart,
+      languageCode: Localizations.localeOf(context).languageCode,
     );
     if (suggestions.isEmpty) return const SizedBox.shrink();
 
@@ -2339,11 +2449,13 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
     Color color = AppTheme.primaryColor;
 
     if (isAnimal) {
-      disclaimerText = 'Midi no reemplaza la consulta con un médico veterinario colegiado. Ante sospecha de intoxicación por fármacos humanos o emergencias, acude de inmediato a una clínica veterinaria.';
+      disclaimerText = l10n?.chatDisclaimerAnimal ??
+          'Midi no reemplaza la consulta con un médico veterinario colegiado. Ante sospecha de intoxicación por fármacos humanos o emergencias, acude de inmediato a una clínica veterinaria.';
       icon = HugeIcons.strokeRoundedPawPrint;
       color = Colors.green;
     } else if (isCaregiver) {
-      disclaimerText = 'Midi es un asistente de apoyo al cuidado. La administración de medicamentos debe ser verificada según las prescripciones médicas y la regla de los 5 correctos.';
+      disclaimerText = l10n?.chatDisclaimerCaregiver ??
+          'Midi es un asistente de apoyo al cuidado. La administración de medicamentos debe ser verificada según las prescripciones médicas y la regla de los 5 correctos.';
       icon = HugeIcons.strokeRoundedFirstAidKit;
       color = Colors.indigo;
     } else {
@@ -2407,36 +2519,51 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
           Row(
             children: [
               _buildQuickActionCard(
-                title: 'Plan de $petName',
-                subtitle: 'Dosis y horarios',
+                title: l10n?.chatQuickPlanOf(petName) ?? 'Plan de $petName',
+                subtitle: l10n?.chatQuickDosesSchedules ?? 'Dosis y horarios',
                 icon: HugeIcons.strokeRoundedMedicine02,
                 color: const Color(0xFF2F6DB4),
-                onTap: () => _sendSuggestion('¿Cuáles son los tratamientos activos de $petName?'),
+                onTap: () => _sendSuggestion(
+                  l10n?.chatPromptPetActive(petName) ??
+                      '¿Cuáles son los tratamientos activos de $petName?',
+                ),
               ),
               _buildQuickActionCard(
-                title: '¿Cuándo termina?',
-                subtitle: 'Días restantes y fin',
+                title: l10n?.chatQuickWhenEndsTitle ?? '¿Cuándo termina?',
+                subtitle:
+                    l10n?.chatQuickWhenEndsShort ?? 'Días restantes y fin',
                 icon: HugeIcons.strokeRoundedCalendar04,
                 color: Colors.teal,
-                onTap: () => _sendSuggestion('¿Cuándo va a terminar el tratamiento de $petName y cuántos días faltan?'),
+                onTap: () => _sendSuggestion(
+                  l10n?.chatPromptPetWhenEnds(petName) ??
+                      '¿Cuándo va a terminar el tratamiento de $petName y cuántos días faltan?',
+                ),
               ),
             ],
           ),
           Row(
             children: [
               _buildQuickActionCard(
-                title: 'Dosis por peso',
-                subtitle: 'Cálculo para $petName',
+                title: l10n?.chatQuickDoseByWeightTitle ?? 'Dosis por peso',
+                subtitle: l10n?.chatQuickDoseByWeightSub(petName) ??
+                    'Cálculo para $petName',
                 icon: HugeIcons.strokeRoundedPawPrint,
                 color: Colors.green,
-                onTap: () => _sendSuggestion('¿Cómo se calculan las dosis por peso para $petName y por qué es peligroso asumir dosis humanas?'),
+                onTap: () => _sendSuggestion(
+                  l10n?.chatPromptPetDoseWeight(petName) ??
+                      '¿Cómo se calculan las dosis por peso para $petName y por qué es peligroso asumir dosis humanas?',
+                ),
               ),
               _buildQuickActionCard(
-                title: 'Fármacos tóxicos',
-                subtitle: 'Peligros para mascotas',
+                title: l10n?.chatQuickToxicDrugsTitle ?? 'Fármacos tóxicos',
+                subtitle:
+                    l10n?.chatQuickToxicDrugsSub ?? 'Peligros para mascotas',
                 icon: HugeIcons.strokeRoundedAlert02,
                 color: Colors.redAccent,
-                onTap: () => _sendSuggestion('¿Qué medicamentos humanos comunes son tóxicos o mortales para perros y gatos?'),
+                onTap: () => _sendSuggestion(
+                  l10n?.chatPromptToxicDrugs ??
+                      '¿Qué medicamentos humanos comunes son tóxicos o mortales para perros y gatos?',
+                ),
               ),
             ],
           ),
@@ -2446,36 +2573,52 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
           Row(
             children: [
               _buildQuickActionCard(
-                title: 'Tratamientos',
-                subtitle: 'Ver todas las mascotas',
+                title: l10n?.chatQuickTreatmentsTitle ?? 'Tratamientos',
+                subtitle:
+                    l10n?.chatQuickAllPetsSub ?? 'Ver todas las mascotas',
                 icon: HugeIcons.strokeRoundedMedicine02,
                 color: const Color(0xFF2F6DB4),
-                onTap: () => _sendSuggestion('¿Cuáles son los tratamientos activos de cada una de mis mascotas?'),
+                onTap: () => _sendSuggestion(
+                  l10n?.chatPromptAllPetsActive ??
+                      '¿Cuáles son los tratamientos activos de cada una de mis mascotas?',
+                ),
               ),
               _buildQuickActionCard(
-                title: '¿Cuándo terminan?',
-                subtitle: 'Fin por mascota',
+                title: l10n?.chatQuickWhenTheyEndTitle ?? '¿Cuándo terminan?',
+                subtitle: l10n?.chatQuickEndPerPetSub ?? 'Fin por mascota',
                 icon: HugeIcons.strokeRoundedCalendar04,
                 color: Colors.teal,
-                onTap: () => _sendSuggestion('¿Cuándo finaliza el tratamiento de cada una de mis mascotas y cuántos días le quedan a cada una?'),
+                onTap: () => _sendSuggestion(
+                  l10n?.chatPromptAllPetsWhenEnds ??
+                      '¿Cuándo finaliza el tratamiento de cada una de mis mascotas y cuántos días le quedan a cada una?',
+                ),
               ),
             ],
           ),
           Row(
             children: [
               _buildQuickActionCard(
-                title: 'Fármacos tóxicos',
-                subtitle: 'Peligros mortales',
+                title: l10n?.chatQuickToxicDrugsTitle ?? 'Fármacos tóxicos',
+                subtitle:
+                    l10n?.chatQuickToxicDrugsDeadlySub ?? 'Peligros mortales',
                 icon: HugeIcons.strokeRoundedAlert02,
                 color: Colors.redAccent,
-                onTap: () => _sendSuggestion('¿Qué medicamentos humanos comunes son tóxicos o mortales para perros y gatos?'),
+                onTap: () => _sendSuggestion(
+                  l10n?.chatPromptToxicDrugs ??
+                      '¿Qué medicamentos humanos comunes son tóxicos o mortales para perros y gatos?',
+                ),
               ),
               _buildQuickActionCard(
-                title: 'Alimentos prohibidos',
-                subtitle: 'Comidas y plantas tóxicas',
+                title: l10n?.chatQuickForbiddenFoodsTitle ??
+                    'Alimentos prohibidos',
+                subtitle: l10n?.chatQuickForbiddenFoodsSub ??
+                    'Comidas y plantas tóxicas',
                 icon: HugeIcons.strokeRoundedUtensilsCrossed,
                 color: Colors.orange,
-                onTap: () => _sendSuggestion('¿Qué alimentos y plantas habituales en el hogar son tóxicos para perros y gatos?'),
+                onTap: () => _sendSuggestion(
+                  l10n?.chatPromptForbiddenFoods ??
+                      '¿Qué alimentos y plantas habituales en el hogar son tóxicos para perros y gatos?',
+                ),
               ),
             ],
           ),
@@ -2488,36 +2631,52 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
           Row(
             children: [
               _buildQuickActionCard(
-                title: 'Plan de $patientName',
-                subtitle: 'Medicamentos y horarios',
+                title: l10n?.chatQuickPlanOf(patientName) ??
+                    'Plan de $patientName',
+                subtitle: l10n?.chatQuickMedsSchedulesSub ??
+                    'Medicamentos y horarios',
                 icon: HugeIcons.strokeRoundedFirstAidKit,
                 color: Colors.indigo,
-                onTap: () => _sendSuggestion('¿Cuáles son los tratamientos y horarios programados para $patientName?'),
+                onTap: () => _sendSuggestion(
+                  l10n?.chatPromptPatientActive(patientName) ??
+                      '¿Cuáles son los tratamientos y horarios programados para $patientName?',
+                ),
               ),
               _buildQuickActionCard(
-                title: '¿Cuándo termina?',
-                subtitle: 'Fechas y días restantes',
+                title: l10n?.chatQuickWhenEndsTitle ?? '¿Cuándo termina?',
+                subtitle: l10n?.chatQuickWhenEndsSubtitle ??
+                    'Fechas y días restantes',
                 icon: HugeIcons.strokeRoundedCalendar04,
                 color: Colors.teal,
-                onTap: () => _sendSuggestion('¿Cuándo finaliza el tratamiento de $patientName y cuántos días le faltan?'),
+                onTap: () => _sendSuggestion(
+                  l10n?.chatPromptPatientWhenEnds(patientName) ??
+                      '¿Cuándo finaliza el tratamiento de $patientName y cuántos días le faltan?',
+                ),
               ),
             ],
           ),
           Row(
             children: [
               _buildQuickActionCard(
-                title: 'Los 5 correctos',
-                subtitle: 'Seguridad en administración',
+                title: l10n?.chatQuickFiveRightsTitle ?? 'Los 5 correctos',
+                subtitle: l10n?.chatQuickFiveRightsSub ??
+                    'Seguridad en administración',
                 icon: HugeIcons.strokeRoundedCheckmarkBadge01,
                 color: Colors.teal,
-                onTap: () => _sendSuggestion('Recuérdame la regla de los 5 correctos para la administración segura de medicamentos a $patientName.'),
+                onTap: () => _sendSuggestion(
+                  l10n?.chatPromptFiveRightsPatient(patientName) ??
+                      'Recuérdame la regla de los 5 correctos para la administración segura de medicamentos a $patientName.',
+                ),
               ),
               _buildQuickActionCard(
-                title: 'Alertas y cuidados',
-                subtitle: 'Alergias y notas',
+                title: l10n?.chatQuickAlertsCareTitle ?? 'Alertas y cuidados',
+                subtitle: l10n?.chatQuickAlertsCareSub ?? 'Alergias y notas',
                 icon: HugeIcons.strokeRoundedAlert02,
                 color: Colors.amber.shade800,
-                onTap: () => _sendSuggestion('¿Qué precauciones y posibles alergias debo vigilar con los tratamientos de $patientName?'),
+                onTap: () => _sendSuggestion(
+                  l10n?.chatPromptPatientAlerts(patientName) ??
+                      '¿Qué precauciones y posibles alergias debo vigilar con los tratamientos de $patientName?',
+                ),
               ),
             ],
           ),
@@ -2527,36 +2686,51 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
           Row(
             children: [
               _buildQuickActionCard(
-                title: 'Dosis de pacientes',
-                subtitle: 'Resumen de hoy',
+                title: l10n?.chatQuickPatientDosesTitle ?? 'Dosis de pacientes',
+                subtitle: l10n?.chatQuickTodaySummarySub ?? 'Resumen de hoy',
                 icon: HugeIcons.strokeRoundedFirstAidKit,
                 color: Colors.indigo,
-                onTap: () => _sendSuggestion('¿Cuáles son las dosis programadas para hoy agrupadas por paciente?'),
+                onTap: () => _sendSuggestion(
+                  l10n?.chatPromptPatientsDosesToday ??
+                      '¿Cuáles son las dosis programadas para hoy agrupadas por paciente?',
+                ),
               ),
               _buildQuickActionCard(
-                title: '¿Cuándo terminan?',
-                subtitle: 'Fin de tratamiento por paciente',
+                title: l10n?.chatQuickWhenTheyEndTitle ?? '¿Cuándo terminan?',
+                subtitle: l10n?.chatQuickEndPerPatientSub ??
+                    'Fin de tratamiento por paciente',
                 icon: HugeIcons.strokeRoundedCalendar04,
                 color: Colors.teal,
-                onTap: () => _sendSuggestion('¿Cuándo termina el tratamiento de cada paciente y cuántos días restan para cada uno?'),
+                onTap: () => _sendSuggestion(
+                  l10n?.chatPromptPatientsWhenEnds ??
+                      '¿Cuándo termina el tratamiento de cada paciente y cuántos días restan para cada uno?',
+                ),
               ),
             ],
           ),
           Row(
             children: [
               _buildQuickActionCard(
-                title: 'Los 5 correctos',
-                subtitle: 'Seguridad clínica',
+                title: l10n?.chatQuickFiveRightsTitle ?? 'Los 5 correctos',
+                subtitle:
+                    l10n?.chatQuickClinicalSafetySub ?? 'Seguridad clínica',
                 icon: HugeIcons.strokeRoundedCheckmarkBadge01,
                 color: Colors.teal,
-                onTap: () => _sendSuggestion('Recuérdame la regla de los 5 correctos para la administración segura de medicamentos.'),
+                onTap: () => _sendSuggestion(
+                  l10n?.chatPromptFiveRightsGeneral ??
+                      'Recuérdame la regla de los 5 correctos para la administración segura de medicamentos.',
+                ),
               ),
               _buildQuickActionCard(
-                title: 'Registro de tomas',
-                subtitle: 'Pendientes por paciente',
+                title: l10n?.chatQuickDoseLogTitle ?? 'Registro de tomas',
+                subtitle: l10n?.chatQuickPendingPerPatientSub ??
+                    'Pendientes por paciente',
                 icon: HugeIcons.strokeRoundedCheckList,
                 color: Colors.purple,
-                onTap: () => _sendSuggestion('¿Qué dosis de hoy están marcadas como tomadas o pendientes según cada paciente?'),
+                onTap: () => _sendSuggestion(
+                  l10n?.chatPromptPatientsPending ??
+                      '¿Qué dosis de hoy están marcadas como tomadas o pendientes según cada paciente?',
+                ),
               ),
             ],
           ),
@@ -2683,7 +2857,8 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
                                 ),
                                 const SizedBox(width: 8),
                                 Text(
-                                  'Midi está hablando...',
+                                  l10n?.chatMidiSpeaking ??
+                                      'Midi está hablando...',
                                   style: TextStyle(
                                     color: palette.primaryColor,
                                     fontWeight: FontWeight.w600,
@@ -2715,59 +2890,106 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
             ),
           // Recording indicator with reactive amplitude bars
           if (_isRecording)
-            RepaintBoundary(
-              child: Container(
-                margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                decoration: BoxDecoration(
-                  color: AppTheme.errorColor.withValues(alpha: 0.08),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: AppTheme.errorColor.withValues(alpha: 0.3)),
-                ),
-                child: Row(
-                  children: [
-                    if (_voiceService != null)
-                      ValueListenableBuilder<double>(
-                        valueListenable: _voiceService!.recordingAmplitudeNotifier,
-                        builder: (_, level, __) {
-                          return _AmplitudeBars(
-                            level: level,
-                            color: AppTheme.errorColor,
-                          );
-                        },
-                      )
-                    else
-                      Container(
-                        width: 10,
-                        height: 10,
-                        decoration: const BoxDecoration(
-                          color: AppTheme.errorColor,
-                          shape: BoxShape.circle,
+            Builder(
+              builder: (context) {
+                final pref = context.watch<PreferenceNotifier>();
+                final useGlass =
+                    pref.interfaceStyle == 'modern' && !pref.highContrast;
+                final isDark = Theme.of(context).brightness == Brightness.dark;
+                final palette = AppTheme.of(context);
+                final pillRadius = BorderRadius.circular(20);
+                final pillSurfaceColor = Color.alphaBlend(
+                  AppTheme.errorColor.withValues(alpha: isDark ? 0.20 : 0.09),
+                  palette.cardColor.withValues(alpha: useGlass ? 0.90 : 1.0),
+                );
+                return RepaintBoundary(
+                  child: Container(
+                    margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                    decoration: BoxDecoration(
+                      borderRadius: pillRadius,
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(
+                            alpha: isDark ? 0.42 : 0.12,
+                          ),
+                          blurRadius: 14,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: GlassSurface(
+                      useGlass: useGlass,
+                      mode: GlassMode.lightBlur,
+                      sigma: 8.0,
+                      borderRadius: pillRadius,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 10,
+                        ),
+                        decoration: BoxDecoration(
+                          color: pillSurfaceColor,
+                          borderRadius: pillRadius,
+                          border: Border.all(
+                            color: AppTheme.errorColor.withValues(
+                              alpha: pref.highContrast ? 0.80 : 0.35,
+                            ),
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            if (_voiceService != null)
+                              ValueListenableBuilder<double>(
+                                valueListenable:
+                                    _voiceService!.recordingAmplitudeNotifier,
+                                builder: (_, level, __) {
+                                  return _AmplitudeBars(
+                                    level: level,
+                                    color: AppTheme.errorColor,
+                                  );
+                                },
+                              )
+                            else
+                              Container(
+                                width: 10,
+                                height: 10,
+                                decoration: const BoxDecoration(
+                                  color: AppTheme.errorColor,
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                l10n?.chatBotRecordingNotice ??
+                                    'Grabando... Toca el mic para enviar',
+                                style: const TextStyle(
+                                  color: AppTheme.errorColor,
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 13,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            IconButton(
+                              icon: const AppIcon(
+                                icon: HugeIcons.strokeRoundedCancelCircle,
+                                color: AppTheme.errorColor,
+                              ),
+                              onPressed: _cancelVoiceRecording,
+                              tooltip: l10n?.chatBotCancelRecording ??
+                                  'Cancelar grabación',
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints(),
+                            ),
+                          ],
                         ),
                       ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        l10n?.chatBotRecordingNotice ?? 'Grabando... Toca el mic para enviar',
-                        style: const TextStyle(
-                          color: AppTheme.errorColor,
-                          fontWeight: FontWeight.w600,
-                          fontSize: 13,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
                     ),
-                    IconButton(
-                      icon: const AppIcon(icon: HugeIcons.strokeRoundedCancelCircle, color: AppTheme.errorColor),
-                      onPressed: _cancelVoiceRecording,
-                      tooltip: l10n?.chatBotCancelRecording ?? 'Cancelar grabación',
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(),
-                    ),
-                  ],
-                ),
-              ),
+                  ),
+                );
+              },
             ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
@@ -3047,13 +3269,15 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
                       icon: HugeIcons.strokeRoundedArrowLeft02,
                       color: palette.primaryTextColor,
                     ),
-                    tooltip: 'Volver al chat',
+                    tooltip: AppLocalizations.of(context)?.chatHistoryBackTooltip ??
+                        'Volver al chat',
                     onPressed: () => Navigator.of(context).pop(),
                   ),
                   Expanded(
                     child: Center(
                       child: Text(
-                        'Historial de Chats',
+                        AppLocalizations.of(context)?.chatHistoryTitle ??
+                            'Historial de Chats',
                         style: TextStyle(
                           color: palette.primaryTextColor,
                           fontSize: 19,
@@ -3073,7 +3297,8 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
               controller: _historySearchController,
               style: TextStyle(color: AppTheme.primaryTextColor, fontSize: 14),
               decoration: InputDecoration(
-                hintText: 'Buscar en el historial...',
+                hintText: AppLocalizations.of(context)?.chatHistorySearchHint ??
+                    'Buscar en el historial...',
                 hintStyle: TextStyle(
                   color: AppTheme.secondaryTextColor,
                   fontSize: 13.5,
@@ -3110,7 +3335,12 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
           ),
           Expanded(
             child: user == null
-                ? const Center(child: Text('Inicia sesión para ver tu historial.'))
+                ? Center(
+                    child: Text(
+                      AppLocalizations.of(context)?.chatHistoryLoginRequired ??
+                          'Inicia sesión para ver tu historial.',
+                    ),
+                  )
                 : StreamBuilder<QuerySnapshot>(
                     stream: _chatSessionsStream,
                     builder: (context, snapshot) {
@@ -3118,10 +3348,11 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
                         return const Center(child: CircularProgressIndicator());
                       }
                       if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
-                        return const Center(
+                        return Center(
                           child: Text(
-                            'No hay chats anteriores.',
-                            style: TextStyle(color: Colors.grey),
+                            AppLocalizations.of(context)?.chatHistoryEmpty ??
+                                'No hay chats anteriores.',
+                            style: const TextStyle(color: Colors.grey),
                           ),
                         );
                       }
@@ -3146,10 +3377,11 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
                             }).toList();
 
                       if (docs.isEmpty) {
-                        return const Center(
+                        return Center(
                           child: Text(
-                            'No se encontraron coincidencias.',
-                            style: TextStyle(color: Colors.grey),
+                            AppLocalizations.of(context)?.chatHistoryNoMatches ??
+                                'No se encontraron coincidencias.',
+                            style: const TextStyle(color: Colors.grey),
                           ),
                         );
                       }
@@ -3161,7 +3393,10 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
                         itemBuilder: (context, index) {
                           final doc = docs[index];
                           final data = doc.data() as Map<String, dynamic>;
-                          final title = data['title'] as String? ?? 'Sin título';
+                          final title = data['title'] as String? ??
+                              (AppLocalizations.of(context)
+                                      ?.chatHistoryUntitled ??
+                                  'Sin título');
                           final messages = data['messages'] as List<dynamic>? ?? [];
                           final isSelected = _currentChatId == doc.id;
 
@@ -3182,19 +3417,30 @@ color: isSelected ? AppTheme.primaryColor : Colors.grey,
                             trailing: IconButton(
                               icon: const AppIcon(icon: HugeIcons.strokeRoundedDelete02, size: 20, color: AppTheme.errorColor),
                               onPressed: () async {
+                                final l10n = AppLocalizations.of(context);
                                 final confirm = await showDialog<bool>(
                                   context: context,
                                   builder: (context) => AlertDialog(
-                                    title: const Text('Eliminar chat'),
-                                    content: const Text('¿Estás seguro de que quieres eliminar esta conversación?'),
+                                    title: Text(
+                                      l10n?.chatHistoryDeleteTitle ??
+                                          'Eliminar chat',
+                                    ),
+                                    content: Text(
+                                      l10n?.chatHistoryDeleteConfirm ??
+                                          '¿Estás seguro de que quieres eliminar esta conversación?',
+                                    ),
                                     actions: [
                                       TextButton(
                                         onPressed: () => Navigator.of(context).pop(false),
-                                        child: const Text('Cancelar'),
+                                        child: Text(
+                                          l10n?.commonCancel ?? 'Cancelar',
+                                        ),
                                       ),
                                       TextButton(
                                         onPressed: () => Navigator.of(context).pop(true),
-                                        child: const Text('Eliminar'),
+                                        child: Text(
+                                          l10n?.commonDelete ?? 'Eliminar',
+                                        ),
                                       ),
                                     ],
                                   ),
@@ -3267,18 +3513,19 @@ color: isSelected ? AppTheme.primaryColor : Colors.grey,
                       ),
                     ],
                   ),
-                  child: const Row(
+                  child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      AppIcon(
+                      const AppIcon(
                         icon: HugeIcons.strokeRoundedAdd01,
                         size: 22,
                         color: Colors.white,
                       ),
-                      SizedBox(width: 10),
+                      const SizedBox(width: 10),
                       Text(
-                        'Nuevo Chat',
-                        style: TextStyle(
+                        AppLocalizations.of(context)?.chatHistoryNewChat ??
+                            'Nuevo Chat',
+                        style: const TextStyle(
                           color: Colors.white,
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
@@ -3363,7 +3610,8 @@ color: isSelected ? AppTheme.primaryColor : Colors.grey,
           );
           if (interactionResult['hasInteraction'] == true && mounted) {
             final warningMessage = interactionResult['warningMessage'] as String? ??
-                'Se ha detectado una posible interacción medicamentosa.';
+                (AppLocalizations.of(context)?.chatInteractionFallback ??
+                    'Se ha detectado una posible interacción medicamentosa.');
             final proceed = await DrugInteractionDialog.show(
               context,
               warningMessage: warningMessage,
@@ -3381,12 +3629,17 @@ color: isSelected ? AppTheme.primaryColor : Colors.grey,
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (context) => const AlertDialog(
+      builder: (context) => AlertDialog(
         content: Row(
           children: [
-            CircularProgressIndicator(),
-            SizedBox(width: 20),
-            Expanded(child: Text('Guardando tratamiento en MedDue...')),
+            const CircularProgressIndicator(),
+            const SizedBox(width: 20),
+            Expanded(
+              child: Text(
+                AppLocalizations.of(context)?.chatSavingTreatmentDialog ??
+                    'Guardando tratamiento en MedDue...',
+              ),
+            ),
           ],
         ),
       ),
@@ -3415,6 +3668,7 @@ color: isSelected ? AppTheme.primaryColor : Colors.grey,
       if (mounted) {
         Navigator.pop(context); // Close loading dialog
 
+        final l10n = AppLocalizations.of(context);
         final prefNotifier = context.read<PreferenceNotifier>();
         final caregiverNotifier = context.read<CaregiverNotifier>();
         final isAnimal = prefNotifier.isAnimalMode;
@@ -3422,11 +3676,20 @@ color: isSelected ? AppTheme.primaryColor : Colors.grey,
 
         String successMsg;
         if (isAnimal && effectiveProfile != null) {
-          successMsg = '¡Tratamiento de **$name** asignado y registrado para **${effectiveProfile.name}** 🐾! Las alarmas y dosis han quedado programadas.';
+          successMsg = l10n?.chatTreatmentSavedAnimal(
+                name,
+                effectiveProfile.name,
+              ) ??
+              '¡Tratamiento de **$name** asignado y registrado para **${effectiveProfile.name}** 🐾! Las alarmas y dosis han quedado programadas.';
         } else if (isCaregiver && effectiveProfile != null) {
-          successMsg = '¡Tratamiento de **$name** asignado con éxito a **${effectiveProfile.name}** 🩺! Las alertas de administración están activas.';
+          successMsg = l10n?.chatTreatmentSavedCaregiver(
+                name,
+                effectiveProfile.name,
+              ) ??
+              '¡Tratamiento de **$name** asignado con éxito a **${effectiveProfile.name}** 🩺! Las alertas de administración están activas.';
         } else {
-          successMsg = '¡Tratamiento de **$name** agregado con éxito a tu cuenta de MedDue! Las alarmas y notificaciones han sido configuradas.';
+          successMsg = l10n?.chatTreatmentSavedPersonal(name) ??
+              '¡Tratamiento de **$name** agregado con éxito a tu cuenta de MedDue! Las alarmas y notificaciones han sido configuradas.';
         }
 
         setState(() {
@@ -3447,7 +3710,13 @@ color: isSelected ? AppTheme.primaryColor : Colors.grey,
       if (mounted) {
         Navigator.pop(context); // Close loading dialog
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error al guardar: $e'), backgroundColor: AppTheme.errorColor),
+          SnackBar(
+          content: Text(
+            AppLocalizations.of(context)?.chatSaveError(e.toString()) ??
+                'Error al guardar: $e',
+          ),
+          backgroundColor: AppTheme.errorColor,
+        ),
         );
       }
     }
@@ -3455,23 +3724,19 @@ color: isSelected ? AppTheme.primaryColor : Colors.grey,
 
   @override
   Widget build(BuildContext context) {
+    final isModern = context.select<PreferenceNotifier, bool>(
+      (p) => p.interfaceStyle == 'modern',
+    );
     final useGlass = context.select<PreferenceNotifier, bool>(
       (p) => p.interfaceStyle == 'modern' && !p.highContrast,
     );
-    final isAnimal = context.select<PreferenceNotifier, bool>(
-      (p) => p.isAnimalMode,
-    );
-    final isCaregiver = context.select<CaregiverNotifier, bool>(
-      (c) => c.isCaregiverModeActive,
-    );
-    final hasModeBanner = isAnimal || isCaregiver;
-    final topInset = MediaQuery.paddingOf(context).top + kToolbarHeight;
-    final bannerHeight = hasModeBanner ? 38.0 : 0.0;
+    final topInset =
+        isModern ? MediaQuery.paddingOf(context).top + kToolbarHeight : 0.0;
     final bottomSafe = MediaQuery.paddingOf(context).bottom;
 
     return Scaffold(
       backgroundColor: AppTheme.backgroundColor,
-      extendBodyBehindAppBar: true,
+      extendBodyBehindAppBar: isModern,
       onEndDrawerChanged: (open) {
         if (!open) {
           _clearChatBackdrop();
@@ -3490,7 +3755,9 @@ color: isSelected ? AppTheme.primaryColor : Colors.grey,
           centerTitle: false,
           elevation: 0,
           scrolledUnderElevation: 0,
-          backgroundColor: Colors.transparent,
+          backgroundColor: isModern
+              ? Colors.transparent
+              : AppTheme.of(context).backgroundColor,
           foregroundColor: AppTheme.primaryTextColor,
           titleSpacing: 0,
           leading: IconButton(
@@ -3502,7 +3769,8 @@ color: isSelected ? AppTheme.primaryColor : Colors.grey,
             Builder(
               builder: (context) => IconButton(
                 icon: const AppIcon(icon: HugeIcons.strokeRoundedHistory),
-                tooltip: 'Historial',
+                tooltip: AppLocalizations.of(context)?.chatHistoryTooltip ??
+                    'Historial',
                 onPressed: () async {
                   final scaffoldState = Scaffold.of(context);
                   await _captureChatBackdrop();
@@ -3530,7 +3798,7 @@ color: isSelected ? AppTheme.primaryColor : Colors.grey,
                   controller: _scrollController,
                   padding: EdgeInsets.fromLTRB(
                     18,
-                    topInset + bannerHeight + 10,
+                    topInset + 10,
                     18,
                     bottomSafe + 136,
                   ),
@@ -3620,15 +3888,10 @@ color: isSelected ? AppTheme.primaryColor : Colors.grey,
                 ),
               ),
             ),
-            if (hasModeBanner)
-              Positioned(
-                top: topInset,
-                left: 0,
-                right: 0,
-                child: _buildModeContextBanner(),
-              ),
-            Positioned(
-              bottom: bottomSafe + 86,
+            AnimatedPositioned(
+              duration: const Duration(milliseconds: 200),
+              curve: Curves.easeOutCubic,
+              bottom: bottomSafe + (_isRecording ? 140 : 86),
               right: 16,
               child: ValueListenableBuilder<bool>(
                 valueListenable: _showScrollToBottomNotifier,
@@ -3734,6 +3997,7 @@ class _MidiQuotaAvatarRing extends StatefulWidget {
     required this.avatarSize,
     required this.strokeWidth,
     required this.primaryColor,
+    this.variant = MidiVariant.personal,
   });
 
   final double progress;
@@ -3744,6 +4008,7 @@ class _MidiQuotaAvatarRing extends StatefulWidget {
   final double avatarSize;
   final double strokeWidth;
   final Color primaryColor;
+  final MidiVariant variant;
 
   @override
   State<_MidiQuotaAvatarRing> createState() => _MidiQuotaAvatarRingState();
@@ -3815,6 +4080,7 @@ class _MidiQuotaAvatarRingState extends State<_MidiQuotaAvatarRing>
                         isPremium: widget.isPremium,
                         isLow: widget.isLow,
                         primaryColor: widget.primaryColor,
+                        variant: widget.variant,
                         rotationAngle: _shimmerController.value * 2 * pi,
                       ),
                     );
@@ -3823,23 +4089,22 @@ class _MidiQuotaAvatarRingState extends State<_MidiQuotaAvatarRing>
               },
             ),
           ),
-          Container(
-            width: widget.avatarSize,
-            height: widget.avatarSize,
-            clipBehavior: Clip.antiAlias,
-            decoration: const BoxDecoration(shape: BoxShape.circle),
-            child: ValueListenableBuilder<bool>(
-              valueListenable: widget.isBlinkingNotifier,
-              builder: (_, isBlinking, __) {
-                return Image.asset(
-                  isBlinking
-                      ? _ChatBotScreenState._midiBlinkAsset
-                      : _ChatBotScreenState._midiOpenAsset,
-                  fit: BoxFit.cover,
-                  gaplessPlayback: true,
-                );
-              },
-            ),
+          ValueListenableBuilder<bool>(
+            valueListenable: widget.isBlinkingNotifier,
+            builder: (_, isBlinking, __) {
+              return TweenAnimationBuilder<double>(
+                tween: Tween<double>(end: isBlinking ? 1.0 : 0.0),
+                duration: const Duration(milliseconds: 95),
+                curve: Curves.easeOutCubic,
+                builder: (_, blinkProgress, __) {
+                  return MidiFaceAvatar(
+                    size: widget.avatarSize,
+                    variant: widget.variant,
+                    blinkProgress: blinkProgress,
+                  );
+                },
+              );
+            },
           ),
         ],
       ),
@@ -3855,6 +4120,7 @@ class _QuotaRingPainter extends CustomPainter {
     required this.isPremium,
     required this.isLow,
     required this.primaryColor,
+    required this.variant,
     required this.rotationAngle,
   });
 
@@ -3864,6 +4130,7 @@ class _QuotaRingPainter extends CustomPainter {
   final bool isPremium;
   final bool isLow;
   final Color primaryColor;
+  final MidiVariant variant;
   final double rotationAngle;
 
   @override
@@ -3890,17 +4157,39 @@ class _QuotaRingPainter extends CustomPainter {
         Color(0xFFF59E0B),
       ];
     } else if (isPremium) {
-      gradientColors = const [
-        Color(0xFF8B5CF6),
-        Color(0xFF6366F1),
-        Color(0xFF38BDF8),
-        Color(0xFFC084FC),
-        Color(0xFF8B5CF6),
-      ];
+      switch (variant) {
+        case MidiVariant.vet:
+          gradientColors = const [
+            Color(0xFF10B981),
+            Color(0xFF14B8A6),
+            Color(0xFF5EEAD4),
+            Color(0xFF34D399),
+            Color(0xFF10B981),
+          ];
+          break;
+        case MidiVariant.patients:
+          gradientColors = const [
+            Color(0xFF6366F1),
+            Color(0xFF818CF8),
+            Color(0xFFA78BFA),
+            Color(0xFF4F46E5),
+            Color(0xFF6366F1),
+          ];
+          break;
+        case MidiVariant.personal:
+          gradientColors = const [
+            Color(0xFF8B5CF6),
+            Color(0xFF6366F1),
+            Color(0xFF38BDF8),
+            Color(0xFFC084FC),
+            Color(0xFF8B5CF6),
+          ];
+          break;
+      }
     } else {
       gradientColors = [
         primaryColor,
-        Color.lerp(primaryColor, const Color(0xFF38BDF8), 0.55)!,
+        Color.lerp(primaryColor, variant.palette.highlight, 0.55)!,
         Color.lerp(primaryColor, Colors.white, 0.25)!,
         primaryColor,
       ];
@@ -3937,6 +4226,7 @@ class _QuotaRingPainter extends CustomPainter {
         oldDelegate.isPremium != isPremium ||
         oldDelegate.isLow != isLow ||
         oldDelegate.primaryColor != primaryColor ||
+        oldDelegate.variant != variant ||
         oldDelegate.trackColor != trackColor ||
         oldDelegate.rotationAngle != rotationAngle;
   }

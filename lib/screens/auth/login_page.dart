@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:meditime/core/auth_error_l10n.dart';
 import 'package:meditime/l10n/generated/app_localizations.dart';
 import 'package:meditime/services/auth_service.dart'; // Importa tu servicio
 import 'package:meditime/theme/app_theme.dart';
@@ -126,7 +127,7 @@ class _LoginPageState extends State<LoginPage> with SingleTickerProviderStateMix
         newEmailError = true;
         newEmailErrorText = l10n?.loginErrorInvalidEmail ?? 'Formato de correo inválido';
       } else {
-        errorMessage = error;
+        errorMessage = localizeAuthError(l10n, error);
       }
 
       setState(() {
@@ -162,8 +163,10 @@ class _LoginPageState extends State<LoginPage> with SingleTickerProviderStateMix
 
       if (result.isFailure) {
         final l10n = AppLocalizations.of(context);
-        final error = result.error ??
-            (l10n?.loginErrorGoogle ?? 'Error al iniciar sesión con Google. Inténtalo de nuevo.');
+        final rawError = result.error;
+        final error = rawError != null
+            ? localizeAuthError(l10n, rawError)
+            : (l10n?.loginErrorGoogle ?? 'Error al iniciar sesión con Google. Inténtalo de nuevo.');
         setState(() {
           _errorMessage = error;
         });
@@ -182,7 +185,9 @@ class _LoginPageState extends State<LoginPage> with SingleTickerProviderStateMix
       }
     } catch (e) {
       if (!mounted) return;
-      final msg = 'Error inesperado al iniciar sesión con Google: $e';
+      final l10n = AppLocalizations.of(context);
+      final msg = l10n?.authGoogleUnexpectedError(e.toString()) ??
+          'Error inesperado al iniciar sesión con Google: $e';
       setState(() {
         _errorMessage = msg;
       });

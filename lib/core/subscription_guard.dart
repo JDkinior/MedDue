@@ -1,5 +1,6 @@
 // lib/core/subscription_guard.dart
 import 'package:flutter/material.dart';
+import 'package:meditime/l10n/generated/app_localizations.dart';
 import 'package:provider/provider.dart';
 import 'package:meditime/models/subscription_plan.dart';
 import 'package:meditime/models/tratamiento.dart';
@@ -41,11 +42,13 @@ class SubscriptionGuard {
 
     if (!subNotifier.canAddTreatment(activeCount)) {
       if (context.mounted) {
+        final l10n = AppLocalizations.of(context);
         await Navigator.push(
           context,
           MaterialPageRoute(
-            builder: (context) => const SubscriptionPage(
-              sourceFeature: 'más de 3 tratamientos a la vez',
+            builder: (context) => SubscriptionPage(
+              sourceFeature: l10n?.guardMoreTreatments ??
+                  'más de 3 tratamientos a la vez',
             ),
           ),
         );
@@ -68,13 +71,16 @@ class SubscriptionGuard {
 
     if (subNotifier.isPremium || !subNotifier.canAddCaregiverProfile(currentCount)) {
       if (context.mounted) {
+        final l10n = AppLocalizations.of(context);
         await Navigator.push(
           context,
           MaterialPageRoute(
             builder: (context) => SubscriptionPage(
               sourceFeature: isAnimal
-                  ? 'perfiles de mascotas (Pro Personal, Familiar o Veterinarias)'
-                  : 'perfiles de pacientes (Pro Familiar, Clínicas u Hospitales)',
+                  ? (l10n?.guardPetProfiles ??
+                      'perfiles de mascotas (Pro Personal, Familiar o Veterinarias)')
+                  : (l10n?.guardPatientProfiles ??
+                      'perfiles de pacientes (Pro Familiar, Clínicas u Hospitales)'),
               initialSegment: PlanSegment.personalFamily,
               initialPlanId: isAnimal
                   ? SubscriptionPlans.proPersonal.id
@@ -96,11 +102,13 @@ class SubscriptionGuard {
     if (subNotifier.canExportPdf) return true;
 
     if (context.mounted) {
+      final l10n = AppLocalizations.of(context);
       await Navigator.push(
         context,
         MaterialPageRoute(
-          builder: (context) => const SubscriptionPage(
-            sourceFeature: 'la exportación de reportes en PDF para el médico',
+          builder: (context) => SubscriptionPage(
+            sourceFeature: l10n?.guardExportPdf ??
+                'la exportación de reportes en PDF para el médico',
           ),
         ),
       );
@@ -115,11 +123,13 @@ class SubscriptionGuard {
     if (subNotifier.canUseVoiceAssistant) return true;
 
     if (context.mounted) {
+      final l10n = AppLocalizations.of(context);
       await Navigator.push(
         context,
         MaterialPageRoute(
-          builder: (context) => const SubscriptionPage(
-            sourceFeature: 'el asistente por voz con Inteligencia Artificial',
+          builder: (context) => SubscriptionPage(
+            sourceFeature: l10n?.guardVoiceAssistant ??
+                'el asistente por voz con Inteligencia Artificial',
           ),
         ),
       );
@@ -134,11 +144,13 @@ class SubscriptionGuard {
     if (subNotifier.canUseCaregiverMode) return true;
 
     if (context.mounted) {
+      final l10n = AppLocalizations.of(context);
       await Navigator.push(
         context,
         MaterialPageRoute(
           builder: (context) => SubscriptionPage(
-            sourceFeature: 'el Modo Cuidador (planes Familiar, Clínicas u Hospitales)',
+            sourceFeature: l10n?.guardCaregiverMode ??
+                'el Modo Cuidador (planes Familiar, Clínicas u Hospitales)',
             initialSegment: PlanSegment.personalFamily,
             initialPlanId: SubscriptionPlans.proFamily.id,
             openCatalogDirectly: true,
@@ -155,11 +167,13 @@ class SubscriptionGuard {
     if (subNotifier.canUseCaregiverClinical) return true;
 
     if (context.mounted) {
+      final l10n = AppLocalizations.of(context);
       await Navigator.push(
         context,
         MaterialPageRoute(
           builder: (context) => SubscriptionPage(
-            sourceFeature: 'el Modo Cuidador Clínico / Hospitalario',
+            sourceFeature: l10n?.guardCaregiverClinical ??
+                'el Modo Cuidador Clínico / Hospitalario',
             initialSegment: PlanSegment.enterprise,
             initialPlanId: SubscriptionPlans.clinicPro.id,
             openCatalogDirectly: true,
@@ -177,11 +191,13 @@ class SubscriptionGuard {
     if (subNotifier.canUseAnimalMode) return true;
 
     if (context.mounted) {
+      final l10n = AppLocalizations.of(context);
       await Navigator.push(
         context,
         MaterialPageRoute(
           builder: (context) => SubscriptionPage(
-            sourceFeature: 'el Modo Animales (Pro Personal, Familiar o Veterinarias)',
+            sourceFeature: l10n?.guardAnimalMode ??
+                'el Modo Animales (Pro Personal, Familiar o Veterinarias)',
             initialSegment: PlanSegment.personalFamily,
             initialPlanId: SubscriptionPlans.proPersonal.id,
             openCatalogDirectly: true,
@@ -198,11 +214,13 @@ class SubscriptionGuard {
     if (subNotifier.canUseAnimalClinic) return true;
 
     if (context.mounted) {
+      final l10n = AppLocalizations.of(context);
       await Navigator.push(
         context,
         MaterialPageRoute(
           builder: (context) => SubscriptionPage(
-            sourceFeature: 'el Modo Clínica Veterinaria',
+            sourceFeature: l10n?.guardAnimalClinic ??
+                'el Modo Clínica Veterinaria',
             initialSegment: PlanSegment.enterprise,
             initialPlanId: SubscriptionPlans.vetClinic.id,
             openCatalogDirectly: true,

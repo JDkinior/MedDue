@@ -163,24 +163,24 @@ class _MidiOpcionesPageState extends State<MidiOpcionesPage> {
                   Row(
                     children: [
                       _OptionChip(
-                        label: 'Conciso',
-                        sublabel: 'Ideal para voz',
+                        label: l10n?.midiStyleConcise ?? 'Conciso',
+                        sublabel: l10n?.midiStyleConciseSub ?? 'Ideal para voz',
                         isSelected: responseStyle == 'concise',
                         palette: palette,
                         onTap: () => _selectResponseStyle(pref, 'concise'),
                       ),
                       const SizedBox(width: 8),
                       _OptionChip(
-                        label: 'Equilibrado',
-                        sublabel: 'Claro y natural',
+                        label: l10n?.midiStyleBalanced ?? 'Equilibrado',
+                        sublabel: l10n?.midiStyleBalancedSub ?? 'Claro y natural',
                         isSelected: responseStyle == 'balanced',
                         palette: palette,
                         onTap: () => _selectResponseStyle(pref, 'balanced'),
                       ),
                       const SizedBox(width: 8),
                       _OptionChip(
-                        label: 'Detallado',
-                        sublabel: 'Más clínico',
+                        label: l10n?.midiStyleDetailed ?? 'Detallado',
+                        sublabel: l10n?.midiStyleDetailedSub ?? 'Más clínico',
                         isSelected: responseStyle == 'detailed',
                         palette: palette,
                         onTap: () => _selectResponseStyle(pref, 'detailed'),
@@ -246,7 +246,7 @@ class _MidiOpcionesPageState extends State<MidiOpcionesPage> {
                   ),
                   const SizedBox(height: 16),
                   Text(
-                    'Velocidad de habla',
+                    l10n?.midiSpeedLabel ?? 'Velocidad de habla',
                     style: TextStyle(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w700,
@@ -257,7 +257,7 @@ class _MidiOpcionesPageState extends State<MidiOpcionesPage> {
                   Row(
                     children: [
                       _OptionChip(
-                        label: 'Pausada',
+                        label: l10n?.midiSpeedCalm ?? 'Pausada',
                         sublabel: '0.85x',
                         isSelected: (currentSpeed - 0.85).abs() < 0.05,
                         palette: palette,
@@ -265,7 +265,7 @@ class _MidiOpcionesPageState extends State<MidiOpcionesPage> {
                       ),
                       const SizedBox(width: 8),
                       _OptionChip(
-                        label: 'Natural',
+                        label: l10n?.midiSpeedNatural ?? 'Natural',
                         sublabel: '1.0x',
                         isSelected: (currentSpeed - 1.0).abs() < 0.05,
                         palette: palette,
@@ -273,7 +273,7 @@ class _MidiOpcionesPageState extends State<MidiOpcionesPage> {
                       ),
                       const SizedBox(width: 8),
                       _OptionChip(
-                        label: 'Ágil',
+                        label: l10n?.midiSpeedAgile ?? 'Ágil',
                         sublabel: '1.15x',
                         isSelected: (currentSpeed - 1.15).abs() < 0.05,
                         palette: palette,
@@ -347,7 +347,9 @@ class _MidiOpcionesPageState extends State<MidiOpcionesPage> {
                         child: _VoiceTile(
                           title: voice.displayName,
                           subtitle: voice.regionLabel,
-                          badgeText: voice.isNeural ? 'Neuronal HD' : 'Local',
+                          badgeText: voice.isNeural
+                              ? (l10n?.midiVoiceNeuralBadge ?? 'Neuronal HD')
+                              : (l10n?.midiVoiceLocalBadge ?? 'Local'),
                           isNeuralBadge: voice.isNeural,
                           isSelected: isSelected,
                           isPreviewing: isPreviewing,
@@ -592,7 +594,11 @@ class _VoiceTile extends StatelessWidget {
               const SizedBox(width: 8),
               IconButton(
                 onPressed: onPreview,
-                tooltip: isPreviewing ? 'Detener' : 'Probar voz',
+                tooltip: isPreviewing
+                    ? (AppLocalizations.of(context)?.midiVoicePreviewStop ??
+                        'Detener')
+                    : (AppLocalizations.of(context)?.midiVoicePreviewPlay ??
+                        'Probar voz'),
                 style: IconButton.styleFrom(
                   minimumSize: const Size(44, 44),
                 ),

@@ -2,6 +2,7 @@ import 'package:provider/provider.dart';
 import 'package:meditime/notifiers/preference_notifier.dart';
 // lib/widgets/reports/evolution_details_sheet.dart
 import 'package:flutter/material.dart';
+import 'package:meditime/l10n/generated/app_localizations.dart';
 import 'package:meditime/models/tratamiento.dart';
 import 'package:meditime/theme/app_theme.dart';
 import 'package:meditime/widgets/glass_surface.dart';
@@ -102,6 +103,7 @@ class EvolutionDetailsSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final List<Map<String, dynamic>> details =
         (evolutionData['details'] as List<Map<String, dynamic>>?) ?? [];
 
@@ -191,7 +193,8 @@ class EvolutionDetailsSheet extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            "Evolución de adherencia",
+                            l10n?.reportsEvolutionTitle ??
+                                "Evolución de adherencia",
                             style: TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.bold,
@@ -200,7 +203,8 @@ class EvolutionDetailsSheet extends StatelessWidget {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            "Detalle de cumplimiento por periodo",
+                            l10n?.evoDetailsSubtitle ??
+                                "Detalle de cumplimiento por periodo",
                             style: TextStyle(
                               fontSize: 12,
                               color: AppTheme.secondaryTextColor,
@@ -235,7 +239,7 @@ class EvolutionDetailsSheet extends StatelessWidget {
                 Row(
                   children: [
                     _buildEvolutionKpiCard(
-                      title: "Promedio",
+                      title: l10n?.evoKpiAverage ?? "Promedio",
                       value:
                           validPoints.isNotEmpty
                               ? "${avgCompliance.round()}%"
@@ -245,7 +249,7 @@ class EvolutionDetailsSheet extends StatelessWidget {
                     ),
                     const SizedBox(width: 10),
                     _buildEvolutionKpiCard(
-                      title: "Mayor",
+                      title: l10n?.evoKpiHighest ?? "Mayor",
                       value:
                           bestPoint != null
                               ? "${(bestPoint['compliance'] as double).round()}%"
@@ -259,7 +263,7 @@ class EvolutionDetailsSheet extends StatelessWidget {
                     ),
                     const SizedBox(width: 10),
                     _buildEvolutionKpiCard(
-                      title: "Menor",
+                      title: l10n?.evoKpiLowest ?? "Menor",
                       value:
                           worstPoint != null
                               ? "${(worstPoint['compliance'] as double).round()}%"
@@ -276,7 +280,7 @@ class EvolutionDetailsSheet extends StatelessWidget {
                 const SizedBox(height: 24),
 
                 Text(
-                  "Desglose por fecha / periodo",
+                  l10n?.evoBreakdownTitle ?? "Desglose por fecha / periodo",
                   style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.bold,
@@ -290,7 +294,8 @@ class EvolutionDetailsSheet extends StatelessWidget {
                     child: Padding(
                       padding: const EdgeInsets.all(24.0),
                       child: Text(
-                        "No hay datos registrados en este periodo.",
+                        l10n?.evoEmptyPeriod ??
+                            "No hay datos registrados en este periodo.",
                         style: TextStyle(color: AppTheme.secondaryTextColor),
                       ),
                     ),
@@ -357,7 +362,9 @@ class EvolutionDetailsSheet extends StatelessWidget {
                                   borderRadius: BorderRadius.circular(8),
                                 ),
                                 child: Text(
-                                  prog > 0 ? "${comp.round()}%" : "Sin dosis",
+                                  prog > 0
+                                      ? "${comp.round()}%"
+                                      : (l10n?.evoNoDoses ?? "Sin dosis"),
                                   style: TextStyle(
                                     fontSize: 12,
                                     fontWeight: FontWeight.bold,
@@ -384,19 +391,25 @@ class EvolutionDetailsSheet extends StatelessWidget {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Text(
-                                prog > 0
-                                    ? "$tom de $prog dosis tomadas"
-                                    : "0 dosis programadas",
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  color: AppTheme.secondaryTextColor,
-                                  fontWeight: FontWeight.w500,
+                              Flexible(
+                                child: Text(
+                                  prog > 0
+                                      ? (l10n?.evoDosesTakenRatio(tom, prog) ??
+                                          "$tom de $prog dosis tomadas")
+                                      : (l10n?.evoZeroScheduled ??
+                                          "0 dosis programadas"),
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: AppTheme.secondaryTextColor,
+                                    fontWeight: FontWeight.w500,
+                                  ),
                                 ),
                               ),
                               if (omi > 0 || notif > 0 || aplaz > 0)
                                 Text(
-                                  "${omi > 0 ? '$omi omitidas ' : ''}${notif > 0 ? '$notif notif. ' : ''}${aplaz > 0 ? '$aplaz aplaz.' : ''}",
+                                  "${omi > 0 ? (l10n?.evoMissedShort(omi) ?? '$omi omitidas ') : ''}"
+                                  "${notif > 0 ? (l10n?.evoNotifiedShort(notif) ?? '$notif notif. ') : ''}"
+                                  "${aplaz > 0 ? (l10n?.evoSnoozedShort(aplaz) ?? '$aplaz aplaz.') : ''}",
                                   style: TextStyle(
                                     fontSize: 10.5,
                                     color: Colors.grey[500],

@@ -8,6 +8,7 @@ import 'package:flutter/rendering.dart';
 
 import 'package:meditime/enums/view_state.dart';
 
+import 'package:meditime/core/l10n_helper.dart';
 import 'package:meditime/core/stream_utils.dart';
 import 'package:meditime/models/caregiver_profile.dart';
 import 'package:meditime/models/tratamiento.dart';
@@ -425,7 +426,7 @@ class _ReportesPageState extends State<ReportesPage> {
 
     final locale = Localizations.localeOf(context).toString();
 
-    final isEs = locale.startsWith('es');
+    final l10n = AppLocalizations.of(context);
 
 
 
@@ -565,13 +566,15 @@ class _ReportesPageState extends State<ReportesPage> {
 
           details.add({
 
-            'label': isEs ? 'Días $startDay-$displayEndDay' : 'Days $startDay-$displayEndDay',
+            'label': l10n?.reportsDaysRangeShort(startDay, displayEndDay) ??
+                'Días $startDay-$displayEndDay',
 
-            'fullLabel': isEs
-
-                ? "Días $startDay al $displayEndDay de ${DateFormat('MMMM', locale).format(now)}"
-
-                : "Days $startDay to $displayEndDay of ${DateFormat('MMMM', locale).format(now)}",
+            'fullLabel': l10n?.reportsDaysRangeFull(
+                  startDay,
+                  displayEndDay,
+                  DateFormat('MMMM', locale).format(now),
+                ) ??
+                "Días $startDay al $displayEndDay de ${DateFormat('MMMM', locale).format(now)}",
 
             'compliance': compliance,
 
@@ -811,7 +814,11 @@ class _ReportesPageState extends State<ReportesPage> {
 
   // Analizar patrones de omisión dinámicamente
 
-  Map<String, String> _analyzeOmissionsPattern(List<Tratamiento> tratamientos, Map<String, DateTime> dateRange) {
+  Map<String, String> _analyzeOmissionsPattern(
+    List<Tratamiento> tratamientos,
+    Map<String, DateTime> dateRange,
+    AppLocalizations? l10n,
+  ) {
 
     int morningOmissions = 0;
 
@@ -881,11 +888,11 @@ class _ReportesPageState extends State<ReportesPage> {
 
       return {
 
-        'title': '¡Gran constancia!',
+        'title': l10n?.reportsOmissionNoneTitle ?? '¡Gran constancia!',
 
-        'subtitle': 'No presentas omisiones de dosis registradas.',
+        'subtitle': l10n?.reportsOmissionNoneSubtitle ?? 'No presentas omisiones de dosis registradas.',
 
-        'recommendation': 'Sigue con esta excelente disciplina de toma.',
+        'recommendation': l10n?.reportsOmissionNoneRec ?? 'Sigue con esta excelente disciplina de toma.',
 
       };
 
@@ -897,11 +904,11 @@ class _ReportesPageState extends State<ReportesPage> {
 
       return {
 
-        'title': 'Sueles omitir más dosis en la mañana',
+        'title': l10n?.reportsOmissionMorningTitle ?? 'Sueles omitir más dosis en la mañana',
 
-        'subtitle': 'Entre 6:00 a. m. y 12:00 p. m.',
+        'subtitle': l10n?.reportsOmissionMorningRange ?? 'Entre 6:00 a. m. y 12:00 p. m.',
 
-        'recommendation': 'Recomendación: Deja tu pastillero cerca del desayuno para no olvidarlo.',
+        'recommendation': l10n?.reportsOmissionMorningRec ?? 'Recomendación: Deja tu pastillero cerca del desayuno para no olvidarlo.',
 
       };
 
@@ -909,11 +916,11 @@ class _ReportesPageState extends State<ReportesPage> {
 
       return {
 
-        'title': 'Sueles omitir más dosis en la tarde',
+        'title': l10n?.reportsOmissionAfternoonTitle ?? 'Sueles omitir más dosis en la tarde',
 
-        'subtitle': 'Entre 12:00 p. m. y 6:00 p. m.',
+        'subtitle': l10n?.reportsOmissionAfternoonRange ?? 'Entre 12:00 p. m. y 6:00 p. m.',
 
-        'recommendation': 'Recomendación: Activa recordatorios en ese horario para mejorar tu adherencia.',
+        'recommendation': l10n?.reportsOmissionAfternoonRec ?? 'Recomendación: Activa recordatorios en ese horario para mejorar tu adherencia.',
 
       };
 
@@ -921,11 +928,11 @@ class _ReportesPageState extends State<ReportesPage> {
 
       return {
 
-        'title': 'Sueles omitir más dosis en la noche',
+        'title': l10n?.reportsOmissionNightTitle ?? 'Sueles omitir más dosis en la noche',
 
-        'subtitle': 'Entre 6:00 p. m. y 12:00 a. m.',
+        'subtitle': l10n?.reportsOmissionNightRange ?? 'Entre 6:00 p. m. y 12:00 a. m.',
 
-        'recommendation': 'Recomendación: Configura una alarma de soporte 15 minutos antes de dormir.',
+        'recommendation': l10n?.reportsOmissionNightRec ?? 'Recomendación: Configura una alarma de soporte 15 minutos antes de dormir.',
 
       };
 
@@ -933,11 +940,11 @@ class _ReportesPageState extends State<ReportesPage> {
 
       return {
 
-        'title': 'Sueles omitir más dosis de madrugada',
+        'title': l10n?.reportsOmissionEarlyTitle ?? 'Sueles omitir más dosis de madrugada',
 
-        'subtitle': 'Entre 12:00 a. m. y 6:00 a. m.',
+        'subtitle': l10n?.reportsOmissionEarlyRange ?? 'Entre 12:00 a. m. y 6:00 a. m.',
 
-        'recommendation': 'Recomendación: Ajusta las horas de tus tomas para evitar interrumpir tu sueño.',
+        'recommendation': l10n?.reportsOmissionEarlyRec ?? 'Recomendación: Ajusta las horas de tus tomas para evitar interrumpir tu sueño.',
 
       };
 
@@ -1072,7 +1079,12 @@ class _ReportesPageState extends State<ReportesPage> {
 
                   ScaffoldMessenger.of(context).showSnackBar(
 
-                    const SnackBar(content: Text("Error al generar el gráfico del reporte.")),
+                    SnackBar(
+                      content: Text(
+                        AppLocalizations.of(context)?.reportsChartErrorSnack ??
+                            "Error al generar el gráfico del reporte.",
+                      ),
+                    ),
 
                   );
 
@@ -1315,7 +1327,7 @@ class _ReportesPageState extends State<ReportesPage> {
 
                       final recentHistory = _getRecentHistory(todosLosTratamientos, dateRange);
 
-                      final omissionsInfo = _analyzeOmissionsPattern(todosLosTratamientos, dateRange);
+                      final omissionsInfo = _analyzeOmissionsPattern(todosLosTratamientos, dateRange, l10n);
 
 
 
@@ -2700,7 +2712,7 @@ size: 20,
 
                     statusIcon = HugeIcons.strokeRoundedTick02;
 
-                    statusText = "Tomada";
+                    statusText = l10n?.doseStatusTaken ?? "Tomada";
 
                     break;
 
@@ -2710,7 +2722,7 @@ size: 20,
 
                     statusIcon = HugeIcons.strokeRoundedCancel01;
 
-                    statusText = "Omitida";
+                    statusText = l10n?.doseStatusSkipped ?? "Omitida";
 
                     break;
 
@@ -2720,7 +2732,7 @@ size: 20,
 
                     statusIcon = HugeIcons.strokeRoundedNotification01;
 
-                    statusText = "Notificada";
+                    statusText = l10n?.doseStatusNotified ?? "Notificada";
 
                     break;
 
@@ -2730,7 +2742,7 @@ size: 20,
 
                     statusIcon = HugeIcons.strokeRoundedClock01;
 
-                    statusText = "Aplazada";
+                    statusText = l10n?.doseStatusSnoozed ?? "Aplazada";
 
                     break;
 
@@ -2740,7 +2752,7 @@ size: 20,
 
                     statusIcon = HugeIcons.strokeRoundedHourglass;
 
-                    statusText = "Pendiente";
+                    statusText = l10n?.doseStatusPending ?? "Pendiente";
 
                     break;
 
@@ -2782,7 +2794,7 @@ size: 16,
 
                   subtitle: Text(
 
-                    DateFormat('dd MMM, hh:mm a').format(date),
+                    DateFormat('dd MMM, hh:mm a', resolveDateLocale(context)).format(date),
 
                     style: TextStyle(fontSize: 11, color: Colors.grey[500]),
 
@@ -2982,7 +2994,7 @@ size: 22,
 
                 Text(
 
-                  "¡Sigue mejorando!",
+                  AppLocalizations.of(context)?.reportsImprovementTitle ?? "¡Sigue mejorando!",
 
                   style: TextStyle(
 
@@ -3000,7 +3012,8 @@ size: 22,
 
                 Text(
 
-                  "Tu adherencia ha mejorado un $displayPercentage% respecto al período anterior.",
+                  AppLocalizations.of(context)?.reportsImprovementBody(displayPercentage) ??
+                      "Tu adherencia ha mejorado un $displayPercentage% respecto al período anterior.",
 
                   style: TextStyle(
 
@@ -3250,31 +3263,33 @@ size: 24,
 
     final evolutionData = _getEvolutionData(tratamientos);
 
+    final l10n = AppLocalizations.of(context);
+
     String intervalName = '';
 
     switch (_selectedInterval) {
 
       case ReportInterval.semana:
 
-        intervalName = 'Esta Semana';
+        intervalName = l10n?.reportsIntervalThisWeek ?? 'Esta Semana';
 
         break;
 
       case ReportInterval.mes:
 
-        intervalName = 'Este Mes';
+        intervalName = l10n?.reportsIntervalThisMonth ?? 'Este Mes';
 
         break;
 
       case ReportInterval.anio:
 
-        intervalName = 'Este Año';
+        intervalName = l10n?.reportsIntervalThisYear ?? 'Este Año';
 
         break;
 
       case ReportInterval.todo:
 
-        intervalName = 'Histórico';
+        intervalName = l10n?.reportsIntervalHistory ?? 'Histórico';
 
         break;
 

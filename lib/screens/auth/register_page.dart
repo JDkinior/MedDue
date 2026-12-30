@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:meditime/core/auth_error_l10n.dart';
 import 'package:meditime/l10n/generated/app_localizations.dart';
 import 'package:meditime/services/auth_service.dart';
 import 'package:meditime/theme/app_theme.dart';
@@ -91,7 +92,7 @@ class _RegisterPageState extends State<RegisterPage> {
       } else if (normalized.contains('invalid-email')) {
         message = l10n?.loginErrorInvalidEmail ?? 'Formato de correo inválido';
       } else {
-        message = error;
+        message = localizeAuthError(l10n, error);
       }
 
       setState(() {
@@ -126,8 +127,10 @@ class _RegisterPageState extends State<RegisterPage> {
         }
       } else {
         final l10n = AppLocalizations.of(context);
-        final error = result.error ??
-            (l10n?.registerErrorGoogle ?? 'Error al registrarse con Google. Inténtalo de nuevo.');
+        final rawError = result.error;
+        final error = rawError != null
+            ? localizeAuthError(l10n, rawError)
+            : (l10n?.registerErrorGoogle ?? 'Error al registrarse con Google. Inténtalo de nuevo.');
         setState(() {
           _errorMessage = error;
         });
@@ -140,7 +143,9 @@ class _RegisterPageState extends State<RegisterPage> {
       }
     } catch (e) {
       if (!mounted) return;
-      final msg = 'Error inesperado al registrarse con Google: $e';
+      final l10n = AppLocalizations.of(context);
+      final msg = l10n?.registerGoogleUnexpectedError(e.toString()) ??
+          'Error inesperado al registrarse con Google: $e';
       setState(() {
         _errorMessage = msg;
       });
@@ -307,7 +312,8 @@ class _RegisterPageState extends State<RegisterPage> {
                     padding: const EdgeInsets.symmetric(horizontal: 8.0),
                     child: Text.rich(
                       TextSpan(
-                        text: 'Al registrarte, podrás personalizar tu experiencia y aceptar los ',
+                        text: l10n?.registerTermsPrefix ??
+                            'Al registrarte, podrás personalizar tu experiencia y aceptar los ',
                         style: TextStyle(
                           fontSize: 12,
                           color: AppTheme.secondaryTextColor,
@@ -321,7 +327,7 @@ class _RegisterPageState extends State<RegisterPage> {
                                 initialTabIndex: 0,
                               ),
                               child: Text(
-                                'Términos de Uso',
+                                l10n?.onbTermsPill ?? 'Términos de Uso',
                                 style: TextStyle(
                                   fontSize: 12,
                                   color: AppTheme.primaryColor,
@@ -331,7 +337,7 @@ class _RegisterPageState extends State<RegisterPage> {
                               ),
                             ),
                           ),
-                          const TextSpan(text: ' y la '),
+                          TextSpan(text: l10n?.registerTermsAnd ?? ' y la '),
                           WidgetSpan(
                             alignment: PlaceholderAlignment.middle,
                             child: GestureDetector(
@@ -340,7 +346,8 @@ class _RegisterPageState extends State<RegisterPage> {
                                 initialTabIndex: 1,
                               ),
                               child: Text(
-                                'Política de Privacidad',
+                                l10n?.onbAcceptPrivacyLink ??
+                                    'Política de Privacidad',
                                 style: TextStyle(
                                   fontSize: 12,
                                   color: AppTheme.primaryColor,

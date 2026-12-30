@@ -2,6 +2,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:meditime/enums/view_state.dart';
+import 'package:meditime/l10n/generated/app_localizations.dart';
 import 'package:meditime/widgets/primary_button.dart';
 import 'package:meditime/theme/app_theme.dart';
 import 'package:meditime/core/app_icons.dart';
@@ -34,6 +35,7 @@ class EstadoVista extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = AppTheme.of(context);
+    final l10n = AppLocalizations.of(context);
     switch (state) {
       case ViewState.loading:
         return Center(
@@ -47,7 +49,10 @@ class EstadoVista extends StatelessWidget {
           palette: palette,
           icon: HugeIcons.strokeRoundedAlertCircle,
           iconColor: AppTheme.errorColor,
-          message: errorMessage,
+          message: errorMessage ==
+                  'Ocurrió un error inesperado. Por favor, intenta de nuevo.'
+              ? (l10n?.stateErrorGeneric ?? errorMessage)
+              : errorMessage,
           showRetryButton: true,
         );
       case ViewState.empty:
@@ -56,7 +61,9 @@ class EstadoVista extends StatelessWidget {
           palette: palette,
           icon: HugeIcons.strokeRoundedInbox,
           iconColor: palette.secondaryTextColor.withValues(alpha: 0.6),
-          message: emptyMessage,
+          message: emptyMessage == 'No se encontraron datos.'
+              ? (l10n?.stateEmptyGeneric ?? emptyMessage)
+              : emptyMessage,
         );
       case ViewState.success:
         return child;
@@ -87,7 +94,7 @@ class EstadoVista extends StatelessWidget {
             if (showRetryButton && onRetry != null) ...[
               const SizedBox(height: 32),
               PrimaryButton(
-                text: 'Reintentar',
+                text: AppLocalizations.of(context)?.pharmRetry ?? 'Reintentar',
                 onPressed: onRetry!,
               ),
             ]

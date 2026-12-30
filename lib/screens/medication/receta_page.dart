@@ -53,9 +53,18 @@ class _RecetaPageState extends State<RecetaPage>
   DateTime _selectedDate = DateTime.now();
   List<Map<String, String>> _aiTips = [];
   bool _isLoadingAiTips = false;
+  int _tipsRequestEpoch = 0;
   String _lastTipsCacheKey = '';
+  String _lastTipsLangCode = '';
   Stream<List<Tratamiento>>? _medicamentosStream;
   String? _lastStreamKey;
+
+  String _normalizeLangCode(String code) {
+    final lower = code.trim().toLowerCase();
+    if (lower.startsWith('en')) return 'en';
+    if (lower.startsWith('pt')) return 'pt';
+    return 'es';
+  }
 
   Future<void> _fetchAiTipsIfNeeded({
     required List<Tratamiento> treatments,
@@ -71,7 +80,9 @@ class _RecetaPageState extends State<RecetaPage>
   }) async {
     if (!isPremium) return;
 
-    // Fingerprint based on active treatments, profile, mode and language (invalidates if treatments, mode or language change)
+    final normalizedLang = _normalizeLangCode(languageCode);
+
+    // Fingerprint based on active treatments, profile, mode and normalized language
     final sortedMeds =
         treatments.map((t) => '${t.id}_${t.nombreMedicamento}').toList()
           ..sort();
@@ -83,36 +94,47 @@ class _RecetaPageState extends State<RecetaPage>
                 ? (caregiverModeType?.name ?? 'caregiver')
                 : 'personal');
     final fingerprint =
-        '${profileKey}_${modeKey}_${sortedMeds.join('|')}_${languageCode}_${DateTime.now().day}';
+        '${profileKey}_${modeKey}_${sortedMeds.join('|')}_${normalizedLang}_${DateTime.now().day}';
 
-    // Si cambió el perfil, modo o tratamientos, limpiar tips previos para evitar mostrar datos viejos
+    // Si cambió el perfil, modo, tratamientos o idioma, invalidar inmediatamente
+    // cualquier petición en vuelo y limpiar los tips anteriores.
     if (fingerprint != _lastTipsCacheKey) {
+      _tipsRequestEpoch++;
       _lastTipsCacheKey = fingerprint;
+      _lastTipsLangCode = normalizedLang;
+      _isLoadingAiTips = false;
       _aiTips = [];
     } else if (_aiTips.isNotEmpty) {
       return;
     }
     if (_isLoadingAiTips) return;
 
+    final requestEpoch = _tipsRequestEpoch;
+    final requestFingerprint = fingerprint;
     final prefService = context.read<PreferenceService>();
     final geminiService = context.read<GeminiService>();
 
-    // 1. Check persistent disk cache first (persists across app restarts and navigation, TTL 12 hours)
+    // 1. Check persistent disk cache first (TTL 12 hours)
     final cachedTips = await prefService.getCachedAiTips(
-      currentFingerprint: fingerprint,
+      currentFingerprint: requestFingerprint,
       maxAge: const Duration(hours: 12),
     );
 
-    if (cachedTips != null && cachedTips.isNotEmpty) {
-      if (mounted) {
-        setState(() {
-          _aiTips = cachedTips;
-        });
-      }
-      return; // ZERO NETWORK REQUESTS! Reuses cached tips, saving tokens and quota!
+    if (!mounted ||
+        requestEpoch != _tipsRequestEpoch ||
+        requestFingerprint != _lastTipsCacheKey) {
+      return;
     }
 
-    // 2. If no cache, populate with instant clinical heuristics immediately so user never sees empty
+    if (cachedTips != null && cachedTips.isNotEmpty) {
+      setState(() {
+        _aiTips = cachedTips;
+        _lastTipsLangCode = normalizedLang;
+      });
+      return; // ZERO NETWORK REQUESTS! Reuses cached tips for this exact language/context.
+    }
+
+    // 2. If no cache, populate with instant clinical heuristics in the active language
     final fallbackTips = geminiService.getFallbackTips(
       treatments: treatments,
       pendingCount: pendingCount,
@@ -121,16 +143,17 @@ class _RecetaPageState extends State<RecetaPage>
       isAnimalMode: isAnimalMode,
       caregiverModeType: caregiverModeType,
       profile: caregiverProfile,
-      language: languageCode,
+      language: normalizedLang,
     );
 
     if (_aiTips.isEmpty && mounted) {
       setState(() {
         _aiTips = fallbackTips;
+        _lastTipsLangCode = normalizedLang;
       });
     }
 
-    // 3. Fetch fresh tips from API with strict token limits and short timeout
+    // 3. Fetch fresh tips from API with epoch guard so stale language responses are discarded
     _isLoadingAiTips = true;
     try {
       final freshTips = await geminiService.generateTreatmentTips(
@@ -141,29 +164,40 @@ class _RecetaPageState extends State<RecetaPage>
         isAnimalMode: isAnimalMode,
         caregiverModeType: caregiverModeType,
         profile: caregiverProfile,
-        language: languageCode,
+        language: normalizedLang,
       );
 
-      if (mounted && freshTips.isNotEmpty) {
+      if (!mounted ||
+          requestEpoch != _tipsRequestEpoch ||
+          requestFingerprint != _lastTipsCacheKey) {
+        return;
+      }
+
+      if (freshTips.isNotEmpty) {
         setState(() {
           _aiTips = freshTips;
-          _isLoadingAiTips = false;
+          _lastTipsLangCode = normalizedLang;
         });
         // Save to persistent storage for 12 hours
         await prefService.saveCachedAiTips(
-          fingerprint: fingerprint,
+          fingerprint: requestFingerprint,
           tips: freshTips,
         );
       }
     } catch (e) {
       if (!kReleaseMode) debugPrint('Error or offline fetching AI tips: $e');
-      if (mounted) {
+      if (mounted &&
+          requestEpoch == _tipsRequestEpoch &&
+          requestFingerprint == _lastTipsCacheKey &&
+          _aiTips.isEmpty) {
         setState(() {
-          _isLoadingAiTips = false;
-          if (_aiTips.isEmpty) {
-            _aiTips = fallbackTips;
-          }
+          _aiTips = fallbackTips;
+          _lastTipsLangCode = normalizedLang;
         });
+      }
+    } finally {
+      if (requestEpoch == _tipsRequestEpoch) {
+        _isLoadingAiTips = false;
       }
     }
   }
@@ -1353,8 +1387,11 @@ color: AppTheme.primaryColor,
             });
           }
 
+          final normalizedLang = _normalizeLangCode(langCode);
+          final tipsMatchLanguage =
+              _lastTipsLangCode == normalizedLang && _aiTips.isNotEmpty;
           final effectiveTips =
-              _aiTips.isNotEmpty
+              tipsMatchLanguage
                   ? _aiTips
                   : context.read<GeminiService>().getFallbackTips(
                     treatments: tratamientosVigentes,
@@ -1364,7 +1401,7 @@ color: AppTheme.primaryColor,
                     isAnimalMode: isAnimal,
                     caregiverModeType: caregiverNotifier.modeType,
                     profile: activeProfile,
-                    language: langCode,
+                    language: normalizedLang,
                   );
 
           final Widget summaryCard = _RecetaSummaryCard(

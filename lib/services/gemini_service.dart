@@ -2076,7 +2076,7 @@ class GeminiService {
 
     if (effectiveTreatments.isEmpty) {
       if (isAnimal) {
-        if (language == 'en') {
+        if (language.startsWith('en')) {
           return [
             {
               'title': '🐾 Pet Up to Date',
@@ -2089,7 +2089,7 @@ class GeminiService {
               'isAi': 'false',
             },
           ];
-        } else if (language == 'pt') {
+        } else if (language.startsWith('pt')) {
           return [
             {
               'title': '🐾 Pet em Dia',
@@ -2116,7 +2116,7 @@ class GeminiService {
           },
         ];
       } else if (caregiverModeType == CaregiverModeType.clinico) {
-        if (language == 'en') {
+        if (language.startsWith('en')) {
           return [
             {
               'title': '🩺 Clinical Record',
@@ -2129,7 +2129,7 @@ class GeminiService {
               'isAi': 'false',
             },
           ];
-        } else if (language == 'pt') {
+        } else if (language.startsWith('pt')) {
           return [
             {
               'title': '🩺 Registro Clínico',
@@ -2156,7 +2156,7 @@ class GeminiService {
           },
         ];
       } else if (caregiverModeType == CaregiverModeType.familiar) {
-        if (language == 'en') {
+        if (language.startsWith('en')) {
           return [
             {
               'title': '👨‍👩‍👧 Family Care',
@@ -2169,7 +2169,7 @@ class GeminiService {
               'isAi': 'false',
             },
           ];
-        } else if (language == 'pt') {
+        } else if (language.startsWith('pt')) {
           return [
             {
               'title': '👨‍👩‍👧 Cuidado Familiar',
@@ -2197,7 +2197,7 @@ class GeminiService {
         ];
       }
 
-      if (language == 'en') {
+      if (language.startsWith('en')) {
         return [
           {
             'title': 'Start your Record',
@@ -2210,7 +2210,7 @@ class GeminiService {
             'isAi': 'false',
           },
         ];
-      } else if (language == 'pt') {
+      } else if (language.startsWith('pt')) {
         return [
           {
             'title': 'Comece seu Registro',
@@ -2284,7 +2284,7 @@ class GeminiService {
 
       final String prompt;
       final String systemInstruction;
-      if (language == 'en') {
+      if (language.startsWith('en')) {
         systemInstruction = 'Expert physician & pharmacologist delivering concise micro-tips in JSON.';
         prompt = '''
 Generate 2-3 brief practical tips in English.
@@ -2297,7 +2297,7 @@ RULES:
 2. 'title': 3-5 words max. 'content': 70-130 chars.
 3. Return ONLY JSON: {"tips": [{"title": "...", "content": "..."}]}
 ''';
-      } else if (language == 'pt') {
+      } else if (language.startsWith('pt')) {
         systemInstruction = 'Médico especialista gerando microdicas concisas em formato JSON.';
         prompt = '''
 Gere 2-3 dicas práticas breves em português.

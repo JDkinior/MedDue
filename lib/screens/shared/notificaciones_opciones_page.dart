@@ -1335,6 +1335,36 @@ color: _tabIndex == 1
     );
   }
 
+  (String, String) _localizedCustomTone(
+    AlarmSoundOption tone,
+    AppLocalizations? l10n,
+  ) {
+    switch (tone.id) {
+      case 'custom_meditime_campana':
+        return (
+          l10n?.alarmCustomCampanaTitle ?? tone.title,
+          l10n?.alarmCustomCampanaSubtitle ?? tone.subtitle,
+        );
+      case 'custom_meditime_clasica':
+        return (
+          l10n?.alarmCustomClasicaTitle ?? tone.title,
+          l10n?.alarmCustomClasicaSubtitle ?? tone.subtitle,
+        );
+      case 'custom_meditime_digital':
+        return (
+          l10n?.alarmCustomDigitalTitle ?? tone.title,
+          l10n?.alarmCustomDigitalSubtitle ?? tone.subtitle,
+        );
+      case 'custom_meditime_suave':
+        return (
+          l10n?.alarmCustomSuaveTitle ?? tone.title,
+          l10n?.alarmCustomSuaveSubtitle ?? tone.subtitle,
+        );
+      default:
+        return (tone.title, tone.subtitle);
+    }
+  }
+
   List<Widget> _buildCustomTonesList({
     required String currentSoundType,
     required String? currentResource,
@@ -1345,10 +1375,11 @@ color: _tabIndex == 1
       final isSelected =
           currentSoundType == 'custom' && currentResource == tone.resourceName;
       final isPlaying = _previewId == tone.resourceName;
+      final (toneTitle, toneSubtitle) = _localizedCustomTone(tone, l10n);
 
       return _buildToneItemTile(
-        title: tone.title,
-        subtitle: tone.subtitle,
+        title: toneTitle,
+        subtitle: toneSubtitle,
         badgeText: 'MedDue',
         badgeColor: Colors.indigo,
         icon: HugeIcons.strokeRoundedMusicNote01,
@@ -1359,7 +1390,7 @@ color: _tabIndex == 1
         onTap: () {
           _selectTone(
             type: 'custom',
-            title: tone.title,
+            title: toneTitle,
             resourceName: tone.resourceName,
           );
         },

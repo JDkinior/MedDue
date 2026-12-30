@@ -265,19 +265,31 @@ class NeuralVoiceSelector {
   }
 
   static String _regionLabel(String locale, String lang) {
-    if (locale.startsWith('es-mx')) return 'México';
+    final isEn = lang == 'en';
+    final isPt = lang == 'pt';
+    if (locale.startsWith('es-mx')) return isEn ? 'Mexico' : 'México';
     if (locale.startsWith('es-us') || locale.startsWith('es-419')) {
-      return 'Latinoamérica';
+      return isEn ? 'Latin America' : (isPt ? 'América Latina' : 'Latinoamérica');
     }
-    if (locale.startsWith('es-es')) return 'España';
+    if (locale.startsWith('es-es')) {
+      return isEn ? 'Spain' : (isPt ? 'Espanha' : 'España');
+    }
     if (locale.startsWith('es-co')) return 'Colombia';
     if (locale.startsWith('es-ar')) return 'Argentina';
     if (locale.startsWith('es-cl')) return 'Chile';
-    if (locale.startsWith('es-pe')) return 'Perú';
-    if (locale.startsWith('en-us')) return 'EE. UU.';
-    if (locale.startsWith('en-gb')) return 'Reino Unido';
-    if (locale.startsWith('en-au')) return 'Australia';
-    if (locale.startsWith('pt-br')) return 'Brasil';
+    if (locale.startsWith('es-pe')) return isEn ? 'Peru' : 'Perú';
+    if (locale.startsWith('en-us')) {
+      return isEn ? 'US' : (isPt ? 'EUA' : 'EE. UU.');
+    }
+    if (locale.startsWith('en-gb')) {
+      return isEn ? 'UK' : 'Reino Unido';
+    }
+    if (locale.startsWith('en-au')) {
+      return isEn ? 'Australia' : 'Austrália';
+    }
+    if (locale.startsWith('pt-br')) {
+      return isEn ? 'Brazil' : 'Brasil';
+    }
     if (locale.startsWith('pt-pt')) return 'Portugal';
     if (lang == 'en') return 'English';
     if (lang == 'pt') return 'Português';

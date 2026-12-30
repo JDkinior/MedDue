@@ -20,6 +20,34 @@ import 'package:meditime/theme/app_theme.dart';
 import 'package:meditime/widgets/frosted_glass_bottom_sheet.dart';
 
 /// Renderiza un código QR real de alta nitidez usando `package:qr`.
+String _localizedTeamRole(AppLocalizations? l10n, String role) {
+  if (l10n == null) return role;
+  switch (role.trim()) {
+    case 'Personal':
+      return l10n.rolePersonal;
+    case 'Familiar':
+      return l10n.roleFamily;
+    case 'Cuidador':
+      return l10n.roleCaregiver;
+    case 'Mascotas':
+      return l10n.rolePets;
+    case 'Veterinario':
+      return l10n.roleVeterinarian;
+    case 'Auxiliar':
+      return l10n.roleAssistant;
+    case 'Recepción':
+      return l10n.roleReception;
+    case 'Médico':
+      return l10n.roleDoctor;
+    case 'Enfermero/a':
+      return l10n.roleNurse;
+    case 'Coordinador':
+      return l10n.roleCoordinator;
+    default:
+      return role;
+  }
+}
+
 class QrCodeMatrixWidget extends StatelessWidget {
   final String data;
   final double size;
@@ -185,15 +213,28 @@ class _TeamAccessSheetState extends State<TeamAccessSheet> {
     );
   }
 
+  String _localizedPlanFullName(SubscriptionPlan plan, AppLocalizations? l10n) {
+    if (l10n == null) return plan.name;
+    return switch (plan.id) {
+      'pro_personal' => l10n.planFullPersonal,
+      'pro_family' => l10n.planFullFamily,
+      'vet_clinic' => l10n.planFullVet,
+      'clinic_pro' => l10n.planFullClinic,
+      'hospital_enterprise' => l10n.planFullHospital,
+      _ => plan.name,
+    };
+  }
+
   Future<void> _shareInvite({
     required String code,
     required String inviteLink,
     required String groupName,
   }) async {
-    final shareText =
+    final l10n = AppLocalizations.of(context);
+    final shareText = l10n?.qrShareMessageBody(groupName, inviteLink, code) ??
         '¡Únete a mi plan $groupName en MedDue! 🎉\n\n'
-        'Abre o copia este enlace en MedDue Pro:\n$inviteLink\n\n'
-        'O ingresa el código: $code';
+            'Abre o copia este enlace en MedDue Pro:\n$inviteLink\n\n'
+            'O ingresa el código: $code';
     HapticFeedback.lightImpact();
 
     if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
@@ -203,7 +244,9 @@ class _TeamAccessSheetState extends State<TeamAccessSheet> {
           type: 'text/plain',
           arguments: <String, dynamic>{
             'android.intent.extra.TEXT': shareText,
-            'android.intent.extra.SUBJECT': 'Invitación a $groupName en MedDue',
+            'android.intent.extra.SUBJECT':
+                l10n?.qrShareSubject(groupName) ??
+                    'Invitación a $groupName en MedDue',
           },
         );
         await intent.launch();
@@ -230,6 +273,7 @@ class _TeamAccessSheetState extends State<TeamAccessSheet> {
   Future<void> _showEditOrganizationNameDialog(
     SubscriptionNotifier sub,
   ) async {
+    final l10n = AppLocalizations.of(context);
     final user = context.read<AuthService>().currentUser;
     if (user == null) return;
 
@@ -240,8 +284,8 @@ class _TeamAccessSheetState extends State<TeamAccessSheet> {
     );
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final label = sub.activePlan.id == SubscriptionPlans.proFamily.id
-        ? 'Nombre de la familia'
-        : 'Nombre del equipo / organización';
+        ? (l10n?.qrFamilyNameDialogTitle ?? 'Nombre de la familia')
+        : (l10n?.qrOrgNameDialogTitle ?? 'Nombre del equipo / organización');
 
     final newName = await showDialog<String>(
       context: context,
@@ -262,8 +306,8 @@ class _TeamAccessSheetState extends State<TeamAccessSheet> {
           textCapitalization: TextCapitalization.words,
           decoration: InputDecoration(
             hintText: sub.activePlan.id == SubscriptionPlans.proFamily.id
-                ? 'Ej: Familia Pérez'
-                : 'Ej: Clínica San Rafael',
+                ? (l10n?.qrFamilyNameHint ?? 'Ej: Familia Pérez')
+                : (l10n?.qrOrgNameHint ?? 'Ej: Clínica San Rafael'),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
             ),
@@ -272,7 +316,7 @@ class _TeamAccessSheetState extends State<TeamAccessSheet> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancelar'),
+            child: Text(l10n?.commonCancel ?? 'Cancelar'),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
@@ -283,7 +327,7 @@ class _TeamAccessSheetState extends State<TeamAccessSheet> {
               ),
             ),
             onPressed: () => Navigator.pop(ctx, controller.text.trim()),
-            child: const Text('Guardar'),
+            child: Text(l10n?.commonSave ?? 'Guardar'),
           ),
         ],
       ),
@@ -303,8 +347,10 @@ class _TeamAccessSheetState extends State<TeamAccessSheet> {
           SnackBar(
             content: Text(
               newName.isEmpty
-                  ? 'Nombre restablecido al predeterminado del plan'
-                  : 'Nombre actualizado a "$newName"',
+                  ? (l10n?.qrOrgNameResetSnack ??
+                      'Nombre restablecido al predeterminado del plan')
+                  : (l10n?.qrOrgNameUpdatedSnack(newName) ??
+                      'Nombre actualizado a "$newName"'),
             ),
             behavior: SnackBarBehavior.floating,
           ),
@@ -314,7 +360,10 @@ class _TeamAccessSheetState extends State<TeamAccessSheet> {
       if (mounted) {
         messenger.showSnackBar(
           SnackBar(
-            content: Text('No se pudo actualizar el nombre: $e'),
+            content: Text(
+              l10n?.qrOrgNameErrorSnack('$e') ??
+                  'No se pudo actualizar el nombre: $e',
+            ),
             behavior: SnackBarBehavior.floating,
             backgroundColor: AppTheme.errorColor,
           ),
@@ -327,6 +376,7 @@ class _TeamAccessSheetState extends State<TeamAccessSheet> {
     SubscriptionNotifier sub,
     SubscriptionMember member,
   ) async {
+    final l10n = AppLocalizations.of(context);
     final user = context.read<AuthService>().currentUser;
     if (user == null) return;
 
@@ -360,7 +410,7 @@ class _TeamAccessSheetState extends State<TeamAccessSheet> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  'Editar miembro',
+                  l10n?.qrEditMemberTitle ?? 'Editar miembro',
                   style: TextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.w800,
@@ -388,7 +438,7 @@ class _TeamAccessSheetState extends State<TeamAccessSheet> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Nombre o apodo',
+                    l10n?.qrMemberNameLabel ?? 'Nombre o apodo',
                     style: TextStyle(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w700,
@@ -402,7 +452,7 @@ class _TeamAccessSheetState extends State<TeamAccessSheet> {
                     controller: nameController,
                     textCapitalization: TextCapitalization.words,
                     decoration: InputDecoration(
-                      hintText: 'Ej: Abuelo Carlos',
+                      hintText: l10n?.qrMemberNameHint ?? 'Ej: Abuelo Carlos',
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
@@ -414,7 +464,7 @@ class _TeamAccessSheetState extends State<TeamAccessSheet> {
                   ),
                   const SizedBox(height: 14),
                   Text(
-                    'Rol en el grupo',
+                    l10n?.qrMemberRoleLabel ?? 'Rol en el grupo',
                     style: TextStyle(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w700,
@@ -430,7 +480,7 @@ class _TeamAccessSheetState extends State<TeamAccessSheet> {
                     children: plan.defaultRoles.map((role) {
                       final selected = selectedRole == role;
                       return ChoiceChip(
-                        label: Text(role),
+                        label: Text(_localizedTeamRole(l10n, role)),
                         selected: selected,
                         onSelected: (_) {
                           HapticFeedback.selectionClick();
@@ -476,7 +526,8 @@ class _TeamAccessSheetState extends State<TeamAccessSheet> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    'Avisarme si no toma su dosis',
+                                    l10n?.qrMissedAlertTitle ??
+                                        'Avisarme si no toma su dosis',
                                     style: TextStyle(
                                       fontSize: 12.8,
                                       fontWeight: FontWeight.w700,
@@ -487,7 +538,8 @@ class _TeamAccessSheetState extends State<TeamAccessSheet> {
                                   ),
                                   const SizedBox(height: 2),
                                   Text(
-                                    'Recibe una notificación si pasa el tiempo y no marca su toma, para recordarle o marcarla tú.',
+                                    l10n?.qrMissedAlertDesc ??
+                                        'Recibe una notificación si pasa el tiempo y no marca su toma, para recordarle o marcarla tú.',
                                     style: TextStyle(
                                       fontSize: 11.2,
                                       height: 1.25,
@@ -549,7 +601,7 @@ class _TeamAccessSheetState extends State<TeamAccessSheet> {
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(ctx, false),
-                child: const Text('Cancelar'),
+                child: Text(l10n?.commonCancel ?? 'Cancelar'),
               ),
               ElevatedButton(
                 style: ElevatedButton.styleFrom(
@@ -560,7 +612,7 @@ class _TeamAccessSheetState extends State<TeamAccessSheet> {
                   ),
                 ),
                 onPressed: () => Navigator.pop(ctx, true),
-                child: const Text('Guardar'),
+                child: Text(l10n?.commonSave ?? 'Guardar'),
               ),
             ],
           );
@@ -627,10 +679,12 @@ class _TeamAccessSheetState extends State<TeamAccessSheet> {
       }
       if (mounted) {
         messenger.showSnackBar(
-          const SnackBar(
-            content: Text('Miembro actualizado correctamente'),
+          SnackBar(
+            content: Text(
+              l10n?.qrMemberUpdatedSnack ?? 'Miembro actualizado correctamente',
+            ),
             behavior: SnackBarBehavior.floating,
-            backgroundColor: Color(0xFF059669),
+            backgroundColor: const Color(0xFF059669),
           ),
         );
       }
@@ -638,7 +692,10 @@ class _TeamAccessSheetState extends State<TeamAccessSheet> {
       if (mounted) {
         messenger.showSnackBar(
           SnackBar(
-            content: Text('No se pudo actualizar el miembro: $e'),
+            content: Text(
+              l10n?.qrMemberUpdateErrorSnack('$e') ??
+                  'No se pudo actualizar el miembro: $e',
+            ),
             behavior: SnackBarBehavior.floating,
             backgroundColor: AppTheme.errorColor,
           ),
@@ -648,11 +705,14 @@ class _TeamAccessSheetState extends State<TeamAccessSheet> {
   }
 
   Future<void> _handleInvite() async {
+    final l10n = AppLocalizations.of(context);
     final email = _emailController.text.trim();
     if (email.isEmpty || !email.contains('@')) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Ingresa un correo electrónico válido.'),
+        SnackBar(
+          content: Text(
+            l10n?.qrInvalidEmailSnack ?? 'Ingresa un correo electrónico válido.',
+          ),
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -678,7 +738,10 @@ class _TeamAccessSheetState extends State<TeamAccessSheet> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Invitación registrada para $email'),
+            content: Text(
+              l10n?.qrInviteRegisteredSnack(email) ??
+                  'Invitación registrada para $email',
+            ),
             behavior: SnackBarBehavior.floating,
             backgroundColor: const Color(0xFF059669),
           ),
@@ -700,6 +763,7 @@ class _TeamAccessSheetState extends State<TeamAccessSheet> {
   }
 
   Future<void> _handleRemove(SubscriptionMember member) async {
+    final l10n = AppLocalizations.of(context);
     final user = context.read<AuthService>().currentUser;
     if (user == null) return;
 
@@ -712,14 +776,18 @@ class _TeamAccessSheetState extends State<TeamAccessSheet> {
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text('¿Quitar a $displayLabel del grupo?'),
-        content: const Text(
-          'Esta persona perderá el acceso compartido a MedDue Pro hasta que vuelva a ser invitada.',
+        title: Text(
+          l10n?.qrRemoveMemberTitle(displayLabel) ??
+              '¿Quitar a $displayLabel del grupo?',
+        ),
+        content: Text(
+          l10n?.qrRemoveMemberBody ??
+              'Esta persona perderá el acceso compartido a MedDue Pro hasta que vuelva a ser invitada.',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancelar'),
+            child: Text(l10n?.commonCancel ?? 'Cancelar'),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
@@ -727,7 +795,7 @@ class _TeamAccessSheetState extends State<TeamAccessSheet> {
               foregroundColor: Colors.white,
             ),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Quitar'),
+            child: Text(l10n?.qrRemoveButton ?? 'Quitar'),
           ),
         ],
       ),
@@ -764,7 +832,10 @@ class _TeamAccessSheetState extends State<TeamAccessSheet> {
       if (mounted) {
         messenger.showSnackBar(
           SnackBar(
-            content: Text('$displayLabel fue removido del grupo'),
+            content: Text(
+              l10n?.qrMemberRemovedSnack(displayLabel) ??
+                  '$displayLabel fue removido del grupo',
+            ),
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -773,7 +844,10 @@ class _TeamAccessSheetState extends State<TeamAccessSheet> {
       if (mounted) {
         messenger.showSnackBar(
           SnackBar(
-            content: Text('No se pudo quitar al usuario: $e'),
+            content: Text(
+              l10n?.qrMemberRemoveErrorSnack('$e') ??
+                  'No se pudo quitar al usuario: $e',
+            ),
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -782,6 +856,7 @@ class _TeamAccessSheetState extends State<TeamAccessSheet> {
   }
 
   Future<void> _handleRegenerate() async {
+    final l10n = AppLocalizations.of(context);
     final user = context.read<AuthService>().currentUser;
     if (user == null) return;
 
@@ -797,8 +872,11 @@ class _TeamAccessSheetState extends State<TeamAccessSheet> {
       );
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Nuevo código QR generado. El anterior fue desactivado.'),
+          SnackBar(
+            content: Text(
+              l10n?.qrRegeneratedSnack ??
+                  'Nuevo código QR generado. El anterior fue desactivado.',
+            ),
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -807,7 +885,10 @@ class _TeamAccessSheetState extends State<TeamAccessSheet> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error al regenerar código: $e'),
+            content: Text(
+              l10n?.qrRegenerateErrorSnack('$e') ??
+                  'Error al regenerar código: $e',
+            ),
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -819,12 +900,13 @@ class _TeamAccessSheetState extends State<TeamAccessSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final sub = context.watch<SubscriptionNotifier>();
     final plan = sub.activePlan;
     final inviteCode = sub.inviteCode ?? 'MD-PRO-TEAM';
     final inviteLink = SubscriptionService.buildInviteLink(inviteCode);
-    final groupName = sub.organizationName ?? plan.name;
+    final groupName = sub.organizationName ?? _localizedPlanFullName(plan, l10n);
     final qrPayload = 'meddue://invite/$inviteCode';
     final usedSeats = 1 + sub.members.length;
     final maxSeats = sub.maxSeats;
@@ -883,7 +965,8 @@ class _TeamAccessSheetState extends State<TeamAccessSheet> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Equipo y acceso compartido',
+                            l10n?.qrTeamSheetTitle ??
+                                'Equipo y acceso compartido',
                             style: TextStyle(
                               fontSize: 17,
                               fontWeight: FontWeight.w800,
@@ -959,7 +1042,7 @@ class _TeamAccessSheetState extends State<TeamAccessSheet> {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Text(
-                            'Cupos del plan',
+                            l10n?.qrPlanSeatsTitle ?? 'Cupos del plan',
                             style: TextStyle(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w700,
@@ -969,7 +1052,8 @@ class _TeamAccessSheetState extends State<TeamAccessSheet> {
                             ),
                           ),
                           Text(
-                            '$usedSeats de $maxSeats usuarios',
+                            l10n?.qrPlanSeatsCount(usedSeats, maxSeats) ??
+                                '$usedSeats de $maxSeats usuarios',
                             style: TextStyle(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w800,
@@ -997,7 +1081,8 @@ class _TeamAccessSheetState extends State<TeamAccessSheet> {
 
                 // Linked members section (prominent right below seats bar)
                 Text(
-                  'Miembros vinculados (${sub.members.length})',
+                  l10n?.qrLinkedMembersTitle(sub.members.length) ??
+                      'Miembros vinculados (${sub.members.length})',
                   style: TextStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w800,
@@ -1021,8 +1106,10 @@ class _TeamAccessSheetState extends State<TeamAccessSheet> {
                     ),
                     child: Text(
                       plan.canUseCaregiverMode
-                          ? 'Aún no hay miembros unidos. Cuando escaneen tu QR aparecerán aquí y en Modo Cuidador automáticamente.'
-                          : 'Aún no hay miembros unidos. Cuando escaneen tu QR aparecerán aquí.',
+                          ? (l10n?.qrEmptyMembersCaregiver ??
+                              'Aún no hay miembros unidos. Cuando escaneen tu QR aparecerán aquí y en Modo Cuidador automáticamente.')
+                          : (l10n?.qrEmptyMembersSimple ??
+                              'Aún no hay miembros unidos. Cuando escaneen tu QR aparecerán aquí.'),
                       style: TextStyle(
                         fontSize: 12.2,
                         height: 1.35,
@@ -1103,7 +1190,7 @@ class _TeamAccessSheetState extends State<TeamAccessSheet> {
                                   crossAxisAlignment: WrapCrossAlignment.center,
                                   children: [
                                     Text(
-                                      '${member.role} · ${member.isActive ? 'Activo' : 'Invitado'}',
+                                      '${_localizedTeamRole(l10n, member.role)} · ${member.isActive ? (l10n?.qrMemberStatusActive ?? 'Activo') : (l10n?.qrMemberStatusInvited ?? 'Invitado')}',
                                       style: TextStyle(
                                         fontSize: 11.5,
                                         color: member.isActive
@@ -1127,9 +1214,10 @@ class _TeamAccessSheetState extends State<TeamAccessSheet> {
                                           borderRadius:
                                               BorderRadius.circular(8),
                                         ),
-                                        child: const Text(
-                                          'Modo Cuidador',
-                                          style: TextStyle(
+                                        child: Text(
+                                          l10n?.qrCaregiverModeBadge ??
+                                              'Modo Cuidador',
+                                          style: const TextStyle(
                                             fontSize: 10,
                                             fontWeight: FontWeight.w800,
                                             color: Color(0xFF0D9488),
@@ -1159,7 +1247,9 @@ class _TeamAccessSheetState extends State<TeamAccessSheet> {
                                             ),
                                             const SizedBox(width: 3),
                                             Text(
-                                              'Alerta +${member.missedDoseDelayMinutes}m',
+                                              l10n?.qrAlertDelayBadge(
+                                                      member.missedDoseDelayMinutes) ??
+                                                  'Alerta +${member.missedDoseDelayMinutes}m',
                                               style: const TextStyle(
                                                 fontSize: 10,
                                                 fontWeight: FontWeight.w800,
@@ -1176,7 +1266,8 @@ class _TeamAccessSheetState extends State<TeamAccessSheet> {
                           ),
                           IconButton(
                             onPressed: () => _showEditMemberDialog(sub, member),
-                            tooltip: 'Editar miembro',
+                            tooltip:
+                                l10n?.qrEditMemberTooltip ?? 'Editar miembro',
                             icon: AppIcon(
                               icon: HugeIcons.strokeRoundedPencilEdit02,
                               size: 18,
@@ -1185,7 +1276,8 @@ class _TeamAccessSheetState extends State<TeamAccessSheet> {
                           ),
                           IconButton(
                             onPressed: () => _handleRemove(member),
-                            tooltip: 'Quitar acceso',
+                            tooltip:
+                                l10n?.qrRemoveAccessTooltip ?? 'Quitar acceso',
                             icon: AppIcon(
                               icon: HugeIcons.strokeRoundedDelete02,
                               size: 18,
@@ -1207,7 +1299,8 @@ class _TeamAccessSheetState extends State<TeamAccessSheet> {
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  'Pide a tu equipo o familia escanear este QR o ingresar el código en MedDue Pro.',
+                  l10n?.qrScanInstruction ??
+                      'Pide a tu equipo o familia escanear este QR o ingresar el código en MedDue Pro.',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 12,
@@ -1270,7 +1363,8 @@ class _TeamAccessSheetState extends State<TeamAccessSheet> {
                           IconButton(
                             onPressed:
                                 _isRegenerating ? null : _handleRegenerate,
-                            tooltip: 'Regenerar código QR',
+                            tooltip:
+                                l10n?.qrRegenerateTooltip ?? 'Regenerar código QR',
                             icon: _isRegenerating
                                 ? const SizedBox(
                                     width: 16,
@@ -1308,7 +1402,7 @@ class _TeamAccessSheetState extends State<TeamAccessSheet> {
                                 ),
                               ),
                               child: Text(
-                                'Copiar código',
+                                l10n?.qrCopyCodeButton ?? 'Copiar código',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
@@ -1331,7 +1425,7 @@ class _TeamAccessSheetState extends State<TeamAccessSheet> {
                                 color: plan.accentColor,
                               ),
                               label: Text(
-                                'Copiar enlace',
+                                l10n?.qrCopyLinkButton ?? 'Copiar enlace',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
@@ -1369,9 +1463,9 @@ class _TeamAccessSheetState extends State<TeamAccessSheet> {
                             size: 17,
                             color: Colors.white,
                           ),
-                          label: const Text(
-                            'Compartir invitación',
-                            style: TextStyle(
+                          label: Text(
+                            l10n?.qrShareInviteButton ?? 'Compartir invitación',
+                            style: const TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w800,
                             ),
@@ -1393,7 +1487,8 @@ class _TeamAccessSheetState extends State<TeamAccessSheet> {
 
                 // Invite by email section
                 Text(
-                  'Invitar por correo electrónico',
+                  l10n?.qrInviteByEmailHeader ??
+                      'Invitar por correo electrónico',
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w800,
@@ -1407,7 +1502,7 @@ class _TeamAccessSheetState extends State<TeamAccessSheet> {
                   children: plan.defaultRoles.map((role) {
                     final selected = _selectedRole == role;
                     return ChoiceChip(
-                      label: Text(role),
+                      label: Text(_localizedTeamRole(l10n, role)),
                       selected: selected,
                       onSelected: (_) => setState(() => _selectedRole = role),
                       selectedColor: plan.accentColor.withValues(alpha: 0.16),
@@ -1439,7 +1534,7 @@ class _TeamAccessSheetState extends State<TeamAccessSheet> {
                         controller: _emailController,
                         keyboardType: TextInputType.emailAddress,
                         decoration: InputDecoration(
-                          hintText: 'correo@clinica.com',
+                          hintText: l10n?.qrEmailHint ?? 'correo@clinica.com',
                           prefixIcon: Padding(
                             padding: const EdgeInsets.all(12),
                             child: AppIcon(
@@ -1499,9 +1594,9 @@ class _TeamAccessSheetState extends State<TeamAccessSheet> {
                                   color: Colors.white,
                                 ),
                               )
-                            : const Text(
-                                'Agregar',
-                                style: TextStyle(fontWeight: FontWeight.w800),
+                            : Text(
+                                l10n?.qrAddMemberButton ?? 'Agregar',
+                                style: const TextStyle(fontWeight: FontWeight.w800),
                               ),
                       ),
                     ),
@@ -1588,12 +1683,12 @@ class _QrScannerPageState extends State<QrScannerPage> {
                     children: [
                       _ScannerCircleButton(
                         icon: HugeIcons.strokeRoundedCancel01,
-                        tooltip: 'Cerrar escáner',
+                        tooltip: AppLocalizations.of(context)?.qrScannerCloseTooltip ?? 'Cerrar escáner',
                         onPressed: () => Navigator.pop(context),
                       ),
                       _ScannerCircleButton(
                         icon: HugeIcons.strokeRoundedFlash,
-                        tooltip: 'Linterna',
+                        tooltip: AppLocalizations.of(context)?.qrScannerTorchTooltip ?? 'Linterna',
                         onPressed: () => _controller.toggleTorch(),
                       ),
                     ],
@@ -1609,10 +1704,11 @@ class _QrScannerPageState extends State<QrScannerPage> {
                       color: Colors.black.withValues(alpha: 0.64),
                       borderRadius: BorderRadius.circular(18),
                     ),
-                    child: const Text(
-                      'Apunta al código QR de tu familia, clínica, veterinaria u hospital para activar tu acceso.',
+                    child: Text(
+                      AppLocalizations.of(context)?.qrScannerHint ??
+                          'Apunta al código QR de tu familia, clínica, veterinaria u hospital para activar tu acceso.',
                       textAlign: TextAlign.center,
-                      style: TextStyle(
+                      style: const TextStyle(
                         color: Colors.white,
                         fontSize: 13.5,
                         height: 1.35,
@@ -1700,11 +1796,15 @@ class _RedeemInviteSheetState extends State<RedeemInviteSheet> {
   }
 
   Future<void> _handleRedeem() async {
+    final l10n = AppLocalizations.of(context);
     final rawCode = _codeController.text.trim();
     if (rawCode.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Escanea un QR o ingresa el código de invitación.'),
+        SnackBar(
+          content: Text(
+            l10n?.qrCodeEmptySnack ??
+                'Escanea un QR o ingresa el código de invitación.',
+          ),
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -1714,8 +1814,11 @@ class _RedeemInviteSheetState extends State<RedeemInviteSheet> {
     final user = context.read<AuthService>().currentUser;
     if (user == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Inicia sesión para activar tu acceso compartido.'),
+        SnackBar(
+          content: Text(
+            l10n?.qrLoginRequiredSnack ??
+                'Inicia sesión para activar tu acceso compartido.',
+          ),
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -1750,7 +1853,10 @@ class _RedeemInviteSheetState extends State<RedeemInviteSheet> {
         Navigator.pop(context, true);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Acceso activado en $joinedName'),
+            content: Text(
+              l10n?.qrAccessActivatedSnack(joinedName) ??
+                  'Acceso activado en $joinedName',
+            ),
             backgroundColor: const Color(0xFF059669),
             behavior: SnackBarBehavior.floating,
           ),
@@ -1835,7 +1941,8 @@ class _RedeemInviteSheetState extends State<RedeemInviteSheet> {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Escanea el QR o ingresa el código de invitación para activar tu acceso dentro de un grupo familiar o una empresa (hospital, clínica o veterinaria).',
+                        AppLocalizations.of(context)?.qrJoinWithCodeDesc ??
+                            'Escanea el QR o ingresa el código de invitación para activar tu acceso dentro de un grupo familiar o una empresa (hospital, clínica o veterinaria).',
                         style: TextStyle(
                           fontSize: 12.8,
                           height: 1.38,
@@ -1889,7 +1996,8 @@ class _RedeemInviteSheetState extends State<RedeemInviteSheet> {
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 10),
                   child: Text(
-                    'o ingresa el código manualmente',
+                    AppLocalizations.of(context)?.qrOrEnterManually ??
+                        'o ingresa el código manualmente',
                     style: TextStyle(
                       fontSize: 11.5,
                       color: isDark
@@ -1970,9 +2078,10 @@ class _RedeemInviteSheetState extends State<RedeemInviteSheet> {
                         height: 18,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : const Text(
-                        'Activar acceso',
-                        style: TextStyle(
+                    : Text(
+                        AppLocalizations.of(context)?.qrActivateAccessButton ??
+                            'Activar acceso',
+                        style: const TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
                         ),
