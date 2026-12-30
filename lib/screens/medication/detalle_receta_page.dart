@@ -9,6 +9,8 @@ import 'package:meditime/l10n/generated/app_localizations.dart';
 import 'package:meditime/models/caregiver_profile.dart';
 import 'package:meditime/models/tratamiento.dart';
 import 'package:meditime/models/treatment_form_data.dart';
+import 'package:provider/provider.dart';
+import 'package:meditime/notifiers/preference_notifier.dart';
 import 'package:meditime/theme/app_theme.dart';
 import 'package:meditime/widgets/treatment_form/treatment_summary_card.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -256,6 +258,9 @@ class _DetalleRecetaPageState extends State<DetalleRecetaPage> {
     final status = selectedDoseTime != null ? _getDoseStatus(selectedDoseTime) : null;
     final isNotificada = selectedDoseTime != null && status == DoseStatus.notificada;
     final bgColor = Theme.of(context).scaffoldBackgroundColor;
+    final isLargeButtons = AppTheme.largeButtonsOf(context);
+    final appBarBtnSize = isLargeButtons ? 52.0 : 44.0;
+    final appBarCircleBorder = AppTheme.cardBorderOf(context);
 
     return Scaffold(
       extendBody: isNotificada,
@@ -268,11 +273,12 @@ class _DetalleRecetaPageState extends State<DetalleRecetaPage> {
           ),
           leading: Center(
             child: Container(
-              width: 38,
-              height: 38,
+              width: appBarBtnSize,
+              height: appBarBtnSize,
               decoration: BoxDecoration(
                 color: Theme.of(context).cardColor,
                 shape: BoxShape.circle,
+                border: appBarCircleBorder,
                 boxShadow: [
                   BoxShadow(
                     color: Colors.black.withValues(alpha: 0.06),
@@ -297,11 +303,12 @@ color: AppTheme.primaryTextColor,
                   Center(
                     child: Container(
                       margin: const EdgeInsets.only(right: 16),
-                      width: 38,
-                      height: 38,
+                      width: appBarBtnSize,
+                      height: appBarBtnSize,
                       decoration: BoxDecoration(
                         color: Theme.of(context).cardColor,
                         shape: BoxShape.circle,
+                        border: appBarCircleBorder,
                         boxShadow: [
                           BoxShadow(
                             color: Colors.black.withValues(alpha: 0.06),
@@ -363,7 +370,10 @@ color: AppTheme.primaryTextColor,
               ),
             ),
           ),
-          if (isNotificada)
+          if (isNotificada &&
+              context.select<PreferenceNotifier, bool>(
+                (p) => p.interfaceStyle == 'modern' && p.enableScrollFade,
+              ))
             Positioned(
               left: 0,
               right: 0,
@@ -501,32 +511,35 @@ color: AppTheme.primaryTextColor,
           ),
         ),
         const SizedBox(height: 8),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.baseline,
-          textBaseline: TextBaseline.alphabetic,
-          children: [
-            Text(
-              timeDigits,
-              style: TextStyle(
-                fontSize: 54,
-                fontWeight: FontWeight.bold,
-                color: statusColor,
-                letterSpacing: -0.5,
-              ),
-            ),
-            if (timePeriod.isNotEmpty) ...[
-              const SizedBox(width: 6),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
               Text(
-                timePeriod,
+                timeDigits,
                 style: TextStyle(
-                  fontSize: 38,
+                  fontSize: 54,
                   fontWeight: FontWeight.bold,
                   color: statusColor,
+                  letterSpacing: -0.5,
                 ),
               ),
+              if (timePeriod.isNotEmpty) ...[
+                const SizedBox(width: 6),
+                Text(
+                  timePeriod,
+                  style: TextStyle(
+                    fontSize: 38,
+                    fontWeight: FontWeight.bold,
+                    color: statusColor,
+                  ),
+                ),
+              ],
             ],
-          ],
+          ),
         ),
         const SizedBox(height: 4),
         Text(
@@ -631,7 +644,12 @@ color: AppTheme.primaryTextColor,
         borderRadius: BorderRadius.circular(30),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 200),
-          height: isHero ? 56 : 50,
+          constraints: BoxConstraints(
+            minHeight: AppTheme.largeButtonsOf(context)
+                ? (isHero ? 64 : 58)
+                : (isHero ? 56 : 50),
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
           decoration: BoxDecoration(
             color: color,
             borderRadius: BorderRadius.circular(30),

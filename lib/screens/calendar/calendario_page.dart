@@ -1,12 +1,12 @@
 import 'package:meditime/widgets/frosted_glass_bottom_sheet.dart';
-import 'dart:async';
+import 'package:meditime/core/l10n_helper.dart';
+import 'package:meditime/core/stream_utils.dart';
 import 'package:flutter/material.dart';
 import 'package:meditime/models/tratamiento.dart';
 import 'package:meditime/models/caregiver_profile.dart';
 import 'package:provider/provider.dart';
 import 'package:meditime/notifiers/caregiver_notifier.dart';
 import 'package:meditime/notifiers/preference_notifier.dart';
-import 'package:meditime/services/preference_service.dart';
 import 'package:showcaseview/showcaseview.dart';
 import 'package:table_calendar/table_calendar.dart';
 import 'package:meditime/services/auth_service.dart';
@@ -111,7 +111,7 @@ class _CalendarioPageState extends State<CalendarioPage>
           });
         }).toList();
 
-    _combinedStream = _combineLatest(streams).map((listOfLists) {
+    _combinedStream = combineLatestLists(streams).map((listOfLists) {
       return listOfLists.expand((list) => list).toList();
     });
   }
@@ -143,9 +143,14 @@ class _CalendarioPageState extends State<CalendarioPage>
                 .toList();
 
     if (user == null) {
+      final l10n = AppLocalizations.of(context);
       return Scaffold(
-        backgroundColor: AppTheme.backgroundColor,
-        body: Center(child: Text('Inicia sesión para ver el calendario.')),
+        backgroundColor: AppTheme.of(context).backgroundColor,
+        body: Center(
+          child: Text(
+            l10n?.calendarLoginRequired ?? 'Inicia sesión para ver el calendario.',
+          ),
+        ),
       );
     }
 
@@ -178,10 +183,11 @@ class _CalendarioPageState extends State<CalendarioPage>
             );
           }
           if (snapshot.hasError) {
-            return const EstadoVista(
+            return EstadoVista(
               state: ViewState.error,
-              errorMessage: 'No se pudieron cargar los datos.',
-              child: SizedBox.shrink(),
+              errorMessage: AppLocalizations.of(context)?.calendarLoadError ??
+                  'No se pudieron cargar los datos.',
+              child: const SizedBox.shrink(),
             );
           }
 
@@ -192,6 +198,7 @@ class _CalendarioPageState extends State<CalendarioPage>
             calendarKey: widget.calendarKey,
             calendarViewKey: widget.calendarViewKey,
             isActive: widget.isActive,
+            calendarFormatPref: preferenceNotifier.calendarFormat,
           );
         },
       ),
@@ -205,11 +212,13 @@ class _CalendarioContenido extends StatefulWidget {
   final GlobalKey? calendarKey;
   final GlobalKey? calendarViewKey;
   final bool isActive;
+  final String calendarFormatPref;
 
   const _CalendarioContenido({
     required this.tratamientosItems,
     required this.userId,
     required this.isActive,
+    this.calendarFormatPref = 'weekly',
     this.calendarKey,
     this.calendarViewKey,
   });
@@ -230,9 +239,15 @@ class _CalendarioContenidoState extends State<_CalendarioContenido> with SingleT
   static const double _kHeightTwoWeeks = _calendarHeaderHeight + 2 * _calendarRowHeight + _dayShadowPadding;
 
   CalendarFormat _calendarFormat = CalendarFormat.week;
+  String? _lastCalendarFormatPref;
   DateTime _focusedDay = DateTime.now();
   DateTime? _selectedDay;
-  Animation<double>? _secondaryAnimation;
+
+  CalendarFormat _parseCalendarFormat(String formatStr) {
+    if (formatStr == 'biweekly') return CalendarFormat.twoWeeks;
+    if (formatStr == 'monthly') return CalendarFormat.month;
+    return CalendarFormat.week;
+  }
 
   late AnimationController _snapController;
   Animation<double>? _snapAnimation;
@@ -252,7 +267,9 @@ class _CalendarioContenidoState extends State<_CalendarioContenido> with SingleT
     super.initState();
     _selectedDay = _focusedDay;
     _populateCacheForMonth(_focusedDay);
-    _loadCalendarFormatSetting();
+    _lastCalendarFormatPref = widget.calendarFormatPref;
+    _calendarFormat = _parseCalendarFormat(widget.calendarFormatPref);
+    _syncFocusedDayForFormat(_calendarFormat);
 
     _snapController = AnimationController(
       vsync: this,
@@ -278,26 +295,8 @@ class _CalendarioContenidoState extends State<_CalendarioContenido> with SingleT
   }
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final newAnim = ModalRoute.of(context)?.secondaryAnimation;
-    if (newAnim != _secondaryAnimation) {
-      _secondaryAnimation?.removeStatusListener(_onAnimationStatusChanged);
-      _secondaryAnimation = newAnim;
-      _secondaryAnimation?.addStatusListener(_onAnimationStatusChanged);
-    }
-  }
-
-  void _onAnimationStatusChanged(AnimationStatus status) {
-    if (status == AnimationStatus.dismissed) {
-      _loadCalendarFormatSetting();
-    }
-  }
-
-  @override
   void dispose() {
     _snapController.dispose();
-    _secondaryAnimation?.removeStatusListener(_onAnimationStatusChanged);
     super.dispose();
   }
 
@@ -474,28 +473,8 @@ class _CalendarioContenidoState extends State<_CalendarioContenido> with SingleT
     final formatStr = target == CalendarFormat.week
         ? 'weekly'
         : (target == CalendarFormat.twoWeeks ? 'biweekly' : 'monthly');
+    _lastCalendarFormatPref = formatStr;
     Provider.of<PreferenceNotifier?>(context, listen: false)?.setCalendarFormat(formatStr);
-  }
-
-  Future<void> _loadCalendarFormatSetting() async {
-    final preferenceService = context.read<PreferenceService>();
-    final formatStr = await preferenceService.getCalendarFormat();
-    if (mounted) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) {
-          setState(() {
-            if (formatStr == 'weekly') {
-              _calendarFormat = CalendarFormat.week;
-            } else if (formatStr == 'biweekly') {
-              _calendarFormat = CalendarFormat.twoWeeks;
-            } else if (formatStr == 'monthly') {
-              _calendarFormat = CalendarFormat.month;
-            }
-            _syncFocusedDayForFormat(_calendarFormat);
-          });
-        }
-      });
-    }
   }
 
   @override
@@ -517,6 +496,18 @@ class _CalendarioContenidoState extends State<_CalendarioContenido> with SingleT
       _dayCache.clear();
       _populatedMonths.clear();
       _populateCacheForMonth(_focusedDay);
+    }
+    if (widget.calendarFormatPref != _lastCalendarFormatPref) {
+      _lastCalendarFormatPref = widget.calendarFormatPref;
+      final nextFormat = _parseCalendarFormat(widget.calendarFormatPref);
+      if (nextFormat != _calendarFormat) {
+        _snapController.stop();
+        _targetFormat = null;
+        _interactiveHeight = null;
+        _isDraggingCalendar = false;
+        _calendarFormat = nextFormat;
+        _syncFocusedDayForFormat(_calendarFormat);
+      }
     }
   }
 
@@ -1660,7 +1651,11 @@ size: 20,
   }
 
   Widget _buildCalendar() {
-    final langCode = Localizations.localeOf(context).languageCode;
+    final l10n = AppLocalizations.of(context);
+    final textScale = MediaQuery.textScalerOf(context).scale(1.0);
+    final effectiveRowHeight = textScale > 1.05
+        ? (_calendarRowHeight + (textScale - 1.0) * 18.0).clamp(_calendarRowHeight, 68.0)
+        : _calendarRowHeight;
     final builders = CalendarBuilders<Map<String, dynamic>>(
       markerBuilder: (context, day, events) => const SizedBox.shrink(),
       defaultBuilder: (context, day, focusedDay) {
@@ -1762,17 +1757,17 @@ size: 20,
     final selectionRevision = _selectionRevision;
     final calendar = TableCalendar<Map<String, dynamic>>(
       key: ValueKey((isPreview, format, selectionRevision)),
-      locale: langCode == 'en' ? 'en_US' : (langCode == 'pt' ? 'pt_BR' : 'es_ES'),
+      locale: resolveDateLocale(context),
       firstDay: DateTime.utc(2022, 1, 1),
       lastDay: DateTime.utc(2030, 12, 31),
       focusedDay: _focusedDay,
       selectedDayPredicate: (day) => isSameDay(_selectedDay, day),
       calendarFormat: format,
-      rowHeight: _calendarRowHeight,
-      availableCalendarFormats: const {
-        CalendarFormat.month: 'Month',
-        CalendarFormat.twoWeeks: '2 weeks',
-        CalendarFormat.week: 'Week',
+      rowHeight: effectiveRowHeight,
+      availableCalendarFormats: {
+        CalendarFormat.month: l10n?.appearanceCalendarMonthly ?? 'Month',
+        CalendarFormat.twoWeeks: l10n?.appearanceCalendarBiweekly ?? '2 weeks',
+        CalendarFormat.week: l10n?.appearanceCalendarWeekly ?? 'Week',
       },
       availableGestures:
           isPreview ? AvailableGestures.none : AvailableGestures.horizontalSwipe,
@@ -2396,6 +2391,16 @@ color: AppTheme.secondaryTextColor,
                                     DoseStatus.tomada,
                                     profile,
                                   );
+                              await NotificationService.cancelSnoozeForTreatment(
+                                prescriptionAlarmId: tratamiento.prescriptionAlarmId,
+                                docId: tratamiento.id,
+                                doseTime: doseTime,
+                              );
+                              await NotificationService.rescheduleNextPendingDose(
+                                tratamiento,
+                                widget.userId,
+                                profile,
+                              );
                               if (!mounted) return;
                               if (result?.stockBajo == true) {
                                 ScaffoldMessenger.of(context).showSnackBar(
@@ -2441,12 +2446,22 @@ color: AppTheme.secondaryTextColor,
                               ),
                               elevation: 0,
                             ),
-                            onPressed: () {
-                              firestoreService.updateDoseStatus(
+                            onPressed: () async {
+                              await firestoreService.updateDoseStatus(
                                 widget.userId,
                                 tratamiento.id,
                                 doseTime,
                                 DoseStatus.omitida,
+                                profile,
+                              );
+                              await NotificationService.cancelSnoozeForTreatment(
+                                prescriptionAlarmId: tratamiento.prescriptionAlarmId,
+                                docId: tratamiento.id,
+                                doseTime: doseTime,
+                              );
+                              await NotificationService.rescheduleNextPendingDose(
+                                tratamiento,
+                                widget.userId,
                                 profile,
                               );
                             },
@@ -2462,51 +2477,4 @@ color: AppTheme.secondaryTextColor,
       ),
     );
   }
-}
-
-// A simple manual stream combiner since we don't have rxdart
-Stream<List<T>> _combineLatest<T>(List<Stream<T>> streams) {
-  if (streams.isEmpty) {
-    return Stream.value([]);
-  }
-
-  late StreamController<List<T>> controller;
-  List<T?> currentValues = List.filled(streams.length, null);
-  List<bool> hasValue = List.filled(streams.length, false);
-
-  controller = StreamController<List<T>>.broadcast(
-    onListen: () {
-      int completed = 0;
-      List<dynamic> subscriptions = [];
-
-      for (int i = 0; i < streams.length; i++) {
-        subscriptions.add(
-          streams[i].listen(
-            (value) {
-              currentValues[i] = value;
-              hasValue[i] = true;
-              if (!hasValue.contains(false)) {
-                controller.add(List<T>.from(currentValues));
-              }
-            },
-            onError: controller.addError,
-            onDone: () {
-              completed++;
-              if (completed == streams.length) {
-                controller.close();
-              }
-            },
-          ),
-        );
-      }
-
-      controller.onCancel = () {
-        for (var sub in subscriptions) {
-          sub.cancel();
-        }
-      };
-    },
-  );
-
-  return controller.stream;
 }

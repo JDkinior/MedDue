@@ -35,6 +35,7 @@ class ChatBubble extends StatelessWidget {
   final bool isSpeaking;
   final VoidCallback? onToggleSpeak;
   final VoidCallback? onRegenerate;
+  final VoidCallback? onReport;
 
   const ChatBubble({
     super.key,
@@ -44,20 +45,30 @@ class ChatBubble extends StatelessWidget {
     this.isSpeaking = false,
     this.onToggleSpeak,
     this.onRegenerate,
+    this.onReport,
   });
 
   @override
   Widget build(BuildContext context) {
+    final palette = AppTheme.of(context);
     final isUser = message.isUser;
-    final textColor = isUser ? Colors.white : AppTheme.primaryTextColor;
-    PreferenceNotifier? pref;
+    final textColor = isUser ? Colors.white : palette.primaryTextColor;
+    bool isModern = false;
     try {
-      pref = Provider.of<PreferenceNotifier>(context);
+      isModern = context.select<PreferenceNotifier, bool>(
+        (p) => p.interfaceStyle == 'modern',
+      );
     } catch (_) {}
-    final isModern = pref?.interfaceStyle == 'modern';
-    final highContrast = pref?.highContrast ?? false;
+    final highContrast = palette.highContrast;
     final useGlass = isModern && !highContrast;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isDark = palette.isDark;
+    final assistantBorder = Border.all(
+      color: useGlass
+          ? (isDark ? Colors.white : Colors.black)
+              .withValues(alpha: isDark ? 0.10 : 0.07)
+          : palette.borderColor,
+      width: highContrast ? 1.5 : 1.0,
+    );
 
     final bool hasFooter = !message.isStreaming && message.text.isNotEmpty;
 
@@ -79,24 +90,17 @@ class ChatBubble extends StatelessWidget {
               ? null
               : (useGlass
                   ? (isDark
-                      ? Theme.of(context).cardColor.withValues(alpha: 0.72)
+                      ? palette.cardColor.withValues(alpha: 0.72)
                       : Colors.white.withValues(alpha: 0.85))
-                  : Theme.of(context).cardColor),
-          border: isUser
-              ? null
-              : Border.all(
-                  color: useGlass
-                      ? (isDark ? Colors.white : Colors.black).withValues(alpha: isDark ? 0.10 : 0.07)
-                      : AppTheme.borderColor,
-                ),
-          gradient:
-              isUser
-                  ? const LinearGradient(
-                    colors: ChatBubble.chatGradient,
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  )
-                  : null,
+                  : palette.cardColor),
+          border: isUser ? null : assistantBorder,
+          gradient: isUser
+              ? const LinearGradient(
+                  colors: ChatBubble.chatGradient,
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                )
+              : null,
           borderRadius:
               isUser
                   ? const BorderRadius.only(
@@ -131,6 +135,7 @@ class ChatBubble extends StatelessWidget {
                   children: [
                     if (isUser)
                       RichText(
+                        textScaler: MediaQuery.textScalerOf(context),
                         text: TextSpan(
                           children: _buildTextSpans(message.text, textColor),
                         ),
@@ -268,6 +273,29 @@ class ChatBubble extends StatelessWidget {
                             child: AppIcon(
                               icon: HugeIcons.strokeRoundedRefresh,
                               size: 16,
+                              color: palette.secondaryTextColor,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  if (onReport != null)
+                    Tooltip(
+                      message: 'Reportar error',
+                      child: Semantics(
+                        button: true,
+                        label: 'Reportar error en respuesta',
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(18),
+                          onTap: () {
+                            HapticFeedback.lightImpact();
+                            onReport!();
+                          },
+                          child: Padding(
+                            padding: const EdgeInsets.all(6),
+                            child: AppIcon(
+                              icon: HugeIcons.strokeRoundedFlag01,
+                              size: 15.5,
                               color: palette.secondaryTextColor,
                             ),
                           ),

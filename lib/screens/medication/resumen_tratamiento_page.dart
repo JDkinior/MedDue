@@ -64,7 +64,7 @@ class ResumenTratamientoPage extends StatelessWidget {
           title: const Text('Resumen del Tratamiento'),
           backgroundColor: Colors.transparent,
           elevation: 0,
-          foregroundColor: AppTheme.primaryTextColor,
+          foregroundColor: AppTheme.of(context).primaryTextColor,
         ),
       ),
       body: ModernContentFade(
@@ -74,13 +74,13 @@ class ResumenTratamientoPage extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _buildHeaderCard(nombreMedicamento, fechaInicio, fechaFin),
+              _buildHeaderCard(context, nombreMedicamento, fechaInicio, fechaFin),
               const SizedBox(height: 24),
-              _buildStatsGrid(totalDosis, numTomadas, numOmitidas),
+              _buildStatsGrid(context, totalDosis, numTomadas, numOmitidas),
               const SizedBox(height: 24),
               _buildComplianceCard(context, cumplimiento),
               const SizedBox(height: 24),
-              _buildSkippedDosesList(dosisOmitidas),
+              _buildSkippedDosesList(context, dosisOmitidas),
             ],
           ),
         ),
@@ -89,23 +89,22 @@ class ResumenTratamientoPage extends StatelessWidget {
   }
 
   Widget _buildHeaderCard(
+    BuildContext context,
     String nombreMedicamento,
     DateTime fechaInicio,
     DateTime fechaFin,
   ) {
+    final palette = AppTheme.of(context);
     final DateFormat formatter = DateFormat('d MMM y', 'es_ES');
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(15),
-        gradient: const LinearGradient(
-          colors: [Color(0xFF3FB8EE), Color(0xFF4092E4)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+        gradient: palette.headerGradient,
+        border: AppTheme.cardBorderOf(context),
         boxShadow: [
           BoxShadow(
-            color: Colors.blue.withValues(alpha: 0.3),
+            color: palette.primaryColor.withValues(alpha: 0.3),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -168,27 +167,32 @@ class ResumenTratamientoPage extends StatelessWidget {
     );
   }
 
-  Widget _buildStatsGrid(int total, int tomadas, int omitidas) {
+  Widget _buildStatsGrid(BuildContext context, int total, int tomadas, int omitidas) {
+    final textScale = MediaQuery.textScalerOf(context).scale(1.0).clamp(1.0, 1.5);
     return GridView.count(
       crossAxisCount: 3,
+      childAspectRatio: (1.0 / textScale).clamp(0.65, 1.0),
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       crossAxisSpacing: 12,
       mainAxisSpacing: 12,
       children: [
         _buildStatCard(
+          context,
           'Programadas',
           total.toString(),
           HugeIcons.strokeRoundedPackage,
           Colors.blue,
         ),
         _buildStatCard(
+          context,
           'Tomadas',
           tomadas.toString(),
           HugeIcons.strokeRoundedCheckmarkCircle02,
           Colors.green,
         ),
         _buildStatCard(
+          context,
           'Omitidas',
           omitidas.toString(),
           HugeIcons.strokeRoundedCancelCircle,
@@ -199,36 +203,47 @@ class ResumenTratamientoPage extends StatelessWidget {
   }
 
   Widget _buildStatCard(
+    BuildContext context,
     String label,
     String value,
     AppIconData icon,
     Color color,
   ) {
+    final palette = AppTheme.of(context);
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(12),
+        border: AppTheme.cardBorderOf(context),
       ),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          AppIcon(icon: icon, color: color, size: 28),
-          const SizedBox(height: 8),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: 22,
-              fontWeight: FontWeight.bold,
-              color: color,
+          AppIcon(icon: icon, color: color, size: 26),
+          const SizedBox(height: 6),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              value,
+              style: TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.bold,
+                color: color,
+              ),
             ),
           ),
           const SizedBox(height: 4),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 13,
-              color: AppTheme.secondaryTextColor,
+          Flexible(
+            child: Text(
+              label,
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 12,
+                color: palette.secondaryTextColor,
+              ),
             ),
           ),
         ],
@@ -237,6 +252,7 @@ class ResumenTratamientoPage extends StatelessWidget {
   }
 
   Widget _buildComplianceCard(BuildContext context, double cumplimiento) {
+    final palette = AppTheme.of(context);
     final color =
         cumplimiento >= 80
             ? Colors.green.shade600
@@ -246,17 +262,24 @@ class ResumenTratamientoPage extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
       decoration: BoxDecoration(
-        color: Theme.of(context).scaffoldBackgroundColor,
+        color: palette.cardColor,
         borderRadius: BorderRadius.circular(15),
-        boxShadow: AppTheme.cardShadow,
+        border: AppTheme.cardBorderOf(context),
+        boxShadow: palette.cardShadow,
       ),
       child: Row(
         children: [
-          const Text(
-            'Tasa de Cumplimiento',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w500),
+          Expanded(
+            child: Text(
+              'Tasa de Cumplimiento',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w500,
+                color: palette.primaryTextColor,
+              ),
+            ),
           ),
-          const Spacer(),
+          const SizedBox(width: 12),
           Text(
             '${cumplimiento.toStringAsFixed(1)}%',
             style: TextStyle(
@@ -270,21 +293,22 @@ class ResumenTratamientoPage extends StatelessWidget {
     );
   }
 
-  Widget _buildSkippedDosesList(List<DateTime> skipped) {
+  Widget _buildSkippedDosesList(BuildContext context, List<DateTime> skipped) {
+    final palette = AppTheme.of(context);
     final DateFormat formatter = DateFormat('EEEE, d MMM', 'es_ES');
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (skipped.isNotEmpty)
-          const Padding(
-            padding: EdgeInsets.only(left: 8.0, bottom: 8.0),
+          Padding(
+            padding: const EdgeInsets.only(left: 8.0, bottom: 8.0),
             child: Text(
               'Historial de Dosis Omitidas',
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
-                color: Colors.black54,
+                color: palette.secondaryTextColor,
               ),
             ),
           ),
@@ -294,15 +318,22 @@ class ResumenTratamientoPage extends StatelessWidget {
             decoration: BoxDecoration(
               color: Colors.green.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(12),
+              border: AppTheme.cardBorderOf(context),
             ),
-            child: const Row(
+            child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                AppIcon(icon: HugeIcons.strokeRoundedStar, color: Colors.green),
-                SizedBox(width: 12),
-                Text(
-                  '¡Tratamiento perfecto!',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
+                const AppIcon(icon: HugeIcons.strokeRoundedStar, color: Colors.green),
+                const SizedBox(width: 12),
+                Flexible(
+                  child: Text(
+                    '¡Tratamiento perfecto!',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w500,
+                      color: palette.primaryTextColor,
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -317,9 +348,10 @@ class ResumenTratamientoPage extends StatelessWidget {
               return Container(
                 margin: const EdgeInsets.symmetric(vertical: 4),
                 decoration: BoxDecoration(
-                  color: Theme.of(context).scaffoldBackgroundColor,
+                  color: palette.cardColor,
                   borderRadius: BorderRadius.circular(10),
-                  boxShadow: AppTheme.cardShadow,
+                  border: AppTheme.cardBorderOf(context),
+                  boxShadow: palette.cardShadow,
                 ),
                 child: ListTile(
                   leading: const AppIcon(

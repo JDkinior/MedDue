@@ -2,10 +2,14 @@ import 'dart:async';
 import 'dart:isolate';
 import 'dart:ui' as ui;
 import 'package:meditime/models/chat_message.dart';
+import 'package:meditime/screens/shared/midi_opciones_page.dart';
 import 'package:meditime/services/chat_follow_up_suggester.dart';
 import 'package:meditime/widgets/chat/chat_bubble.dart';
+import 'package:meditime/widgets/chat/midi_report_sheet.dart';
+import 'package:meditime/widgets/chat/ai_glow_widgets.dart';
 import 'package:meditime/widgets/glass_surface.dart';
 import 'package:meditime/widgets/frosted_drawer_backdrop.dart';
+import 'package:meditime/widgets/frosted_glass_bottom_sheet.dart';
 import 'dart:convert';
 import 'dart:math';
 
@@ -64,21 +68,21 @@ class ChatBotScreen extends StatefulWidget {
 }
 
 class _ChatBotScreenState extends State<ChatBotScreen> {
-  static const List<Color> _chatGradient = <Color>[
-    Color(0xFF004AC6),
-    Color(0xFF2563EB),
-  ];
   static const String _midiOpenAsset = 'assets/chatbot/midi_open.png';
   static const String _midiBlinkAsset = 'assets/chatbot/midi_blink.png';
 
   final TextEditingController _messageController = TextEditingController();
+  final FocusNode _inputFocusNode = FocusNode();
+  int _inputGlowTrigger = 0;
   final TextEditingController _historySearchController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
   final ImagePicker _picker = ImagePicker();
   final Random _random = Random();
   String _historySearchQuery = '';
-  bool _showScrollToBottom = false;
+  final ValueNotifier<bool> _showScrollToBottomNotifier =
+      ValueNotifier<bool>(false);
   int _generationToken = 0;
+  int _quotaRefreshTick = 0;
 
   final List<_ChatMessage> _messages = <_ChatMessage>[
     _ChatMessage(
@@ -113,6 +117,14 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
     _scrollController.addListener(_handleScrollChanged);
     _historySearchController.addListener(_handleHistorySearchChanged);
     _scheduleBlink();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _triggerInputGlow();
+    });
+  }
+
+  void _triggerInputGlow() {
+    if (!mounted) return;
+    setState(() => _inputGlowTrigger++);
   }
 
   void _handleScrollChanged() {
@@ -120,8 +132,8 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
     final distanceFromBottom =
         _scrollController.position.maxScrollExtent - _scrollController.offset;
     final shouldShow = distanceFromBottom > 180;
-    if (shouldShow != _showScrollToBottom) {
-      setState(() => _showScrollToBottom = shouldShow);
+    if (shouldShow != _showScrollToBottomNotifier.value) {
+      _showScrollToBottomNotifier.value = shouldShow;
     }
   }
 
@@ -243,10 +255,12 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
     _voiceService?.dispose();
     _messageController.removeListener(_handleInputChanged);
     _messageController.dispose();
+    _inputFocusNode.dispose();
     _historySearchController.removeListener(_handleHistorySearchChanged);
     _historySearchController.dispose();
     _scrollController.removeListener(_handleScrollChanged);
     _scrollController.dispose();
+    _showScrollToBottomNotifier.dispose();
     super.dispose();
   }
 
@@ -275,6 +289,7 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
   }
 
   Future<void> _scanPrescription() async {
+    _inputFocusNode.unfocus();
     final l10n = AppLocalizations.of(context);
     final source = await showModalBottomSheet<ImageSource>(
       context: context,
@@ -458,6 +473,9 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
       }
 
       await quotaService.recordMessageSent(user.uid);
+      if (mounted) {
+        setState(() => _quotaRefreshTick++);
+      }
     }
     if (!mounted) return;
 
@@ -651,20 +669,41 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
           final lang = prefNotifier.languageCode;
           final effectiveLang =
               lang == 'system' ? Localizations.localeOf(context).languageCode : lang;
-          vs.configure(
-            languageCode: effectiveLang,
-            preferredVoiceName: prefNotifier.midiVoiceName,
-            speedMultiplier: prefNotifier.midiVoiceSpeed,
-            updatePreferredVoice: true,
-          );
           final messageId = _messageSpeechId(botMessageIndex, _messages[botMessageIndex]);
-          vs.speak(finalText, messageId: messageId);
+          unawaited(
+            _autoSpeakResponse(
+              vs,
+              finalText,
+              messageId: messageId,
+              languageCode: effectiveLang,
+              preferredVoiceName: prefNotifier.midiVoiceName,
+              speedMultiplier: prefNotifier.midiVoiceSpeed,
+            ),
+          );
         }
 
         _scrollToBottom();
       }
       await _saveChatToFirestore();
     }
+  }
+
+  Future<void> _autoSpeakResponse(
+    VoiceService vs,
+    String text, {
+    required String messageId,
+    required String languageCode,
+    required String? preferredVoiceName,
+    required double speedMultiplier,
+  }) async {
+    await vs.configure(
+      languageCode: languageCode,
+      preferredVoiceName: preferredVoiceName,
+      speedMultiplier: speedMultiplier,
+      updatePreferredVoice: true,
+    );
+    if (!mounted) return;
+    await vs.speak(text, messageId: messageId);
   }
 
   bool _isAdherenceReportRequest(String userText, String assistantText) {
@@ -784,322 +823,560 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
     );
   }
 
-  void _showQuotaDetailsSheet(int remaining, bool isPremium) {
-    final limit = isPremium ? AiQuotaService.premiumDailyLimit : AiQuotaService.freeDailyLimit;
-    final used = limit - remaining;
-
-    showModalBottomSheet(
-      context: context,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (sheetCtx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: (isPremium ? Colors.purple : AppTheme.primaryColor).withValues(alpha: 0.12),
-                      shape: BoxShape.circle,
-                    ),
-                    child: AppIcon(
-icon: isPremium ? HugeIcons.strokeRoundedSparkles : HugeIcons.strokeRoundedBubbleChat,
-color: isPremium ? Colors.purple : AppTheme.primaryColor,
-size: 24,
-),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          isPremium ? 'Midi • Plan Premium' : 'Midi • Plan Gratuito',
-                          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
-                        ),
-                        Text(
-                          'Cuota de uso inteligente de IA',
-                          style: TextStyle(fontSize: 13, color: AppTheme.secondaryTextColor),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 20),
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).cardColor,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppTheme.borderColor),
-                ),
-                child: Column(
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const Text('Consultas utilizadas hoy:', style: TextStyle(fontSize: 14)),
-                        Text('$used / $limit', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(8),
-                      child: LinearProgressIndicator(
-                        value: limit > 0 ? (used / limit).clamp(0.0, 1.0) : 0,
-                        minHeight: 8,
-                        backgroundColor: AppTheme.borderColor.withValues(alpha: 0.3),
-                        valueColor: AlwaysStoppedAnimation<Color>(
-                          remaining <= 3 ? Colors.amber : (isPremium ? Colors.purple : AppTheme.primaryColor),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          '$remaining consultas disponibles',
-                          style: TextStyle(fontSize: 12.5, color: AppTheme.secondaryTextColor),
-                        ),
-                        Text(
-                          'Reinicia a las 00:00',
-                          style: TextStyle(fontSize: 12.5, color: AppTheme.secondaryTextColor),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 16),
-              if (!isPremium)
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton.icon(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppTheme.primaryColor,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                    ),
-                    icon: const AppIcon(icon: HugeIcons.strokeRoundedStar),
-                    label: const Text('Ampliar límite con Premium', style: TextStyle(fontWeight: FontWeight.bold)),
-                    onPressed: () {
-                      Navigator.pop(sheetCtx);
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => const SubscriptionPage(
-                            sourceFeature: 'hasta 120 consultas diarias con el asistente Midi',
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                ),
-              const SizedBox(height: 6),
-            ],
-          ),
-        ),
-      ),
-    );
+  String _resolveAppModeKey() {
+    final pref = context.read<PreferenceNotifier>();
+    final caregiver = context.read<CaregiverNotifier>();
+    if (pref.isAnimalMode) return 'animal';
+    if (caregiver.isCaregiverModeActive) {
+      return caregiver.modeType == CaregiverModeType.clinico
+          ? 'caregiver_clinico'
+          : 'caregiver_familiar';
+    }
+    return 'personal';
   }
 
-  Widget _buildQuotaActionWidget() {
-    final authService = context.watch<AuthService>();
-    final user = authService.currentUser;
-    if (user == null) return const SizedBox.shrink();
+  Future<void> _reportAssistantMessage(int index, _ChatMessage message) async {
+    final user = context.read<AuthService>().currentUser;
+    if (user == null) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Inicia sesión para poder enviar reportes.'),
+        ),
+      );
+      return;
+    }
 
-    final quotaService = context.read<AiQuotaService>();
-    final isPremium = context.watch<SubscriptionNotifier>().isPremium;
-    final palette = AppTheme.of(context);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    String precedingPrompt = '';
+    for (int i = index - 1; i >= 0; i--) {
+      if (_messages[i].isUser) {
+        precedingPrompt = _messages[i].text;
+        break;
+      }
+    }
 
-    return FutureBuilder<int>(
-      future: quotaService.getRemainingMessages(user.uid, isPremium: isPremium),
-      builder: (context, snapshot) {
-        final remaining = snapshot.data ??
-            (isPremium
-                ? AiQuotaService.premiumDailyLimit
-                : AiQuotaService.freeDailyLimit);
-        final isLow = remaining <= 3;
+    final submitted = await MidiReportSheet.show(
+      context,
+      userId: user.uid,
+      midiMessage: message.text,
+      userPrompt: precedingPrompt,
+      appMode: _resolveAppModeKey(),
+    );
 
-        final Widget pill;
-        if (isLow) {
-          final amberFg =
-              isDark ? const Color(0xFFFBBF24) : const Color(0xFFB45309);
-          pill = Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-            decoration: BoxDecoration(
-              color: const Color(0xFFF59E0B).withValues(alpha: isDark ? 0.16 : 0.12),
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(
-                color: const Color(0xFFF59E0B).withValues(alpha: isDark ? 0.38 : 0.32),
-                width: 1,
+    if (submitted == true && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text('¡Gracias! Recibimos tu reporte sobre Midi.'),
+          backgroundColor: AppTheme.of(context).primaryColor,
+        ),
+      );
+    }
+  }
+
+  void _showMidiHubSheet(int remaining, bool isPremium) {
+    final limit = isPremium
+        ? AiQuotaService.premiumDailyLimit
+        : AiQuotaService.freeDailyLimit;
+    final used = (limit - remaining).clamp(0, limit);
+    final isLow = remaining <= 3;
+
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      barrierColor: Colors.black.withValues(alpha: 0.35),
+      builder: (sheetCtx) {
+        return Consumer<PreferenceNotifier>(
+          builder: (ctx, pref, _) {
+            final palette = AppTheme.of(ctx);
+            final isDark = Theme.of(ctx).brightness == Brightness.dark;
+            final useGlass =
+                pref.interfaceStyle == 'modern' && !pref.highContrast;
+            final innerSurfaceColor = useGlass
+                ? palette.backgroundColor.withValues(alpha: isDark ? 0.52 : 0.72)
+                : palette.backgroundColor;
+            final innerBorderColor = useGlass
+                ? (isDark ? Colors.white : Colors.black)
+                    .withValues(alpha: isDark ? 0.08 : 0.07)
+                : palette.borderColor.withValues(alpha: 0.6);
+            final ringProgress =
+                limit > 0 ? (remaining / limit).clamp(0.0, 1.0) : 0.0;
+            final accentColor = isLow
+                ? const Color(0xFFF59E0B)
+                : (isPremium ? const Color(0xFF7C3AED) : palette.primaryColor);
+
+            return ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.of(ctx).size.height * 0.85,
               ),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                AppIcon(
-                  icon: isPremium
-                      ? HugeIcons.strokeRoundedSparkles
-                      : HugeIcons.strokeRoundedBubbleChat,
-                  size: 13,
-                  color: amberFg,
-                ),
-                const SizedBox(width: 5),
-                Text(
-                  isPremium
-                      ? '$remaining'
-                      : '$remaining/${AiQuotaService.freeDailyLimit}',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: amberFg,
-                    fontFeatures: const [ui.FontFeature.tabularFigures()],
-                  ),
-                ),
-              ],
-            ),
-          );
-        } else if (isPremium) {
-          pill = Container(
-            padding: const EdgeInsets.fromLTRB(4, 4, 10, 4),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [
-                  const Color(0xFF7C3AED).withValues(alpha: isDark ? 0.20 : 0.10),
-                  const Color(0xFF2563EB).withValues(alpha: isDark ? 0.16 : 0.08),
-                ],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(
-                color: isDark
-                    ? const Color(0xFFA78BFA).withValues(alpha: 0.35)
-                    : const Color(0xFF7C3AED).withValues(alpha: 0.24),
-                width: 1,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: const Color(0xFF7C3AED).withValues(alpha: isDark ? 0.22 : 0.10),
-                  blurRadius: 10,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [Color(0xFF8B5CF6), Color(0xFF4F46E5)],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: const Row(
+              child: FrostedGlassBottomSheet(
+                child: SafeArea(
+                  top: false,
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+                  child: Column(
                     mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      AppIcon(
-                        icon: HugeIcons.strokeRoundedSparkles,
-                        size: 11,
-                        color: Colors.white,
+                      Center(
+                        child: Container(
+                          width: 38,
+                          height: 4,
+                          decoration: BoxDecoration(
+                            color: palette.borderColor.withValues(alpha: 0.7),
+                            borderRadius: BorderRadius.circular(2),
+                          ),
+                        ),
                       ),
-                      SizedBox(width: 3),
+                      const SizedBox(height: 16),
+                      Row(
+                        children: [
+                          _MidiQuotaAvatarRing(
+                            progress: ringProgress,
+                            isPremium: isPremium,
+                            isLow: isLow,
+                            isBlinkingNotifier: _isBlinkingNotifier,
+                            size: 52,
+                            avatarSize: 40,
+                            strokeWidth: 3.2,
+                            primaryColor: palette.primaryColor,
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Text(
+                                      'Midi',
+                                      style: TextStyle(
+                                        fontSize: 20,
+                                        fontWeight: FontWeight.w700,
+                                        color: palette.primaryTextColor,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                        vertical: 3,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        gradient: isPremium
+                                            ? const LinearGradient(
+                                                colors: [
+                                                  Color(0xFF8B5CF6),
+                                                  Color(0xFF4F46E5),
+                                                ],
+                                              )
+                                            : null,
+                                        color: isPremium
+                                            ? null
+                                            : palette.primaryColor
+                                                .withValues(alpha: 0.12),
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                      child: Text(
+                                        isPremium ? 'PRO' : 'Gratuito',
+                                        style: TextStyle(
+                                          fontSize: 10.5,
+                                          fontWeight: FontWeight.w800,
+                                          color: isPremium
+                                              ? Colors.white
+                                              : palette.primaryColor,
+                                          letterSpacing: 0.3,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  'Límites de uso y configuración rápida',
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    color: palette.secondaryTextColor,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 20),
+
+                      // ── Límite diario ──
+                      Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: innerSurfaceColor,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: innerBorderColor,
+                          ),
+                        ),
+                        child: Column(
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                  'Consultas utilizadas hoy',
+                                  style: TextStyle(
+                                    fontSize: 13.5,
+                                    color: palette.primaryTextColor,
+                                  ),
+                                ),
+                                Text(
+                                  '$used / $limit',
+                                  style: TextStyle(
+                                    fontSize: 14.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: palette.primaryTextColor,
+                                    fontFeatures: const [
+                                      ui.FontFeature.tabularFigures(),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 10),
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(8),
+                              child: LinearProgressIndicator(
+                                value: ringProgress,
+                                minHeight: 8,
+                                backgroundColor:
+                                    palette.borderColor.withValues(alpha: 0.3),
+                                valueColor:
+                                    AlwaysStoppedAnimation<Color>(accentColor),
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                  '$remaining consultas disponibles',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: isLow
+                                        ? (isDark
+                                            ? const Color(0xFFFBBF24)
+                                            : const Color(0xFFB45309))
+                                        : palette.secondaryTextColor,
+                                  ),
+                                ),
+                                Text(
+                                  'Reinicia a las 00:00',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: palette.secondaryTextColor,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (!isPremium) ...[
+                        const SizedBox(height: 12),
+                        SizedBox(
+                          width: double.infinity,
+                          child: ElevatedButton.icon(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: palette.primaryColor,
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(vertical: 13),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                            ),
+                            icon: const AppIcon(icon: HugeIcons.strokeRoundedStar),
+                            label: const Text(
+                              'Ampliar límite con Premium',
+                              style: TextStyle(fontWeight: FontWeight.bold),
+                            ),
+                            onPressed: () {
+                              Navigator.pop(sheetCtx);
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => const SubscriptionPage(
+                                    sourceFeature:
+                                        'hasta 120 consultas diarias con el asistente Midi',
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 18),
+
+                      // ── Estilo de respuesta ──
                       Text(
-                        'PRO',
+                        'Estilo de respuesta',
                         style: TextStyle(
-                          fontSize: 9.5,
-                          fontWeight: FontWeight.w800,
-                          color: Colors.white,
-                          letterSpacing: 0.4,
-                          height: 1.0,
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w700,
+                          color: palette.primaryTextColor,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          _HubStyleChip(
+                            label: 'Conciso',
+                            isSelected: pref.midiResponseStyle == 'concise',
+                            palette: palette,
+                            surfaceColor: innerSurfaceColor,
+                            borderColor: innerBorderColor,
+                            onTap: () {
+                              HapticFeedback.lightImpact();
+                              pref.setMidiResponseStyle('concise');
+                            },
+                          ),
+                          const SizedBox(width: 8),
+                          _HubStyleChip(
+                            label: 'Equilibrado',
+                            isSelected: pref.midiResponseStyle == 'balanced',
+                            palette: palette,
+                            surfaceColor: innerSurfaceColor,
+                            borderColor: innerBorderColor,
+                            onTap: () {
+                              HapticFeedback.lightImpact();
+                              pref.setMidiResponseStyle('balanced');
+                            },
+                          ),
+                          const SizedBox(width: 8),
+                          _HubStyleChip(
+                            label: 'Detallado',
+                            isSelected: pref.midiResponseStyle == 'detailed',
+                            palette: palette,
+                            surfaceColor: innerSurfaceColor,
+                            borderColor: innerBorderColor,
+                            onTap: () {
+                              HapticFeedback.lightImpact();
+                              pref.setMidiResponseStyle('detailed');
+                            },
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+
+                      // ── Lectura automática ──
+                      Text(
+                        'Lectura automática',
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w700,
+                          color: palette.primaryTextColor,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Container(
+                        padding: const EdgeInsets.all(4),
+                        decoration: BoxDecoration(
+                          color: innerSurfaceColor,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: innerBorderColor,
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            _HubSegmentedOption(
+                              label: 'Solo voz',
+                              isSelected:
+                                  pref.midiVoiceAutoRead == 'voice_only',
+                              palette: palette,
+                              onTap: () {
+                                HapticFeedback.lightImpact();
+                                pref.setMidiVoiceAutoRead('voice_only');
+                              },
+                            ),
+                            _HubSegmentedOption(
+                              label: 'Siempre',
+                              isSelected: pref.midiVoiceAutoRead == 'always',
+                              palette: palette,
+                              onTap: () {
+                                HapticFeedback.lightImpact();
+                                pref.setMidiVoiceAutoRead('always');
+                              },
+                            ),
+                            _HubSegmentedOption(
+                              label: 'Off',
+                              isSelected: pref.midiVoiceAutoRead == 'off',
+                              palette: palette,
+                              onTap: () {
+                                HapticFeedback.lightImpact();
+                                pref.setMidiVoiceAutoRead('off');
+                              },
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+
+                      // ── Configuración completa de voz neuronal ──
+                      InkWell(
+                        borderRadius: BorderRadius.circular(16),
+                        onTap: () async {
+                          HapticFeedback.lightImpact();
+                          final nav = Navigator.of(context);
+                          await _voiceService?.stopSpeaking();
+                          if (sheetCtx.mounted) {
+                            Navigator.pop(sheetCtx);
+                          }
+                          if (!mounted) return;
+                          nav.push(
+                            MaterialPageRoute(
+                              builder: (_) => const MidiOpcionesPage(),
+                            ),
+                          );
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 12,
+                          ),
+                          decoration: BoxDecoration(
+                            color: innerSurfaceColor,
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(
+                              color: innerBorderColor,
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(8),
+                                decoration: BoxDecoration(
+                                  color: palette.primaryColor
+                                      .withValues(alpha: 0.12),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: AppIcon(
+                                  icon: HugeIcons.strokeRoundedVoice,
+                                  size: 18,
+                                  color: palette.primaryColor,
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Voz neuronal y velocidad',
+                                      style: TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w700,
+                                        color: palette.primaryTextColor,
+                                      ),
+                                    ),
+                                    Text(
+                                      'Elige y prueba las voces disponibles',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: palette.secondaryTextColor,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Icon(
+                                Icons.chevron_right_rounded,
+                                color: palette.secondaryTextColor,
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(width: 7),
-                Text(
-                  '$remaining',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: isDark ? Colors.white : const Color(0xFF1E1B4B),
-                    fontFeatures: const [ui.FontFeature.tabularFigures()],
-                    height: 1.0,
-                  ),
-                ),
-              ],
-            ),
-          );
-        } else {
-          final fg = isDark
-              ? (Color.lerp(palette.primaryColor, Colors.white, 0.35) ??
-                  palette.primaryColor)
-              : palette.primaryColor;
-          pill = Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-            decoration: BoxDecoration(
-              color: palette.primaryColor.withValues(alpha: isDark ? 0.16 : 0.09),
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(
-                color: palette.primaryColor.withValues(alpha: isDark ? 0.32 : 0.22),
-                width: 1,
               ),
-            ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget _buildMidiHeaderTitle() {
+    final authService = context.watch<AuthService>();
+    final user = authService.currentUser;
+    final quotaService = context.read<AiQuotaService>();
+    final isPremium = context.watch<SubscriptionNotifier>().isPremium;
+    final palette = AppTheme.of(context);
+    final limit = isPremium
+        ? AiQuotaService.premiumDailyLimit
+        : AiQuotaService.freeDailyLimit;
+
+    Widget buildHeader(int remaining) {
+      final isLow = remaining <= 3;
+      final progress = limit > 0 ? (remaining / limit).clamp(0.0, 1.0) : 0.0;
+
+      return Tooltip(
+        message: 'Límites y configuración de Midi ($remaining/$limit disponibles)',
+        child: _PressableScale(
+          scaleFactor: 0.96,
+          onTap: () => _showMidiHubSheet(remaining, isPremium),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                AppIcon(
-                  icon: HugeIcons.strokeRoundedBubbleChat,
-                  size: 13,
-                  color: fg,
+                _MidiQuotaAvatarRing(
+                  progress: progress,
+                  isPremium: isPremium,
+                  isLow: isLow,
+                  isBlinkingNotifier: _isBlinkingNotifier,
+                  size: 46,
+                  avatarSize: 36,
+                  strokeWidth: 3.0,
+                  primaryColor: palette.primaryColor,
                 ),
-                const SizedBox(width: 5),
+                const SizedBox(width: 10),
                 Text(
-                  '$remaining/${AiQuotaService.freeDailyLimit}',
+                  'Midi',
                   style: TextStyle(
-                    fontSize: 12,
                     fontWeight: FontWeight.w700,
-                    color: fg,
-                    fontFeatures: const [ui.FontFeature.tabularFigures()],
-                    height: 1.0,
+                    fontSize: 22,
+                    color: palette.primaryTextColor,
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Container(
+                  width: 9,
+                  height: 9,
+                  decoration: const BoxDecoration(
+                    color: Color(0xFF59C156),
+                    shape: BoxShape.circle,
                   ),
                 ),
               ],
             ),
-          );
-        }
-
-        return Center(
-          child: Padding(
-            padding: const EdgeInsets.only(right: 4),
-            child: Tooltip(
-              message: isPremium
-                  ? 'Plan Premium: $remaining consultas restantes hoy'
-                  : '$remaining consultas restantes hoy (se renuevan a medianoche)',
-              child: _PressableScale(
-                scaleFactor: 0.96,
-                onTap: () => _showQuotaDetailsSheet(remaining, isPremium),
-                child: pill,
-              ),
-            ),
           ),
-        );
+        ),
+      );
+    }
+
+    if (user == null) {
+      return buildHeader(limit);
+    }
+
+    return FutureBuilder<int>(
+      key: ValueKey('midi_quota_${user.uid}_${isPremium}_$_quotaRefreshTick'),
+      future: quotaService.getRemainingMessages(user.uid, isPremium: isPremium),
+      builder: (context, snapshot) {
+        final remaining = snapshot.data ?? limit;
+        return buildHeader(remaining);
       },
     );
   }
@@ -1324,6 +1601,9 @@ size: 24,
           _startVoiceRecording();
         }
       };
+      if (mounted) {
+        setState(() {});
+      }
     }
     return _voiceService!;
   }
@@ -1840,6 +2120,7 @@ size: 24,
       );
       _isGenerating = false;
     });
+    _triggerInputGlow();
     _scrollToBottom();
   }
 
@@ -1931,7 +2212,12 @@ size: 24,
           decoration: BoxDecoration(
             gradient: cardGradient,
             borderRadius: BorderRadius.circular(18),
-            border: isHighContrast ? Border.all(color: color, width: 1.5) : null,
+            border: AppTheme.showCardBorderOf(context)
+                ? Border.all(
+                    color: isHighContrast ? color : AppTheme.of(context).borderColor,
+                    width: isHighContrast ? 1.5 : 1.0,
+                  )
+                : null,
             boxShadow: [
               BoxShadow(
                 color: isDark
@@ -1987,9 +2273,10 @@ size: 24,
   }
 
   Widget _buildFollowUpChips(_ChatMessage lastMessage) {
-    final pref = context.read<PreferenceNotifier>();
+    final pref = context.watch<PreferenceNotifier>();
     final caregiver = context.read<CaregiverNotifier>();
     final palette = AppTheme.of(context);
+    final showBorder = pref.showCardBorder || pref.highContrast;
     final suggestions = ChatFollowUpSuggester.suggest(
       lastAssistantMessage: lastMessage.text,
       isAnimalMode: pref.isAnimalMode,
@@ -2018,9 +2305,13 @@ size: 24,
                   ),
                 ),
                 backgroundColor: palette.primaryColor.withValues(alpha: 0.08),
-                side: BorderSide(
-                  color: palette.primaryColor.withValues(alpha: 0.22),
-                ),
+                side: showBorder
+                    ? BorderSide(
+                        color: palette.primaryColor.withValues(
+                          alpha: pref.highContrast ? 0.85 : 0.30,
+                        ),
+                      )
+                    : BorderSide.none,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(18),
                 ),
@@ -2071,8 +2362,13 @@ size: 24,
                 : color.withValues(alpha: 0.06))
             : color.withValues(alpha: 0.05),
         borderRadius: BorderRadius.circular(16),
-        border: prefNotifier.highContrast
-            ? Border.all(color: color, width: 1.5)
+        border: AppTheme.showCardBorderOf(context)
+            ? Border.all(
+                color: prefNotifier.highContrast
+                    ? color
+                    : AppTheme.of(context).borderColor,
+                width: prefNotifier.highContrast ? 1.5 : 1.0,
+              )
             : null,
       ),
       child: Row(
@@ -2275,14 +2571,14 @@ size: 24,
               subtitle: l10n?.chatBotQuickMedsSubtitle ?? 'Info, dosis y horarios',
               icon: HugeIcons.strokeRoundedMedicine02,
               color: const Color(0xFF2F6DB4),
-              onTap: () => _sendSuggestion('Háblame de mis medicamentos activos'),
+              onTap: () => _sendSuggestion(l10n?.chatPromptMyMeds ?? 'Háblame de mis medicamentos activos'),
             ),
             _buildQuickActionCard(
-              title: '¿Cuándo termina?',
-              subtitle: 'Fechas y días restantes',
+              title: l10n?.chatQuickWhenEndsTitle ?? '¿Cuándo termina?',
+              subtitle: l10n?.chatQuickWhenEndsSubtitle ?? 'Fechas y días restantes',
               icon: HugeIcons.strokeRoundedCalendar04,
               color: Colors.teal,
-              onTap: () => _sendSuggestion('¿Cuándo va a terminar mi tratamiento y cuántos días me faltan?'),
+              onTap: () => _sendSuggestion(l10n?.chatPromptWhenEnds ?? '¿Cuándo va a terminar mi tratamiento y cuántos días me faltan?'),
             ),
           ],
         ),
@@ -2293,14 +2589,14 @@ size: 24,
               subtitle: l10n?.chatBotQuickRemindersSubtitle ?? 'Alarmas y notificaciones',
               icon: HugeIcons.strokeRoundedNotification01,
               color: Colors.green,
-              onTap: () => _sendSuggestion('¿Cuáles son mis próximos recordatorios para hoy?'),
+              onTap: () => _sendSuggestion(l10n?.chatPromptReminders ?? '¿Cuáles son mis próximos recordatorios para hoy?'),
             ),
             _buildQuickActionCard(
               title: l10n?.chatBotQuickProgress ?? 'Mi progreso',
               subtitle: l10n?.chatBotQuickProgressSubtitle ?? 'Adherencia y estadísticas',
               icon: HugeIcons.strokeRoundedChartNoAxesColumn,
               color: Colors.purple,
-              onTap: () => _sendSuggestion('Muéstrame mi reporte de progreso y estadísticas de adherencia'),
+              onTap: () => _sendSuggestion(l10n?.chatPromptProgress ?? 'Muéstrame mi reporte de progreso y estadísticas de adherencia'),
             ),
           ],
         ),
@@ -2353,17 +2649,29 @@ size: 24,
                       : RepaintBoundary(
                           key: const ValueKey('speaking_pill'),
                           child: Container(
-                            margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                            margin: const EdgeInsets.fromLTRB(16, 0, 16, 10),
                             padding: const EdgeInsets.symmetric(
                               horizontal: 14,
                               vertical: 8,
                             ),
                             decoration: BoxDecoration(
-                              color: palette.primaryColor.withValues(alpha: 0.10),
+                              color: palette.cardColor,
                               borderRadius: BorderRadius.circular(20),
                               border: Border.all(
-                                color: palette.primaryColor.withValues(alpha: 0.25),
+                                color: palette.primaryColor.withValues(alpha: 0.35),
                               ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withValues(
+                                    alpha: Theme.of(context).brightness ==
+                                            Brightness.dark
+                                        ? 0.40
+                                        : 0.12,
+                                  ),
+                                  blurRadius: 14,
+                                  offset: const Offset(0, 4),
+                                ),
+                              ],
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
@@ -2472,8 +2780,40 @@ size: 24,
                 final showBorder = pref.showCardBorder || pref.highContrast;
                 final palette = AppTheme.of(context);
                 final composerBorderRadius = BorderRadius.circular(24);
+                final cameraButton = Padding(
+                  padding: const EdgeInsets.only(left: 4),
+                  child: Tooltip(
+                    message: 'Escanear receta o caja',
+                    child: Material(
+                      type: MaterialType.transparency,
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(22),
+                        onTap: _isGenerating || _isRecording
+                            ? null
+                            : () {
+                                HapticFeedback.lightImpact();
+                                _scanPrescription();
+                              },
+                        child: SizedBox(
+                          width: 44,
+                          height: 44,
+                          child: Center(
+                            child: AppIcon(
+                              icon: HugeIcons.strokeRoundedCamera01,
+                              color: (_isGenerating || _isRecording)
+                                  ? palette.secondaryTextColor.withValues(alpha: 0.4)
+                                  : palette.primaryColor,
+                              size: 22,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                );
                 final inputField = TextField(
                   controller: _messageController,
+                  focusNode: _inputFocusNode,
                   minLines: 1,
                   maxLines: 4,
                   enabled: !_isRecording,
@@ -2493,38 +2833,10 @@ size: 24,
                     fillColor: useGlass
                         ? Colors.transparent
                         : Theme.of(context).cardColor,
-                    prefixIcon: Padding(
-                      padding: const EdgeInsets.only(left: 8, right: 4),
-                      child: Tooltip(
-                        message: 'Escanear receta o caja',
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(20),
-                          onTap: _isGenerating || _isRecording
-                              ? null
-                              : () {
-                                  HapticFeedback.lightImpact();
-                                  _scanPrescription();
-                                },
-                          child: Padding(
-                            padding: const EdgeInsets.all(8),
-                            child: AppIcon(
-                              icon: HugeIcons.strokeRoundedCamera01,
-                              color: (_isGenerating || _isRecording)
-                                  ? palette.secondaryTextColor.withValues(alpha: 0.4)
-                                  : palette.primaryColor,
-                              size: 22,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
                     border: InputBorder.none,
                     focusedBorder: InputBorder.none,
                     enabledBorder: InputBorder.none,
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 14,
-                    ),
+                    contentPadding: const EdgeInsets.fromLTRB(4, 14, 14, 14),
                   ),
                   onSubmitted: (_) => _sendMessage(),
                 );
@@ -2544,30 +2856,40 @@ size: 24,
                             ),
                           ],
                         ),
-                        child: GlassSurface(
-                          useGlass: useGlass,
-                          mode: GlassMode.lightBlur,
+                        child: AiGlowBorder(
                           borderRadius: composerBorderRadius,
-                          child: Container(
-                            decoration: BoxDecoration(
-                              color: useGlass
-                                  ? (isDark
-                                      ? Theme.of(context).cardColor.withValues(alpha: 0.55)
-                                      : Colors.white.withValues(alpha: 0.62))
-                                  : Theme.of(context).cardColor,
-                              borderRadius: composerBorderRadius,
-                              border: Border.all(
-                                color: _isRecording
-                                    ? AppTheme.errorColor.withValues(alpha: 0.45)
-                                    : (showBorder
-                                        ? AppTheme.borderColor
-                                        : (isDark
-                                            ? Colors.white.withValues(alpha: 0.12)
-                                            : Colors.white.withValues(alpha: 0.45))),
-                                width: 1,
+                          triggerCount: _inputGlowTrigger,
+                          enabled: !_isRecording && !pref.highContrast,
+                          child: GlassSurface(
+                            useGlass: useGlass,
+                            mode: GlassMode.lightBlur,
+                            borderRadius: composerBorderRadius,
+                            child: Container(
+                              decoration: BoxDecoration(
+                                color: useGlass
+                                    ? (isDark
+                                        ? Theme.of(context).cardColor.withValues(alpha: 0.55)
+                                        : Colors.white.withValues(alpha: 0.62))
+                                    : Theme.of(context).cardColor,
+                                borderRadius: composerBorderRadius,
+                                border: Border.all(
+                                  color: _isRecording
+                                      ? AppTheme.errorColor.withValues(alpha: 0.45)
+                                      : (showBorder
+                                          ? AppTheme.borderColor
+                                          : (isDark
+                                              ? Colors.white.withValues(alpha: 0.12)
+                                              : Colors.white.withValues(alpha: 0.45))),
+                                  width: 1,
+                                ),
+                              ),
+                              child: Row(
+                                children: [
+                                  cameraButton,
+                                  Expanded(child: inputField),
+                                ],
                               ),
                             ),
-                            child: inputField,
                           ),
                         ),
                       ),
@@ -2705,62 +3027,43 @@ size: 24,
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final user = authService.currentUser;
 
+    final palette = AppTheme.of(context);
     final drawerContent = Container(
       decoration: BoxDecoration(
-        color: useGlass ? Colors.transparent : AppTheme.backgroundColor,
+        color: useGlass ? Colors.transparent : palette.backgroundColor,
       ),
       child: Stack(
         children: [
           Column(
             children: [
-          Container(
-            width: double.infinity,
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                colors: _chatGradient,
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-            ),
-            child: SafeArea(
-              bottom: false,
-              child: SizedBox(
-                height: kToolbarHeight,
-                child: Row(
-                  children: [
-                    IconButton(
-                      icon: const AppIcon(
-                        icon: HugeIcons.strokeRoundedArrowLeft02,
-                        color: Colors.white,
-                      ),
-                      tooltip: 'Volver al chat',
-                      onPressed: () => Navigator.of(context).pop(),
+          SafeArea(
+            bottom: false,
+            child: SizedBox(
+              height: kToolbarHeight,
+              child: Row(
+                children: [
+                  IconButton(
+                    icon: AppIcon(
+                      icon: HugeIcons.strokeRoundedArrowLeft02,
+                      color: palette.primaryTextColor,
                     ),
-                    const Expanded(
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          AppIcon(
-                            icon: HugeIcons.strokeRoundedBubbleChat,
-                            size: 20,
-                            color: Colors.white,
-                          ),
-                          SizedBox(width: 8),
-                          Text(
-                            'Historial de Chats',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ],
+                    tooltip: 'Volver al chat',
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+                  Expanded(
+                    child: Center(
+                      child: Text(
+                        'Historial de Chats',
+                        style: TextStyle(
+                          color: palette.primaryTextColor,
+                          fontSize: 19,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
-                    const SizedBox(width: 48),
-                  ],
-                ),
+                  ),
+                  const SizedBox(width: 48),
+                ],
               ),
             ),
           ),
@@ -2853,7 +3156,7 @@ size: 24,
 
                       return ModernContentFade(
                         child: ListView.builder(
-                          padding: const EdgeInsets.only(bottom: 88),
+                          padding: const EdgeInsets.only(bottom: 104),
                         itemCount: docs.length,
                         itemBuilder: (context, index) {
                           final doc = docs[index];
@@ -2922,52 +3225,66 @@ color: isSelected ? AppTheme.primaryColor : Colors.grey,
             bottom: 20,
             child: SafeArea(
               top: false,
-              child: Material(
-                color: Colors.transparent,
-                elevation: 6,
-                shadowColor: AppTheme.primaryColor.withValues(alpha: 0.35),
-                borderRadius: BorderRadius.circular(28),
-                child: Ink(
+              child: _PressableScale(
+                scaleFactor: 0.96,
+                onTap: () {
+                  _startNewChat();
+                  Navigator.of(context).pop();
+                },
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 24,
+                    vertical: 16,
+                  ),
                   decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: _chatGradient,
+                    borderRadius: BorderRadius.circular(20),
+                    gradient: LinearGradient(
+                      colors: [
+                        Color.lerp(palette.primaryColor, Colors.white, 0.16) ??
+                            palette.primaryColor,
+                        palette.primaryColor,
+                      ],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                     ),
-                    borderRadius: BorderRadius.circular(28),
-                  ),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(28),
-                    onTap: () {
-                      HapticFeedback.lightImpact();
-                      _startNewChat();
-                      Navigator.of(context).pop();
-                    },
-                    child: const Padding(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 18,
-                        vertical: 14,
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          AppIcon(
-                            icon: HugeIcons.strokeRoundedAdd01,
-                            size: 20,
-                            color: Colors.white,
-                          ),
-                          SizedBox(width: 8),
-                          Text(
-                            'Nuevo Chat',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 14.5,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ],
-                      ),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: isDark ? 0.20 : 0.28),
+                      width: 1,
                     ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: isDark
+                            ? Colors.black.withValues(alpha: 0.48)
+                            : palette.primaryColor.withValues(alpha: 0.28),
+                        blurRadius: 16,
+                        offset: const Offset(0, 6),
+                      ),
+                      BoxShadow(
+                        color: palette.primaryColor
+                            .withValues(alpha: isDark ? 0.44 : 0.26),
+                        blurRadius: 10,
+                        offset: const Offset(0, 3),
+                      ),
+                    ],
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      AppIcon(
+                        icon: HugeIcons.strokeRoundedAdd01,
+                        size: 22,
+                        color: Colors.white,
+                      ),
+                      SizedBox(width: 10),
+                      Text(
+                        'Nuevo Chat',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -3037,9 +3354,12 @@ color: isSelected ? AppTheme.primaryColor : Colors.grey,
         }).toList();
 
         if (profileTreatments.isNotEmpty) {
+          final interactionLang =
+              mounted ? Localizations.localeOf(context).languageCode : 'es';
           final interactionResult = await geminiService.checkDrugInteractions(
             newDrugName: name,
             activeTreatments: profileTreatments,
+            language: interactionLang,
           );
           if (interactionResult['hasInteraction'] == true && mounted) {
             final warningMessage = interactionResult['warningMessage'] as String? ??
@@ -3138,8 +3458,20 @@ color: isSelected ? AppTheme.primaryColor : Colors.grey,
     final useGlass = context.select<PreferenceNotifier, bool>(
       (p) => p.interfaceStyle == 'modern' && !p.highContrast,
     );
+    final isAnimal = context.select<PreferenceNotifier, bool>(
+      (p) => p.isAnimalMode,
+    );
+    final isCaregiver = context.select<CaregiverNotifier, bool>(
+      (c) => c.isCaregiverModeActive,
+    );
+    final hasModeBanner = isAnimal || isCaregiver;
+    final topInset = MediaQuery.paddingOf(context).top + kToolbarHeight;
+    final bannerHeight = hasModeBanner ? 38.0 : 0.0;
+    final bottomSafe = MediaQuery.paddingOf(context).bottom;
+
     return Scaffold(
       backgroundColor: AppTheme.backgroundColor,
+      extendBodyBehindAppBar: true,
       onEndDrawerChanged: (open) {
         if (!open) {
           _clearChatBackdrop();
@@ -3151,9 +3483,13 @@ color: isSelected ? AppTheme.primaryColor : Colors.grey,
           : null,
       appBar: ModernAppBar(
         useGlass: useGlass,
+        showGlassBorder: false,
+        showFade: true,
+        fadeExtension: 32.0,
         child: AppBar(
           centerTitle: false,
           elevation: 0,
+          scrolledUnderElevation: 0,
           backgroundColor: Colors.transparent,
           foregroundColor: AppTheme.primaryTextColor,
           titleSpacing: 0,
@@ -3161,43 +3497,8 @@ color: isSelected ? AppTheme.primaryColor : Colors.grey,
             icon: const AppIcon(icon: HugeIcons.strokeRoundedArrowLeft02),
             onPressed: () => Navigator.of(context).pop(),
           ),
-          title: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 38,
-                height: 38,
-                clipBehavior: Clip.antiAlias,
-                decoration: const BoxDecoration(shape: BoxShape.circle),
-                child: ValueListenableBuilder<bool>(
-                  valueListenable: _isBlinkingNotifier,
-                  builder: (_, isBlinking, __) {
-                    return Image.asset(
-                      isBlinking ? _midiBlinkAsset : _midiOpenAsset,
-                      fit: BoxFit.cover,
-                      gaplessPlayback: true,
-                    );
-                  },
-                ),
-              ),
-              const SizedBox(width: 10),
-              const Text(
-                'Midi',
-                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 22),
-              ),
-              const SizedBox(width: 6),
-              Container(
-                width: 9,
-                height: 9,
-                decoration: const BoxDecoration(
-                  color: Color(0xFF59C156),
-                  shape: BoxShape.circle,
-                ),
-              ),
-            ],
-          ),
+          title: _buildMidiHeaderTitle(),
           actions: [
-            _buildQuotaActionWidget(),
             Builder(
               builder: (context) => IconButton(
                 icon: const AppIcon(icon: HugeIcons.strokeRoundedHistory),
@@ -3217,112 +3518,129 @@ color: isSelected ? AppTheme.primaryColor : Colors.grey,
       ),
       body: RepaintBoundary(
         key: _chatBackdropKey,
-        child: Column(
-        children: [
-          _buildModeContextBanner(),
-          Expanded(
-            child: Stack(
-              children: [
-                ModernContentFade(
-                  enableTopFade: true,
-                  enableBottomFade: true,
-                  height: 24,
-                  bottomHeight: 24,
-                  child: ListView.builder(
-                    controller: _scrollController,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 18,
-                      vertical: 10,
-                    ),
-                    itemCount: _messages.length,
-                    itemBuilder: (context, index) {
-                      final message = _messages[index];
-                      final isFirstGreeting = index == 0 && _messages.length == 1;
-                      final isLastAssistant = !message.isUser &&
-                          index == _messages.length - 1 &&
-                          index > 0 &&
-                          !message.isStreaming &&
-                          !_isGenerating &&
-                          message.text.isNotEmpty;
-
-                      final msgId = _messageSpeechId(index, message);
-                      final bubbleWidget = _voiceService != null && !message.isUser
-                          ? ValueListenableBuilder<String?>(
-                              valueListenable:
-                                  _voiceService!.speakingMessageIdNotifier,
-                              builder: (_, speakingId, __) {
-                                return _ChatBubble(
-                                  message: message,
-                                  isSpeaking: speakingId == msgId,
-                                  onToggleSpeak: () =>
-                                      _toggleSpeakMessage(index, message),
-                                  onRegenerate: isLastAssistant
-                                      ? _regenerateLastResponse
-                                      : null,
-                                  onConfirmRecipe: (name, pres, interval, dosis,
-                                      duration, notas, pData, {targetProfile}) {
-                                    _handleConfirmRecipe(
-                                      name,
-                                      pres,
-                                      interval,
-                                      dosis,
-                                      duration,
-                                      notas,
-                                      pData,
-                                      targetProfile: targetProfile,
-                                    );
-                                  },
-                                );
-                              },
-                            )
-                          : _ChatBubble(
-                              message: message,
-                              onEdit: message.isUser
-                                  ? () => _editMessageDialog(index, message.text)
-                                  : null,
-                              onToggleSpeak: !message.isUser
-                                  ? () => _toggleSpeakMessage(index, message)
-                                  : null,
-                              onRegenerate: isLastAssistant
-                                  ? _regenerateLastResponse
-                                  : null,
-                              onConfirmRecipe: (name, pres, interval, dosis,
-                                  duration, notas, pData, {targetProfile}) {
-                                _handleConfirmRecipe(
-                                  name,
-                                  pres,
-                                  interval,
-                                  dosis,
-                                  duration,
-                                  notas,
-                                  pData,
-                                  targetProfile: targetProfile,
-                                );
-                              },
-                            );
-
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          bubbleWidget,
-                          if (isFirstGreeting) _buildInitialOptions(),
-                          if (isLastAssistant) _buildFollowUpChips(message),
-                        ],
-                      );
-                    },
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: ModernContentFade(
+                enableTopFade: !useGlass,
+                enableBottomFade: !useGlass,
+                height: 28,
+                bottomHeight: 24,
+                child: ListView.builder(
+                  controller: _scrollController,
+                  padding: EdgeInsets.fromLTRB(
+                    18,
+                    topInset + bannerHeight + 10,
+                    18,
+                    bottomSafe + 136,
                   ),
+                  itemCount: _messages.length,
+                  itemBuilder: (context, index) {
+                    final message = _messages[index];
+                    final isFirstGreeting = index == 0 && _messages.length == 1;
+                    final isLastAssistant = !message.isUser &&
+                        index == _messages.length - 1 &&
+                        index > 0 &&
+                        !message.isStreaming &&
+                        !_isGenerating &&
+                        message.text.isNotEmpty;
+                    final canReport = !message.isUser && index > 0;
+
+                    final msgId = _messageSpeechId(index, message);
+                    final bubbleWidget = _voiceService != null && !message.isUser
+                        ? ValueListenableBuilder<String?>(
+                            valueListenable:
+                                _voiceService!.speakingMessageIdNotifier,
+                            builder: (_, speakingId, __) {
+                              return _ChatBubble(
+                                message: message,
+                                isSpeaking: speakingId == msgId,
+                                onToggleSpeak: () =>
+                                    _toggleSpeakMessage(index, message),
+                                onRegenerate: isLastAssistant
+                                    ? _regenerateLastResponse
+                                    : null,
+                                onReport: canReport
+                                    ? () => _reportAssistantMessage(index, message)
+                                    : null,
+                                onConfirmRecipe: (name, pres, interval, dosis,
+                                    duration, notas, pData, {targetProfile}) {
+                                  _handleConfirmRecipe(
+                                    name,
+                                    pres,
+                                    interval,
+                                    dosis,
+                                    duration,
+                                    notas,
+                                    pData,
+                                    targetProfile: targetProfile,
+                                  );
+                                },
+                              );
+                            },
+                          )
+                        : _ChatBubble(
+                            message: message,
+                            onEdit: message.isUser
+                                ? () => _editMessageDialog(index, message.text)
+                                : null,
+                            onToggleSpeak: !message.isUser
+                                ? () => _toggleSpeakMessage(index, message)
+                                : null,
+                            onRegenerate: isLastAssistant
+                                ? _regenerateLastResponse
+                                : null,
+                            onReport: canReport
+                                ? () => _reportAssistantMessage(index, message)
+                                : null,
+                            onConfirmRecipe: (name, pres, interval, dosis,
+                                duration, notas, pData, {targetProfile}) {
+                              _handleConfirmRecipe(
+                                name,
+                                pres,
+                                interval,
+                                dosis,
+                                duration,
+                                notas,
+                                pData,
+                                targetProfile: targetProfile,
+                              );
+                            },
+                          );
+
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        bubbleWidget,
+                        if (isFirstGreeting) _buildInitialOptions(),
+                        if (isLastAssistant) _buildFollowUpChips(message),
+                      ],
+                    );
+                  },
                 ),
-                Positioned(
-                  bottom: 12,
-                  right: 16,
-                  child: IgnorePointer(
-                    ignoring: !_showScrollToBottom,
+              ),
+            ),
+            if (hasModeBanner)
+              Positioned(
+                top: topInset,
+                left: 0,
+                right: 0,
+                child: _buildModeContextBanner(),
+              ),
+            Positioned(
+              bottom: bottomSafe + 86,
+              right: 16,
+              child: ValueListenableBuilder<bool>(
+                valueListenable: _showScrollToBottomNotifier,
+                builder: (context, showScrollToBottom, _) {
+                  return IgnorePointer(
+                    ignoring: !showScrollToBottom,
                     child: AnimatedOpacity(
-                      opacity: _showScrollToBottom ? 1.0 : 0.0,
+                      opacity: showScrollToBottom ? 1.0 : 0.0,
                       duration: const Duration(milliseconds: 200),
                       curve: Curves.easeOutCubic,
                       child: AnimatedScale(
-                        scale: _showScrollToBottom ? 1.0 : 0.90,
+                        scale: showScrollToBottom ? 1.0 : 0.90,
                         duration: const Duration(milliseconds: 200),
                         curve: Curves.easeOutCubic,
                         child: Material(
@@ -3354,14 +3672,49 @@ color: isSelected ? AppTheme.primaryColor : Colors.grey,
                         ),
                       ),
                     ),
+                  );
+                },
+              ),
+            ),
+            if (context.select<PreferenceNotifier, bool>(
+              (p) => p.interfaceStyle == 'modern' && p.enableScrollFade,
+            ))
+              Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              height: bottomSafe + 72,
+              child: IgnorePointer(
+                child: Container(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        AppTheme.of(context)
+                            .backgroundColor
+                            .withValues(alpha: 0.0),
+                        AppTheme.of(context)
+                            .backgroundColor
+                            .withValues(alpha: 0.72),
+                        AppTheme.of(context)
+                            .backgroundColor
+                            .withValues(alpha: 0.96),
+                      ],
+                      stops: const [0.0, 0.58, 1.0],
+                    ),
                   ),
                 ),
-              ],
+              ),
             ),
-          ),
-          _buildComposer(),
-        ],
-      ),
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: _buildComposer(),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -3370,6 +3723,326 @@ color: isSelected ? AppTheme.primaryColor : Colors.grey,
 // Typedefs para mantener compatibilidad interna tras modularización
 typedef _ChatMessage = ChatMessage;
 typedef _ChatBubble = ChatBubble;
+
+class _MidiQuotaAvatarRing extends StatefulWidget {
+  const _MidiQuotaAvatarRing({
+    required this.progress,
+    required this.isPremium,
+    required this.isLow,
+    required this.isBlinkingNotifier,
+    required this.size,
+    required this.avatarSize,
+    required this.strokeWidth,
+    required this.primaryColor,
+  });
+
+  final double progress;
+  final bool isPremium;
+  final bool isLow;
+  final ValueNotifier<bool> isBlinkingNotifier;
+  final double size;
+  final double avatarSize;
+  final double strokeWidth;
+  final Color primaryColor;
+
+  @override
+  State<_MidiQuotaAvatarRing> createState() => _MidiQuotaAvatarRingState();
+}
+
+class _MidiQuotaAvatarRingState extends State<_MidiQuotaAvatarRing>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _shimmerController;
+
+  @override
+  void initState() {
+    super.initState();
+    _shimmerController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 3600),
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final disableAnimations = MediaQuery.disableAnimationsOf(context);
+    if (disableAnimations) {
+      if (_shimmerController.isAnimating) {
+        _shimmerController.stop();
+      }
+      _shimmerController.value = 0.0;
+    } else if (!_shimmerController.isAnimating) {
+      _shimmerController.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _shimmerController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final trackColor = widget.isLow
+        ? const Color(0xFFF59E0B).withValues(alpha: isDark ? 0.22 : 0.16)
+        : (widget.isPremium
+            ? const Color(0xFF7C3AED).withValues(alpha: isDark ? 0.24 : 0.16)
+            : widget.primaryColor.withValues(alpha: isDark ? 0.22 : 0.15));
+
+    return SizedBox(
+      width: widget.size,
+      height: widget.size,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          RepaintBoundary(
+            child: TweenAnimationBuilder<double>(
+              tween: Tween<double>(end: widget.progress.clamp(0.0, 1.0)),
+              duration: const Duration(milliseconds: 260),
+              curve: Curves.easeOutCubic,
+              builder: (_, value, __) {
+                return AnimatedBuilder(
+                  animation: _shimmerController,
+                  builder: (_, __) {
+                    return CustomPaint(
+                      size: Size(widget.size, widget.size),
+                      painter: _QuotaRingPainter(
+                        progress: value,
+                        strokeWidth: widget.strokeWidth,
+                        trackColor: trackColor,
+                        isPremium: widget.isPremium,
+                        isLow: widget.isLow,
+                        primaryColor: widget.primaryColor,
+                        rotationAngle: _shimmerController.value * 2 * pi,
+                      ),
+                    );
+                  },
+                );
+              },
+            ),
+          ),
+          Container(
+            width: widget.avatarSize,
+            height: widget.avatarSize,
+            clipBehavior: Clip.antiAlias,
+            decoration: const BoxDecoration(shape: BoxShape.circle),
+            child: ValueListenableBuilder<bool>(
+              valueListenable: widget.isBlinkingNotifier,
+              builder: (_, isBlinking, __) {
+                return Image.asset(
+                  isBlinking
+                      ? _ChatBotScreenState._midiBlinkAsset
+                      : _ChatBotScreenState._midiOpenAsset,
+                  fit: BoxFit.cover,
+                  gaplessPlayback: true,
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _QuotaRingPainter extends CustomPainter {
+  _QuotaRingPainter({
+    required this.progress,
+    required this.strokeWidth,
+    required this.trackColor,
+    required this.isPremium,
+    required this.isLow,
+    required this.primaryColor,
+    required this.rotationAngle,
+  });
+
+  final double progress;
+  final double strokeWidth;
+  final Color trackColor;
+  final bool isPremium;
+  final bool isLow;
+  final Color primaryColor;
+  final double rotationAngle;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = (size.shortestSide - strokeWidth) / 2;
+    final rect = Rect.fromCircle(center: center, radius: radius);
+
+    final trackPaint = Paint()
+      ..color = trackColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth;
+    canvas.drawCircle(center, radius, trackPaint);
+
+    if (progress <= 0) return;
+
+    final sweepAngle = 2 * pi * progress;
+    final List<Color> gradientColors;
+    if (isLow) {
+      gradientColors = const [
+        Color(0xFFF59E0B),
+        Color(0xFFFBBF24),
+        Color(0xFFFB923C),
+        Color(0xFFF59E0B),
+      ];
+    } else if (isPremium) {
+      gradientColors = const [
+        Color(0xFF8B5CF6),
+        Color(0xFF6366F1),
+        Color(0xFF38BDF8),
+        Color(0xFFC084FC),
+        Color(0xFF8B5CF6),
+      ];
+    } else {
+      gradientColors = [
+        primaryColor,
+        Color.lerp(primaryColor, const Color(0xFF38BDF8), 0.55)!,
+        Color.lerp(primaryColor, Colors.white, 0.25)!,
+        primaryColor,
+      ];
+    }
+
+    final shader = SweepGradient(
+      transform: GradientRotation(rotationAngle),
+      colors: gradientColors,
+    ).createShader(rect);
+
+    final glowPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth + 1.4
+      ..strokeCap = StrokeCap.round
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.2)
+      ..shader = SweepGradient(
+        transform: GradientRotation(rotationAngle),
+        colors: gradientColors.map((c) => c.withValues(alpha: 0.22)).toList(),
+      ).createShader(rect);
+    canvas.drawArc(rect, -pi / 2, sweepAngle, false, glowPaint);
+
+    final arcPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth
+      ..strokeCap = StrokeCap.round
+      ..shader = shader;
+
+    canvas.drawArc(rect, -pi / 2, sweepAngle, false, arcPaint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _QuotaRingPainter oldDelegate) {
+    return oldDelegate.progress != progress ||
+        oldDelegate.isPremium != isPremium ||
+        oldDelegate.isLow != isLow ||
+        oldDelegate.primaryColor != primaryColor ||
+        oldDelegate.trackColor != trackColor ||
+        oldDelegate.rotationAngle != rotationAngle;
+  }
+}
+
+class _HubStyleChip extends StatelessWidget {
+  const _HubStyleChip({
+    required this.label,
+    required this.isSelected,
+    required this.palette,
+    required this.onTap,
+    this.surfaceColor,
+    this.borderColor,
+  });
+
+  final String label;
+  final bool isSelected;
+  final AppThemePalette palette;
+  final VoidCallback onTap;
+  final Color? surfaceColor;
+  final Color? borderColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          curve: Curves.easeOutCubic,
+          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
+          decoration: BoxDecoration(
+            color: isSelected
+                ? palette.primaryColor.withValues(alpha: 0.12)
+                : (surfaceColor ?? palette.backgroundColor),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: isSelected
+                  ? palette.primaryColor
+                  : (borderColor ?? palette.borderColor.withValues(alpha: 0.6)),
+              width: isSelected ? 1.5 : 1,
+            ),
+          ),
+          alignment: Alignment.center,
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w700,
+              color: isSelected
+                  ? palette.primaryColor
+                  : palette.primaryTextColor,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _HubSegmentedOption extends StatelessWidget {
+  const _HubSegmentedOption({
+    required this.label,
+    required this.isSelected,
+    required this.palette,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool isSelected;
+  final AppThemePalette palette;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          curve: Curves.easeOutCubic,
+          padding: const EdgeInsets.symmetric(vertical: 9),
+          decoration: BoxDecoration(
+            color: isSelected ? palette.primaryColor : Colors.transparent,
+            borderRadius: BorderRadius.circular(10),
+          ),
+          alignment: Alignment.center,
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w600,
+              color: isSelected ? Colors.white : palette.secondaryTextColor,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      ),
+    );
+  }
+}
 
 class _AmplitudeBars extends StatelessWidget {
   const _AmplitudeBars({

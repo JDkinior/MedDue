@@ -1,7 +1,9 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
 import 'package:meditime/core/constants.dart';
+import 'package:meditime/notifiers/preference_notifier.dart';
 
 /// Semantic theme variant driven by the active app mode.
 enum AppThemeVariant {
@@ -29,6 +31,8 @@ enum AppThemeVariant {
 class AppThemePalette extends ThemeExtension<AppThemePalette> {
   final bool isDark;
   final bool highContrast;
+  final bool showCardBorder;
+  final bool largeButtons;
   final AppThemeVariant variant;
 
   final Color primaryColor;
@@ -51,6 +55,8 @@ class AppThemePalette extends ThemeExtension<AppThemePalette> {
   const AppThemePalette({
     required this.isDark,
     required this.highContrast,
+    this.showCardBorder = false,
+    this.largeButtons = false,
     required this.variant,
     required this.primaryColor,
     required this.secondaryColor,
@@ -75,6 +81,8 @@ class AppThemePalette extends ThemeExtension<AppThemePalette> {
   AppThemePalette copyWith({
     bool? isDark,
     bool? highContrast,
+    bool? showCardBorder,
+    bool? largeButtons,
     AppThemeVariant? variant,
     Color? primaryColor,
     Color? secondaryColor,
@@ -94,6 +102,8 @@ class AppThemePalette extends ThemeExtension<AppThemePalette> {
     return AppThemePalette(
       isDark: isDark ?? this.isDark,
       highContrast: highContrast ?? this.highContrast,
+      showCardBorder: showCardBorder ?? this.showCardBorder,
+      largeButtons: largeButtons ?? this.largeButtons,
       variant: variant ?? this.variant,
       primaryColor: primaryColor ?? this.primaryColor,
       secondaryColor: secondaryColor ?? this.secondaryColor,
@@ -118,6 +128,8 @@ class AppThemePalette extends ThemeExtension<AppThemePalette> {
     return AppThemePalette(
       isDark: t < 0.5 ? isDark : other.isDark,
       highContrast: t < 0.5 ? highContrast : other.highContrast,
+      showCardBorder: t < 0.5 ? showCardBorder : other.showCardBorder,
+      largeButtons: t < 0.5 ? largeButtons : other.largeButtons,
       variant: t < 0.5 ? variant : other.variant,
       primaryColor: Color.lerp(primaryColor, other.primaryColor, t) ?? other.primaryColor,
       secondaryColor: Color.lerp(secondaryColor, other.secondaryColor, t) ?? other.secondaryColor,
@@ -142,6 +154,8 @@ class AppThemePalette extends ThemeExtension<AppThemePalette> {
     return other is AppThemePalette &&
         isDark == other.isDark &&
         highContrast == other.highContrast &&
+        showCardBorder == other.showCardBorder &&
+        largeButtons == other.largeButtons &&
         variant == other.variant &&
         primaryColor == other.primaryColor &&
         secondaryColor == other.secondaryColor &&
@@ -163,6 +177,8 @@ class AppThemePalette extends ThemeExtension<AppThemePalette> {
   int get hashCode => Object.hash(
         isDark,
         highContrast,
+        showCardBorder,
+        largeButtons,
         variant,
         primaryColor,
         secondaryColor,
@@ -203,10 +219,72 @@ class AppTheme {
   static AppThemePalette of(BuildContext context) =>
       Theme.of(context).extension<AppThemePalette>() ?? _currentPalette;
 
+  /// Reactive check for whether cards, sheets, and dialogs should display borders.
+  /// Respects both `showCardBorder` and `highContrast` from either `AppThemePalette`
+  /// or `PreferenceNotifier` (safe when only one is mounted in tests).
+  static bool showCardBorderOf(BuildContext context) {
+    final palette = of(context);
+    bool fromPrefs = false;
+    try {
+      fromPrefs = context.select<PreferenceNotifier, bool>(
+        (p) => p.showCardBorder || p.highContrast,
+      );
+    } catch (_) {}
+    return palette.showCardBorder || palette.highContrast || fromPrefs;
+  }
+
+  /// Reactive check for whether enlarged touch targets are enabled.
+  static bool largeButtonsOf(BuildContext context) {
+    final palette = of(context);
+    bool fromPrefs = false;
+    try {
+      fromPrefs = context.select<PreferenceNotifier, bool>((p) => p.largeButtons);
+    } catch (_) {}
+    return palette.largeButtons || fromPrefs;
+  }
+
+  /// Standardized border for cards/tiles across the entire app.
+  static Border? cardBorderOf(BuildContext context) {
+    if (!showCardBorderOf(context)) return null;
+    final palette = of(context);
+    return Border.all(
+      color: palette.borderColor,
+      width: palette.highContrast ? 1.5 : 1.0,
+    );
+  }
+
+  /// Standardized [BorderSide] for cards/dialogs.
+  static BorderSide cardBorderSideOf(BuildContext context) {
+    if (!showCardBorderOf(context)) return BorderSide.none;
+    final palette = of(context);
+    return BorderSide(
+      color: palette.borderColor,
+      width: palette.highContrast ? 1.5 : 1.0,
+    );
+  }
+
+  /// Standardized border color for frosted-glass or classic bottom sheets & dialogs.
+  /// Guarantees `showCardBorder` / `highContrast` remain clearly visible even in
+  /// Modern frosted-glass mode.
+  static Color sheetBorderColorOf(BuildContext context, {required bool useGlass}) {
+    final palette = of(context);
+    if (showCardBorderOf(context)) {
+      return palette.borderColor;
+    }
+    if (useGlass) {
+      return palette.isDark
+          ? Colors.white.withValues(alpha: 0.14)
+          : Colors.white.withValues(alpha: 0.55);
+    }
+    return Colors.transparent;
+  }
+
   /// Pure, deterministic palette factory for any brightness/contrast/mode combination.
   static AppThemePalette resolvePalette({
     required bool isDark,
     bool highContrast = false,
+    bool showCardBorder = false,
+    bool largeButtons = false,
     bool isAnimalMode = false,
     bool isCaregiverMode = false,
   }) {
@@ -308,6 +386,8 @@ class AppTheme {
     return AppThemePalette(
       isDark: isDark,
       highContrast: highContrast,
+      showCardBorder: showCardBorder || highContrast,
+      largeButtons: largeButtons,
       variant: variant,
       primaryColor: resolvedPrimary,
       secondaryColor: resolvedSecondary,
@@ -493,31 +573,42 @@ class AppTheme {
   // Component Themes
   // -------------------
 
-  static InputDecorationTheme _buildInputDecorationTheme(AppThemePalette palette) =>
-      InputDecorationTheme(
-        filled: true,
-        fillColor: palette.surfaceColor,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(defaultBorderRadius),
-          borderSide: BorderSide.none,
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(defaultBorderRadius),
-          borderSide: BorderSide.none,
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(defaultBorderRadius),
-          borderSide: BorderSide(color: palette.primaryColor, width: 2),
-        ),
-        errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(defaultBorderRadius),
-          borderSide: const BorderSide(color: errorColor, width: 2),
-        ),
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: AppConstants.defaultPadding,
-          vertical: 14,
-        ),
-      );
+  static InputDecorationTheme _buildInputDecorationTheme(
+    AppThemePalette palette, {
+    bool showCardBorder = false,
+  }) {
+    final showBorder = showCardBorder || palette.highContrast;
+    final idleSide = showBorder
+        ? BorderSide(
+            color: palette.borderColor,
+            width: palette.highContrast ? 1.5 : 1.0,
+          )
+        : BorderSide.none;
+    return InputDecorationTheme(
+      filled: true,
+      fillColor: palette.surfaceColor,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(defaultBorderRadius),
+        borderSide: idleSide,
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(defaultBorderRadius),
+        borderSide: idleSide,
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(defaultBorderRadius),
+        borderSide: BorderSide(color: palette.primaryColor, width: 2),
+      ),
+      errorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(defaultBorderRadius),
+        borderSide: const BorderSide(color: errorColor, width: 2),
+      ),
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: AppConstants.defaultPadding,
+        vertical: 14,
+      ),
+    );
+  }
 
   static ElevatedButtonThemeData _buildElevatedButtonTheme(
     AppThemePalette palette, {
@@ -525,7 +616,7 @@ class AppTheme {
   }) =>
       ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          minimumSize: largeButtons ? const Size(64, 64) : null,
+          minimumSize: largeButtons ? const Size(64, 60) : const Size(48, 48),
           backgroundColor: palette.primaryColor,
           foregroundColor: whiteTextColor,
           textStyle: buttonTextStyle.copyWith(fontSize: largeButtons ? 18 : 16),
@@ -533,9 +624,77 @@ class AppTheme {
             borderRadius: BorderRadius.circular(defaultBorderRadius),
           ),
           padding: EdgeInsets.symmetric(
-            horizontal: AppConstants.largePadding,
-            vertical: largeButtons ? 20 : AppConstants.defaultPadding,
+            horizontal: largeButtons ? 24 : AppConstants.largePadding,
+            vertical: largeButtons ? 16 : 14,
           ),
+        ),
+      );
+
+  static OutlinedButtonThemeData _buildOutlinedButtonTheme(
+    AppThemePalette palette, {
+    bool largeButtons = false,
+  }) =>
+      OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          minimumSize: largeButtons ? const Size(64, 56) : const Size(48, 48),
+          foregroundColor: palette.primaryColor,
+          side: BorderSide(
+            color: palette.highContrast ? palette.borderColor : palette.primaryColor.withValues(alpha: 0.45),
+            width: palette.highContrast ? 1.5 : 1.0,
+          ),
+          textStyle: buttonTextStyle.copyWith(
+            fontSize: largeButtons ? 17 : 15,
+            fontWeight: FontWeight.w600,
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(defaultBorderRadius),
+          ),
+          padding: EdgeInsets.symmetric(
+            horizontal: largeButtons ? 20 : 16,
+            vertical: largeButtons ? 14 : 12,
+          ),
+        ),
+      );
+
+  static TextButtonThemeData _buildTextButtonTheme(
+    AppThemePalette palette, {
+    bool largeButtons = false,
+  }) =>
+      TextButtonThemeData(
+        style: TextButton.styleFrom(
+          minimumSize: largeButtons ? const Size(64, 52) : const Size(48, 44),
+          foregroundColor: palette.primaryColor,
+          textStyle: TextStyle(
+            fontSize: largeButtons ? 17 : 15,
+            fontWeight: FontWeight.w600,
+          ),
+          padding: EdgeInsets.symmetric(
+            horizontal: largeButtons ? 16 : 12,
+            vertical: largeButtons ? 12 : 8,
+          ),
+        ),
+      );
+
+  static FilledButtonThemeData _buildFilledButtonTheme(
+    AppThemePalette palette, {
+    bool largeButtons = false,
+  }) =>
+      FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          minimumSize: largeButtons ? const Size(64, 56) : const Size(48, 48),
+          textStyle: buttonTextStyle.copyWith(fontSize: largeButtons ? 17 : 15),
+          padding: EdgeInsets.symmetric(
+            horizontal: largeButtons ? 20 : 16,
+            vertical: largeButtons ? 14 : 12,
+          ),
+        ),
+      );
+
+  static IconButtonThemeData _buildIconButtonTheme({bool largeButtons = false}) =>
+      IconButtonThemeData(
+        style: IconButton.styleFrom(
+          minimumSize: largeButtons ? const Size(52, 52) : const Size(44, 44),
+          iconSize: largeButtons ? 28 : 24,
         ),
       );
 
@@ -643,13 +802,44 @@ class AppTheme {
       dialogTheme: DialogThemeData(
         backgroundColor: palette.cardColor,
         surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: (showCardBorder || palette.highContrast)
+              ? BorderSide(
+                  color: palette.borderColor,
+                  width: palette.highContrast ? 1.5 : 1.0,
+                )
+              : BorderSide.none,
+        ),
       ),
       appBarTheme: _buildAppBarTheme(palette, isModern: isModern),
-      inputDecorationTheme: _buildInputDecorationTheme(palette),
+      inputDecorationTheme: _buildInputDecorationTheme(
+        palette,
+        showCardBorder: showCardBorder,
+      ),
       elevatedButtonTheme: _buildElevatedButtonTheme(
         palette,
         largeButtons: largeButtons,
       ),
+      outlinedButtonTheme: _buildOutlinedButtonTheme(
+        palette,
+        largeButtons: largeButtons,
+      ),
+      textButtonTheme: _buildTextButtonTheme(
+        palette,
+        largeButtons: largeButtons,
+      ),
+      filledButtonTheme: _buildFilledButtonTheme(
+        palette,
+        largeButtons: largeButtons,
+      ),
+      iconButtonTheme: _buildIconButtonTheme(largeButtons: largeButtons),
+      floatingActionButtonTheme: largeButtons
+          ? const FloatingActionButtonThemeData(
+              sizeConstraints: BoxConstraints.tightFor(width: 68, height: 68),
+              iconSize: 32,
+            )
+          : null,
       cardTheme: _buildCardTheme(
         palette,
         showCardBorder: showCardBorder,
@@ -671,6 +861,8 @@ class AppTheme {
     final palette = resolvePalette(
       isDark: false,
       highContrast: highContrast ?? currentHighContrast,
+      showCardBorder: showCardBorder,
+      largeButtons: largeButtons,
       isAnimalMode: isAnimalMode ?? currentIsAnimalMode,
       isCaregiverMode: isCaregiverMode ?? currentIsCaregiverMode,
     );
@@ -694,6 +886,8 @@ class AppTheme {
     final palette = resolvePalette(
       isDark: true,
       highContrast: highContrast ?? currentHighContrast,
+      showCardBorder: showCardBorder,
+      largeButtons: largeButtons,
       isAnimalMode: isAnimalMode ?? currentIsAnimalMode,
       isCaregiverMode: isCaregiverMode ?? currentIsCaregiverMode,
     );

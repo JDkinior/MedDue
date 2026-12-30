@@ -136,11 +136,13 @@ class CalendarNotifier extends ChangeNotifier {
   }
 
   /// Limpia todo el cache
-  void clearCache() {
+  void clearCache({bool notify = true}) {
     _lazyTreatmentService.clearCache();
     _currentMonthDoses.clear();
     _cachedMonth = null;
-    notifyListeners();
+    if (notify) {
+      notifyListeners();
+    }
   }
 
   void _setLoading(bool loading) {
@@ -157,8 +159,7 @@ class CalendarNotifier extends ChangeNotifier {
 
   @override
   void dispose() {
-    // Limpiamos el cache al destruir el notifier
-    clearCache();
+    clearCache(notify: false);
     super.dispose();
   }
 }

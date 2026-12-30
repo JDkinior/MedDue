@@ -1,4 +1,5 @@
 // lib/main.dart
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:meditime/l10n/generated/app_localizations.dart';
@@ -240,10 +241,13 @@ class MyApp extends StatelessWidget {
             themeMode: config.themeModeEnum,
             builder: (context, widget) {
               final mediaQueryData = MediaQuery.of(context);
-              final scale = config.largeText ? 1.3 : 1.0;
+              final systemScale = mediaQueryData.textScaler.scale(1.0);
+              final effectiveScale =
+                  (config.largeText ? math.max(systemScale, 1.3) : systemScale)
+                      .clamp(0.85, 1.6);
               return MediaQuery(
                 data: mediaQueryData.copyWith(
-                  textScaler: TextScaler.linear(scale),
+                  textScaler: TextScaler.linear(effectiveScale),
                 ),
                 // Annotate the entire app so all screens use our overlay style
                 child: AnnotatedRegion<SystemUiOverlayStyle>(

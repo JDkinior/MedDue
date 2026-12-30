@@ -183,9 +183,12 @@ class AgregarRecetaPageState extends State<AgregarRecetaPage> {
           .toList();
       if (activeTreatments.isEmpty) return true;
 
+      final interactionLang =
+          mounted ? Localizations.localeOf(context).languageCode : 'es';
       final checkResult = await geminiService.checkDrugInteractions(
         newDrugName: newDrugName,
         activeTreatments: activeTreatments,
+        language: interactionLang,
       );
 
       if (checkResult['hasInteraction'] == true && mounted) {
@@ -774,7 +777,8 @@ color: palette.primaryColor,
               child: TextFormField(
                 controller: _nombreMedicamentoController,
                 onChanged: notifier.updateNombreMedicamento,
-                decoration: AppInputDecoration.withHint(
+                decoration: AppInputDecoration.withHintFor(
+                  context,
                   isAnimal
                       ? (l10n?.addPrescriptionStep0HintAnimal ?? 'Escribe el nombre del fármaco o tratamiento')
                       : (l10n?.addPrescriptionStep0Hint ?? 'Escribe el nombre del medicamento'),
@@ -874,7 +878,10 @@ color: palette.primaryColor,
                   final intervalo = int.tryParse(value) ?? 0;
                   notifier.updateIntervaloDosis(intervalo);
                 },
-                decoration: AppInputDecoration.withHint(l10n?.addPrescriptionStep3Hint ?? 'Ej: 8 (cada 8 horas)'),
+                decoration: AppInputDecoration.withHintFor(
+                  context,
+                  l10n?.addPrescriptionStep3Hint ?? 'Ej: 8 (cada 8 horas)',
+                ),
               ),
             ),
           ],
@@ -925,7 +932,8 @@ color: palette.primaryColor,
                     onChanged: (value) {
                       notifier.updateCantidadActual(int.tryParse(value) ?? 0);
                     },
-                    decoration: AppInputDecoration.withHint(
+                    decoration: AppInputDecoration.withHintFor(
+                      context,
                       l10n?.addPrescriptionCurrentStockHint ?? 'Ej: 30',
                     ),
                   ),
@@ -939,7 +947,8 @@ color: palette.primaryColor,
                     onChanged: (value) {
                       notifier.updateCantidadTotalCaja(int.tryParse(value) ?? 0);
                     },
-                    decoration: AppInputDecoration.withHint(
+                    decoration: AppInputDecoration.withHintFor(
+                      context,
                       l10n?.addPrescriptionBoxStockHint ?? 'Ej: 60',
                     ),
                   ),
@@ -954,7 +963,8 @@ color: palette.primaryColor,
                       final val = int.tryParse(value);
                       notifier.updateDosisPorToma(val != null && val > 0 ? val : 1);
                     },
-                    decoration: AppInputDecoration.withHint(
+                    decoration: AppInputDecoration.withHintFor(
+                      context,
                       l10n?.addPrescriptionDoseHint ?? 'Ej: 1',
                     ),
                   ),
@@ -985,7 +995,8 @@ color: palette.primaryColor,
                 keyboardType: TextInputType.multiline,
                 textInputAction: TextInputAction.newline,
                 onChanged: notifier.updateNotas,
-                decoration: AppInputDecoration.withHint(
+                decoration: AppInputDecoration.withHintFor(
+                  context,
                   l10n?.addPrescriptionStep6NotesHint ?? 'Escribe aquí notas adicionales...',
                 ),
               ),

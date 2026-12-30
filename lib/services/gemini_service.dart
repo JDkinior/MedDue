@@ -1051,10 +1051,10 @@ class GeminiService {
     }
     if (responseStyle == 'concise') {
       buffer.writeln('---');
-      buffer.writeln('ESTILO DE RESPUESTA: CONCISO. Responde de forma breve y directa (máximo 2-4 frases claras o viñetas cortas), ideal para lectura rápida y reproducción por voz.');
+      buffer.writeln('ESTILO DE RESPUESTA: CONCISO. PRIORIDAD DE FORMATO: Responde en máximo 2 a 3 frases breves o 3 viñetas cortas, sin rodeos ni introducciones largas.');
     } else if (responseStyle == 'detailed') {
       buffer.writeln('---');
-      buffer.writeln('ESTILO DE RESPUESTA: DETALLADO. Ofrece explicaciones clínicas completas, estructuradas con viñetas claras, precauciones relevantes y contexto práctico.');
+      buffer.writeln('ESTILO DE RESPUESTA: DETALLADO. PRIORIDAD DE FORMATO: Ofrece explicaciones clínicas completas, estructuradas con secciones/viñetas claras, precauciones relevantes y consejos prácticos detallados.');
     }
     buffer.writeln('---');
 
@@ -1903,7 +1903,11 @@ class GeminiService {
   Future<Map<String, dynamic>> checkDrugInteractions({
     required String newDrugName,
     required List<Tratamiento> activeTreatments,
+    String language = 'es',
   }) async {
+    final targetLang = language.startsWith('en')
+        ? 'English'
+        : (language.startsWith('pt') ? 'Portuguese' : 'Spanish');
     final cleanNewName = newDrugName.trim();
     if (cleanNewName.isEmpty || activeTreatments.isEmpty) {
       return {'hasInteraction': false};
@@ -1944,7 +1948,7 @@ class GeminiService {
               'content':
                   'Eres un experto en farmacología clínica. Analiza si existen interacciones medicamentosas reales y clínicamente relevantes entre el nuevo fármaco y los tratamientos activos. '
                   'REGLA CRÍTICA: Si alguno de los fármacos no existe, es inventado, es desconocido, o NO hay interacción comprobada, DEBES retornar estrictamente {"hasInteraction": false, "severity": "", "warningMessage": ""}. '
-                  'Si SÍ hay interacción comprobada médica y científicamente, retorna {"hasInteraction": true, "severity": "mild"|"moderate"|"severe", "warningMessage": "Advertencia breve y empática explicando el posible efecto."}. '
+                  'Si SÍ hay interacción comprobada médica y científicamente, retorna {"hasInteraction": true, "severity": "mild"|"moderate"|"severe", "warningMessage": "Advertencia breve y empática explicando el posible efecto, escrita en $targetLang."}. '
                   'IMPORTANTE: Responde ÚNICAMENTE con el objeto JSON. No inventes interacciones ni asumas similitudes.',
             },
             <String, String>{

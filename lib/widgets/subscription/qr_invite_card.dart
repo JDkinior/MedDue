@@ -6,6 +6,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:provider/provider.dart';
 import 'package:qr/qr.dart';
 import 'package:meditime/core/app_icons.dart';
+import 'package:meditime/l10n/generated/app_localizations.dart';
 import 'package:meditime/models/caregiver_profile.dart';
 import 'package:meditime/models/subscription_plan.dart';
 import 'package:meditime/notifiers/caregiver_notifier.dart';
@@ -158,7 +159,10 @@ class _TeamAccessSheetState extends State<TeamAccessSheet> {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('Código $code copiado al portapapeles'),
+        content: Text(
+          AppLocalizations.of(context)?.qrCodeCopiedSnack(code) ??
+              'Código $code copiado al portapapeles',
+        ),
         behavior: SnackBarBehavior.floating,
         duration: const Duration(seconds: 2),
       ),
@@ -170,10 +174,13 @@ class _TeamAccessSheetState extends State<TeamAccessSheet> {
     HapticFeedback.lightImpact();
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Enlace de invitación copiado al portapapeles'),
+      SnackBar(
+        content: Text(
+          AppLocalizations.of(context)?.qrLinkCopiedSnack ??
+              'Enlace de invitación copiado al portapapeles',
+        ),
         behavior: SnackBarBehavior.floating,
-        duration: Duration(seconds: 2),
+        duration: const Duration(seconds: 2),
       ),
     );
   }
@@ -209,10 +216,13 @@ class _TeamAccessSheetState extends State<TeamAccessSheet> {
     await Clipboard.setData(ClipboardData(text: shareText));
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Enlace de invitación copiado para compartir'),
+      SnackBar(
+        content: Text(
+          AppLocalizations.of(context)?.qrShareCopiedSnack ??
+              'Enlace de invitación copiado para compartir',
+        ),
         behavior: SnackBarBehavior.floating,
-        duration: Duration(seconds: 2),
+        duration: const Duration(seconds: 2),
       ),
     );
   }
@@ -1812,7 +1822,8 @@ class _RedeemInviteSheetState extends State<RedeemInviteSheet> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Únete con un código QR',
+                        AppLocalizations.of(context)?.qrJoinWithCodeTitle ??
+                            'Únete con un código QR',
                         style: TextStyle(
                           fontSize: 17,
                           fontWeight: FontWeight.w800,
@@ -1856,9 +1867,10 @@ class _RedeemInviteSheetState extends State<RedeemInviteSheet> {
                   size: 18,
                   color: primaryBtnFg,
                 ),
-                label: const Text(
-                  'Escanear código QR',
-                  style: TextStyle(
+                label: Text(
+                  AppLocalizations.of(context)?.qrScanCodeButton ??
+                      'Escanear código QR',
+                  style: const TextStyle(
                     fontSize: 14.5,
                     fontWeight: FontWeight.w700,
                   ),

@@ -5,6 +5,7 @@ import 'package:meditime/theme/app_theme.dart';
 import 'package:meditime/widgets/modern_app_bar.dart';
 import 'package:meditime/widgets/modern_content_fade.dart';
 import 'package:meditime/widgets/settings/settings_widgets.dart';
+import 'package:meditime/core/l10n_helper.dart';
 import 'package:meditime/l10n/generated/app_localizations.dart';
 import 'package:meditime/core/app_icons.dart';
 
@@ -49,8 +50,8 @@ class IdiomaOpcionesPage extends StatelessWidget {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
                 children: [
-                  const SettingsSectionHeader(
-                    title: 'Idioma de la interfaz',
+                  SettingsSectionHeader(
+                    title: l10n?.languageSectionInterface ?? 'Idioma de la interfaz',
                     topPadding: 0,
                   ),
                   SettingsRadioOptionCard(
@@ -98,8 +99,10 @@ class IdiomaOpcionesPage extends StatelessWidget {
     await notifier.setLanguageCode(code);
 
     if (!context.mounted) return;
-    final l10n = AppLocalizations.of(context);
-    final msg = l10n?.languageChangedSnackbar ?? 'Idioma actualizado correctamente.';
+    // Resolve using the newly selected locale directly (MaterialApp has not
+    // rebuilt yet in the current BuildContext frame).
+    final nextL10n = resolveAppLocalizations(code);
+    final msg = nextL10n.languageChangedSnackbar;
 
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()

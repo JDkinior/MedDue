@@ -4,6 +4,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:meditime/core/location_helper.dart';
+import 'package:meditime/theme/app_theme.dart';
 import 'package:meditime/widgets/modern_app_bar.dart';
 import 'package:meditime/widgets/modern_content_fade.dart';
 import 'package:meditime/core/app_icons.dart';
@@ -461,18 +462,25 @@ color: Colors.blueGrey,
       );
     }
 
+    final palette = AppTheme.of(context);
+    final cardBorder = AppTheme.cardBorderOf(context);
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      decoration: BoxDecoration(
+        color: palette.cardColor,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+        border: cardBorder,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'Farmacias encontradas',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+              color: palette.primaryTextColor,
+            ),
           ),
           const SizedBox(height: 12),
           Expanded(
@@ -494,16 +502,17 @@ color: Colors.blueGrey,
                           child: Container(
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF4F8FC),
+                      color: palette.surfaceColor,
                       borderRadius: BorderRadius.circular(18),
+                      border: cardBorder,
                     ),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const AppIcon(
-icon: HugeIcons.strokeRoundedClinic,
-color: Color(0xFF2F6DB4),
-),
+                        AppIcon(
+                          icon: HugeIcons.strokeRoundedClinic,
+                          color: palette.primaryColor,
+                        ),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Column(
@@ -511,9 +520,10 @@ color: Color(0xFF2F6DB4),
                             children: [
                               Text(
                                 pharmacy.name,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 16,
                                   fontWeight: FontWeight.w700,
+                                  color: palette.primaryTextColor,
                                 ),
                               ),
                               const SizedBox(height: 4),
@@ -521,7 +531,7 @@ color: Color(0xFF2F6DB4),
                                 pharmacy.openingHours,
                                 style: TextStyle(
                                   fontSize: 13,
-                                  color: Colors.grey.shade700,
+                                  color: palette.secondaryTextColor,
                                 ),
                               ),
                               const SizedBox(height: 4),
@@ -529,9 +539,9 @@ color: Color(0xFF2F6DB4),
                                 LocationHelper.formatDistance(
                                   pharmacy.distanceMeters,
                                 ),
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 13,
-                                  color: Color(0xFF2F6DB4),
+                                  color: palette.primaryColor,
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
@@ -539,14 +549,20 @@ color: Color(0xFF2F6DB4),
                           ),
                         ),
                                 IconButton(
-                                  icon: const AppIcon(icon: HugeIcons.strokeRoundedRoute01),
+                                  icon: AppIcon(
+                                    icon: HugeIcons.strokeRoundedRoute01,
+                                    color: palette.primaryColor,
+                                  ),
                                   onPressed: () => _openInMaps(
                                     pharmacy.latitude,
                                     pharmacy.longitude,
                                     pharmacy.name,
                                   ),
                                 ),
-                                const AppIcon(icon: HugeIcons.strokeRoundedArrowRight01),
+                                AppIcon(
+                                  icon: HugeIcons.strokeRoundedArrowRight01,
+                                  color: palette.secondaryTextColor,
+                                ),
                       ],
                     ),
                   ),

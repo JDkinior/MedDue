@@ -88,7 +88,18 @@ class SubscriptionService {
       if (organizationName != null) {
         updateData[AppConstants.subscriptionOrganizationNameField] = organizationName;
       }
-      if (inviteCode != null) {
+      // Desactivar invitaciones anteriores si existían y el nuevo plan no usa o regenera código
+    try {
+      final oldInvites = await _db
+          .collection(AppConstants.subscriptionInvitesCollection)
+          .where('ownerUid', isEqualTo: userId)
+          .get();
+      for (final doc in oldInvites.docs) {
+        await doc.reference.update({'active': false});
+      }
+    } catch (_) {}
+
+    if (inviteCode != null) {
         updateData[AppConstants.subscriptionInviteCodeField] = inviteCode;
       }
       if (members != null) {
@@ -171,6 +182,17 @@ class SubscriptionService {
       members: membersToSave,
       ownerUid: '',
     );
+
+    // Desactivar invitaciones anteriores si existían y el nuevo plan no usa o regenera código
+    try {
+      final oldInvites = await _db
+          .collection(AppConstants.subscriptionInvitesCollection)
+          .where('ownerUid', isEqualTo: userId)
+          .get();
+      for (final doc in oldInvites.docs) {
+        await doc.reference.update({'active': false});
+      }
+    } catch (_) {}
 
     if (inviteCode != null) {
       await _db
@@ -622,8 +644,17 @@ class SubscriptionService {
     return joinedPlan.name;
   }
 
-  /// Cancels or resets the subscription to Free tier.
+  /// Cancels or resets the subscription to Free tier and deactivates owned invites.
   Future<void> cancelSubscription(String userId) async {
+    try {
+      final oldInvites = await _db
+          .collection(AppConstants.subscriptionInvitesCollection)
+          .where('ownerUid', isEqualTo: userId)
+          .get();
+      for (final doc in oldInvites.docs) {
+        await doc.reference.update({'active': false});
+      }
+    } catch (_) {}
     await updateSubscription(
       userId: userId,
       isPremium: false,

@@ -160,10 +160,12 @@ class OmissionAnalysisSheet extends StatelessWidget {
     try {
       pref = context.watch<PreferenceNotifier>();
     } catch (_) {}
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final isModern = pref?.interfaceStyle == 'modern' || pref == null;
-    final highContrast = pref?.highContrast ?? false;
+    final palette = AppTheme.of(context);
+    final isDark = palette.isDark;
+    final isModern = pref?.interfaceStyle == 'modern';
+    final highContrast = palette.highContrast;
     final useGlass = isModern && !highContrast;
+    final borderColor = AppTheme.sheetBorderColorOf(context, useGlass: useGlass);
 
     return DraggableScrollableSheet(
       initialChildSize: 0.80,
@@ -175,18 +177,16 @@ class OmissionAnalysisSheet extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: useGlass
                       ? (isDark
-                          ? Theme.of(context).cardColor.withValues(alpha: 0.78)
+                          ? palette.cardColor.withValues(alpha: 0.78)
                           : Colors.white.withValues(alpha: 0.85))
-                      : Theme.of(context).cardColor,
+                      : palette.cardColor,
                   borderRadius: const BorderRadius.only(
                     topLeft: Radius.circular(28),
                     topRight: Radius.circular(28),
                   ),
                   border: Border.all(
-                    color: useGlass
-                        ? (isDark ? Colors.white : Colors.black).withValues(alpha: isDark ? 0.12 : 0.08)
-                        : ((pref?.showCardBorder ?? false) || highContrast ? AppTheme.borderColor : Colors.transparent),
-                    width: 1.0,
+                    color: borderColor,
+                    width: highContrast ? 1.5 : 1.0,
                   ),
                   boxShadow: [
                     BoxShadow(

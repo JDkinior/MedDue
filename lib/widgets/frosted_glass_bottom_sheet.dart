@@ -20,28 +20,24 @@ class FrostedGlassBottomSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    PreferenceNotifier? pref;
-    try {
-      pref = context.watch<PreferenceNotifier>();
-    } catch (_) {}
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final isModern = pref?.interfaceStyle == 'modern' || pref == null;
-    final highContrast = pref?.highContrast ?? false;
+    final palette = AppTheme.of(context);
+    final isModern = _isModern(context);
+    final highContrast = palette.highContrast;
     final useGlass = isModern && !highContrast;
+    final isDark = palette.isDark;
+    final borderColor = AppTheme.sheetBorderColorOf(context, useGlass: useGlass);
 
     final content = Container(
       decoration: BoxDecoration(
         color: useGlass
             ? (isDark
-                ? Theme.of(context).cardColor.withValues(alpha: 0.78)
+                ? palette.cardColor.withValues(alpha: 0.78)
                 : Colors.white.withValues(alpha: 0.85))
-            : Theme.of(context).cardColor,
+            : palette.cardColor,
         borderRadius: BorderRadius.vertical(top: Radius.circular(borderRadius)),
         border: Border.all(
-          color: useGlass
-              ? (isDark ? Colors.white : Colors.black).withValues(alpha: isDark ? 0.12 : 0.08)
-              : ((pref?.showCardBorder ?? false) || highContrast ? AppTheme.borderColor : Colors.transparent),
-          width: 1.0,
+          color: borderColor,
+          width: highContrast ? 1.5 : 1.0,
         ),
         boxShadow: [
           BoxShadow(
@@ -61,5 +57,15 @@ class FrostedGlassBottomSheet extends StatelessWidget {
       borderRadius: BorderRadius.vertical(top: Radius.circular(borderRadius)),
       child: content,
     );
+  }
+
+  bool _isModern(BuildContext context) {
+    try {
+      return context.select<PreferenceNotifier, bool>(
+        (p) => p.interfaceStyle == 'modern',
+      );
+    } catch (_) {
+      return false;
+    }
   }
 }

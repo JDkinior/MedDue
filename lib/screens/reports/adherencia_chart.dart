@@ -29,6 +29,7 @@ class AdherenceBarChart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
     return BarChart(
       BarChartData(
         alignment: BarChartAlignment.spaceAround,
@@ -58,6 +59,9 @@ class AdherenceBarChart extends StatelessWidget {
           makeGroupData(1, omitidas, barColor: AppTheme.errorColor),
         ],
       ),
+      swapAnimationDuration:
+          reduceMotion ? Duration.zero : const Duration(milliseconds: 320),
+      swapAnimationCurve: Curves.easeOutCubic,
     );
   }
 
@@ -142,6 +146,7 @@ class WeeklyComplianceChart extends StatelessWidget {
     final labels = (customLabels != null && customLabels!.length == itemCount)
         ? customLabels!
         : (itemCount == 7 ? defaultLabels : List.generate(itemCount, (i) => '${i + 1}'));
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
 
     return BarChart(
       BarChartData(
@@ -276,6 +281,9 @@ class WeeklyComplianceChart extends StatelessWidget {
           }
         }),
       ),
+      swapAnimationDuration:
+          reduceMotion ? Duration.zero : const Duration(milliseconds: 320),
+      swapAnimationCurve: Curves.easeOutCubic,
     );
   }
 }

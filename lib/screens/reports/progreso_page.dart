@@ -1,5 +1,5 @@
 // lib/screens/reports/progreso_page.dart
-import 'dart:async';
+import 'package:meditime/core/stream_utils.dart';
 import 'dart:math';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
@@ -30,7 +30,11 @@ import 'package:meditime/widgets/reports/treatment_accordion_card.dart';
 import 'package:meditime/widgets/reports/full_treatment_breakdown_sheet.dart';
 import 'package:meditime/widgets/reports/full_history_sheet.dart';
 import 'package:meditime/widgets/reports/streak_celebration_sheet.dart';
+import 'package:meditime/widgets/reports/animated_progress_widgets.dart';
 import 'package:meditime/core/app_icons.dart';
+
+export 'package:meditime/widgets/reports/animated_progress_widgets.dart'
+    show RingSegment, SegmentRingPainter;
 
 enum ProgresoInterval { semana, mes, anio, todo }
 
@@ -75,6 +79,10 @@ class ProgresoIntervalSelector extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final pref = context.watch<PreferenceNotifier>();
+    final showBorder = pref.showCardBorder || pref.highContrast;
+    final double radius = 30;
+    final double pillRadius = 24;
     return Container(
       margin: floating
           ? EdgeInsets.zero
@@ -82,8 +90,8 @@ class ProgresoIntervalSelector extends StatelessWidget {
       padding: const EdgeInsets.all(5),
       decoration: BoxDecoration(
         color: floating ? null : Theme.of(context).cardColor,
-        borderRadius: BorderRadius.circular(30),
-        border: (context.watch<PreferenceNotifier>().showCardBorder || context.watch<PreferenceNotifier>().highContrast)
+        borderRadius: BorderRadius.circular(radius),
+        border: (!floating && showBorder)
             ? Border.all(color: AppTheme.borderColor)
             : null,
         boxShadow: floating ? null : [
@@ -112,7 +120,7 @@ class ProgresoIntervalSelector extends StatelessWidget {
                   heightFactor: 1,
                   child: DecoratedBox(
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(24),
+                      borderRadius: BorderRadius.circular(pillRadius),
                       color: AppTheme.primaryColor,
                       boxShadow: [
                         BoxShadow(
@@ -287,7 +295,7 @@ class _ProgresoPageState extends State<ProgresoPage> with AutomaticKeepAliveClie
       });
     }).toList();
 
-    _combinedStream = _combineLatest(streams).map((listOfLists) {
+    _combinedStream = combineLatestLists(streams).map((listOfLists) {
       return listOfLists.expand((list) => list).toList();
     });
   }
@@ -674,6 +682,43 @@ class _ProgresoPageState extends State<ProgresoPage> with AutomaticKeepAliveClie
     });
   }
 
+  Widget _buildSmoothTextSwitch(
+    Widget child, {
+    required Key key,
+    bool slide = true,
+    AlignmentGeometry alignment = Alignment.centerLeft,
+  }) {
+    final disableAnimations = MediaQuery.disableAnimationsOf(context);
+    return AnimatedSwitcher(
+      duration: disableAnimations
+          ? Duration.zero
+          : const Duration(milliseconds: 220),
+      switchInCurve: Curves.easeOutCubic,
+      switchOutCurve: Curves.easeOutCubic,
+      layoutBuilder: (currentChild, previousChildren) {
+        return Stack(
+          alignment: alignment,
+          children: [
+            ...previousChildren,
+            if (currentChild != null) currentChild,
+          ],
+        );
+      },
+      transitionBuilder: (child, animation) {
+        final fade = FadeTransition(opacity: animation, child: child);
+        if (!slide || disableAnimations) return fade;
+        return SlideTransition(
+          position: Tween<Offset>(
+            begin: const Offset(0, 0.14),
+            end: Offset.zero,
+          ).animate(animation),
+          child: fade,
+        );
+      },
+      child: KeyedSubtree(key: key, child: child),
+    );
+  }
+
   Widget _buildRingCenterContent({
     required DoseStatus? selectedStatus,
     required double? percentage,
@@ -685,33 +730,33 @@ class _ProgresoPageState extends State<ProgresoPage> with AutomaticKeepAliveClie
     required bool isEs,
   }) {
     if (selectedStatus != null) {
-      String countText;
+      int countValue;
       String labelText;
       Color statusColor;
 
       switch (selectedStatus) {
         case DoseStatus.tomada:
-          countText = "$tomadas";
+          countValue = tomadas;
           labelText = isEs ? "Tomadas" : "Taken";
           statusColor = AppTheme.successColor;
           break;
         case DoseStatus.omitida:
-          countText = "$omitidas";
+          countValue = omitidas;
           labelText = isEs ? "Omitidas" : "Missed";
           statusColor = AppTheme.errorColor;
           break;
         case DoseStatus.aplazada:
-          countText = "$aplazadas";
+          countValue = aplazadas;
           labelText = isEs ? "Aplazadas" : "Snoozed";
           statusColor = Colors.orange;
           break;
         case DoseStatus.notificada:
-          countText = "$notificadas";
+          countValue = notificadas;
           labelText = isEs ? "Notificadas" : "Notified";
           statusColor = Colors.amber;
           break;
         case DoseStatus.pendiente:
-          countText = "0";
+          countValue = 0;
           labelText = isEs ? "Pendientes" : "Pending";
           statusColor = Colors.grey;
           break;
@@ -721,8 +766,9 @@ class _ProgresoPageState extends State<ProgresoPage> with AutomaticKeepAliveClie
         key: ValueKey(selectedStatus),
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            countText,
+          AnimatedMetricNumber(
+            value: countValue.toDouble(),
+            formatter: (v) => "${v.round()}",
             style: TextStyle(
               color: statusColor,
               fontSize: 24,
@@ -747,15 +793,27 @@ class _ProgresoPageState extends State<ProgresoPage> with AutomaticKeepAliveClie
       key: const ValueKey('adherence_overall'),
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(
-          hasData ? "${percentage.toStringAsFixed(0)}%" : "N/A",
-          style: TextStyle(
-            color: AppTheme.primaryTextColor,
-            fontSize: 24,
-            fontWeight: FontWeight.bold,
-            letterSpacing: -0.5,
+        if (hasData)
+          AnimatedMetricNumber(
+            value: percentage,
+            formatter: (v) => "${v.round()}%",
+            style: TextStyle(
+              color: AppTheme.primaryTextColor,
+              fontSize: 24,
+              fontWeight: FontWeight.bold,
+              letterSpacing: -0.5,
+            ),
+          )
+        else
+          Text(
+            "N/A",
+            style: TextStyle(
+              color: AppTheme.primaryTextColor,
+              fontSize: 24,
+              fontWeight: FontWeight.bold,
+              letterSpacing: -0.5,
+            ),
           ),
-        ),
         Text(
           l10n?.adherence ?? "Adherencia",
           style: TextStyle(
@@ -808,31 +866,35 @@ class _ProgresoPageState extends State<ProgresoPage> with AutomaticKeepAliveClie
       chartWidget = Stack(
         alignment: Alignment.center,
         children: [
-          SizedBox(
-            width: 105,
-            height: 105,
-            child: RepaintBoundary(
-              key: _ringChartKey,
-              child: CustomPaint(
-                painter: SegmentRingPainter(
-                  segments: segments,
-                  trackColor: AppTheme.surfaceColor,
-                ),
-              ),
-            ),
+          AnimatedSegmentRing(
+            repaintKey: _ringChartKey,
+            segments: segments,
+            trackColor: AppTheme.surfaceColor,
           ),
           Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
-                hasData ? "${percentage.toStringAsFixed(0)}%" : "N/A",
-                style: TextStyle(
-                  color: AppTheme.primaryTextColor,
-                  fontSize: 24,
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: -0.5,
+              if (hasData)
+                AnimatedMetricNumber(
+                  value: percentage,
+                  formatter: (v) => "${v.round()}%",
+                  style: TextStyle(
+                    color: AppTheme.primaryTextColor,
+                    fontSize: 24,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: -0.5,
+                  ),
+                )
+              else
+                Text(
+                  "N/A",
+                  style: TextStyle(
+                    color: AppTheme.primaryTextColor,
+                    fontSize: 24,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: -0.5,
+                  ),
                 ),
-              ),
               Text(
                 l10n?.adherence ?? "Adherencia",
                 style: TextStyle(
@@ -855,7 +917,7 @@ class _ProgresoPageState extends State<ProgresoPage> with AutomaticKeepAliveClie
           final pColor = _parseProfileColorHex(profile.colorHex);
           final pTomadas = stats['tomadas']!;
           final pProg = stats['programadas']!;
-          final pPct = pProg > 0 ? ((pTomadas / pProg) * 100).round() : null;
+          final pPct = pProg > 0 ? (pTomadas / pProg) * 100 : null;
           final firstName = profile.name.split(' ').first;
 
           return Padding(
@@ -880,14 +942,25 @@ class _ProgresoPageState extends State<ProgresoPage> with AutomaticKeepAliveClie
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-                Text(
-                  pPct != null ? "$pPct%" : "Sin datos",
-                  style: TextStyle(
-                    color: AppTheme.primaryTextColor,
-                    fontSize: 13,
-                    fontWeight: FontWeight.bold,
+                if (pPct != null)
+                  AnimatedMetricNumber(
+                    value: pPct,
+                    formatter: (v) => "${v.round()}%",
+                    style: TextStyle(
+                      color: AppTheme.primaryTextColor,
+                      fontSize: 13,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  )
+                else
+                  Text(
+                    "Sin datos",
+                    style: TextStyle(
+                      color: AppTheme.primaryTextColor,
+                      fontSize: 13,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
-                ),
               ],
             ),
           );
@@ -946,26 +1019,20 @@ class _ProgresoPageState extends State<ProgresoPage> with AutomaticKeepAliveClie
         child: Stack(
           alignment: Alignment.center,
           children: [
-            SizedBox(
-              width: 105,
-              height: 105,
-              child: RepaintBoundary(
-                key: _ringChartKey,
-                child: CustomPaint(
-                  painter: SegmentRingPainter(
-                    segments: segments,
-                    trackColor: AppTheme.surfaceColor,
-                  ),
-                ),
-              ),
+            AnimatedSegmentRing(
+              repaintKey: _ringChartKey,
+              segments: segments,
+              trackColor: AppTheme.surfaceColor,
             ),
             AnimatedSwitcher(
-              duration: const Duration(milliseconds: 220),
+              duration: MediaQuery.disableAnimationsOf(context)
+                  ? Duration.zero
+                  : const Duration(milliseconds: 220),
               switchInCurve: Curves.easeOutCubic,
-              switchOutCurve: Curves.easeInCubic,
+              switchOutCurve: Curves.easeOutCubic,
               transitionBuilder: (child, animation) {
                 return ScaleTransition(
-                  scale: Tween<double>(begin: 0.88, end: 1.0).animate(animation),
+                  scale: Tween<double>(begin: 0.92, end: 1.0).animate(animation),
                   child: FadeTransition(opacity: animation, child: child),
                 );
               },
@@ -984,46 +1051,62 @@ class _ProgresoPageState extends State<ProgresoPage> with AutomaticKeepAliveClie
         ),
       );
 
-      String headlineValue;
-      String headlineTotal;
+      int headlineNumericValue;
       String headlineSubtitle;
       Color headlineColor;
 
       if (_selectedStatusFilter != null) {
-        headlineTotal = " / $programadas dosis";
         switch (_selectedStatusFilter!) {
           case DoseStatus.tomada:
-            headlineValue = "$tomadas";
+            headlineNumericValue = tomadas;
             headlineSubtitle = isEs ? "Dosis tomadas a tiempo" : "Doses taken on time";
             headlineColor = AppTheme.successColor;
             break;
           case DoseStatus.omitida:
-            headlineValue = "$omitidas";
+            headlineNumericValue = omitidas;
             headlineSubtitle = isEs ? "Dosis omitidas en el periodo" : "Missed doses in period";
             headlineColor = AppTheme.errorColor;
             break;
           case DoseStatus.aplazada:
-            headlineValue = "$aplazadas";
+            headlineNumericValue = aplazadas;
             headlineSubtitle = isEs ? "Dosis pospuestas" : "Postponed doses";
             headlineColor = Colors.orange;
             break;
           case DoseStatus.notificada:
-            headlineValue = "$notificadas";
+            headlineNumericValue = notificadas;
             headlineSubtitle = isEs ? "Dosis por confirmar" : "Pending confirmation";
             headlineColor = Colors.amber;
             break;
           case DoseStatus.pendiente:
-            headlineValue = "0";
+            headlineNumericValue = 0;
             headlineSubtitle = isEs ? "Dosis pendientes" : "Pending doses";
             headlineColor = Colors.grey;
             break;
         }
       } else {
-        headlineValue = "$tomadas";
-        headlineTotal = " / $programadas dosis";
+        headlineNumericValue = tomadas;
         headlineSubtitle = isEs ? "Dosis tomadas a tiempo" : "Doses taken on time";
         headlineColor = AppTheme.primaryTextColor;
       }
+
+      final targetReached = percentage != null && percentage >= 80;
+      final targetBadgeLabel = targetReached
+          ? (isEs ? "Meta clínica superada (80%)" : (isPt ? "Meta clínica atingida (80%)" : "Target reached (80%)"))
+          : (isEs ? "Meta clínica: 80%" : (isPt ? "Meta clínica: 80%" : "Clinical target: 80%"));
+      final targetHelperText = percentage == null
+          ? null
+          : (percentage >= 80
+              ? (isEs
+                  ? "¡Excelente constancia! Estás superando el objetivo clínico recomendado."
+                  : (isPt
+                      ? "Excelente constância! Você está superando a meta clínica recomendada."
+                      : "Outstanding discipline! You are exceeding the recommended clinical target."))
+              : (isEs
+                  ? "Faltan ${(programadas * 0.8 - tomadas).ceil().clamp(1, programadas)} dosis a tiempo para alcanzar la meta clínica del 80%."
+                  : (isPt
+                      ? "Faltam ${(programadas * 0.8 - tomadas).ceil().clamp(1, programadas)} doses no horário para atingir a meta clínica de 80%."
+                      : "Take ${(programadas * 0.8 - tomadas).ceil().clamp(1, programadas)} more on-time doses to reach the 80% clinical goal.")));
+      final disableAnims = MediaQuery.disableAnimationsOf(context);
 
       legendWidget = Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1033,8 +1116,9 @@ class _ProgresoPageState extends State<ProgresoPage> with AutomaticKeepAliveClie
             crossAxisAlignment: CrossAxisAlignment.baseline,
             textBaseline: TextBaseline.alphabetic,
             children: [
-              Text(
-                headlineValue,
+              AnimatedMetricNumber(
+                value: headlineNumericValue.toDouble(),
+                formatter: (v) => "${v.round()}",
                 style: TextStyle(
                   color: headlineColor,
                   fontSize: 22,
@@ -1042,8 +1126,9 @@ class _ProgresoPageState extends State<ProgresoPage> with AutomaticKeepAliveClie
                   letterSpacing: -0.5,
                 ),
               ),
-              Text(
-                headlineTotal,
+              AnimatedMetricNumber(
+                value: programadas.toDouble(),
+                formatter: (v) => " / ${v.round()} dosis",
                 style: TextStyle(
                   color: AppTheme.secondaryTextColor,
                   fontSize: 13,
@@ -1053,24 +1138,32 @@ class _ProgresoPageState extends State<ProgresoPage> with AutomaticKeepAliveClie
             ],
           ),
           const SizedBox(height: 2),
-          Text(
-            headlineSubtitle,
-            style: TextStyle(
-              color: _selectedStatusFilter != null ? headlineColor : AppTheme.secondaryTextColor,
-              fontSize: 11.5,
-              fontWeight: _selectedStatusFilter != null ? FontWeight.w600 : FontWeight.w500,
+          _buildSmoothTextSwitch(
+            Text(
+              headlineSubtitle,
+              style: TextStyle(
+                color: _selectedStatusFilter != null ? headlineColor : AppTheme.secondaryTextColor,
+                fontSize: 11.5,
+                fontWeight: _selectedStatusFilter != null ? FontWeight.w600 : FontWeight.w500,
+              ),
             ),
+            key: ValueKey('headline_sub_$headlineSubtitle'),
+            slide: false,
           ),
           const SizedBox(height: 8),
-          Container(
+          AnimatedContainer(
+            duration: disableAnims
+                ? Duration.zero
+                : const Duration(milliseconds: 240),
+            curve: Curves.easeOutCubic,
             padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
             decoration: BoxDecoration(
-              color: (percentage != null && percentage >= 80)
+              color: targetReached
                   ? AppTheme.successColor.withValues(alpha: 0.14)
                   : AppTheme.primaryColor.withValues(alpha: 0.10),
               borderRadius: BorderRadius.circular(10),
               border: Border.all(
-                color: (percentage != null && percentage >= 80)
+                color: targetReached
                     ? AppTheme.successColor.withValues(alpha: 0.3)
                     : AppTheme.primaryColor.withValues(alpha: 0.2),
               ),
@@ -1079,23 +1172,21 @@ class _ProgresoPageState extends State<ProgresoPage> with AutomaticKeepAliveClie
               mainAxisSize: MainAxisSize.min,
               children: [
                 AppIcon(
-icon: (percentage != null && percentage >= 80)
+                  icon: targetReached
                       ? HugeIcons.strokeRoundedCheckmarkBadge01
                       : HugeIcons.strokeRoundedFlag01,
-size: 13,
-color: (percentage != null && percentage >= 80)
+                  size: 13,
+                  color: targetReached
                       ? AppTheme.successColor
                       : AppTheme.primaryColor,
-),
+                ),
                 const SizedBox(width: 5),
                 Text(
-                  (percentage != null && percentage >= 80)
-                      ? (isEs ? "Meta clínica superada (80%)" : (isPt ? "Meta clínica atingida (80%)" : "Target reached (80%)"))
-                      : (isEs ? "Meta clínica: 80%" : (isPt ? "Meta clínica: 80%" : "Clinical target: 80%")),
+                  targetBadgeLabel,
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.bold,
-                    color: (percentage != null && percentage >= 80)
+                    color: targetReached
                         ? AppTheme.successColor
                         : AppTheme.primaryColor,
                   ),
@@ -1104,28 +1195,22 @@ color: (percentage != null && percentage >= 80)
             ),
           ),
           const SizedBox(height: 10),
-          if (percentage != null)
+          if (targetHelperText != null)
             Padding(
               padding: const EdgeInsets.only(top: 2),
-              child: Text(
-                percentage >= 80
-                    ? (isEs
-                        ? "¡Excelente constancia! Estás superando el objetivo clínico recomendado."
-                        : (isPt
-                            ? "Excelente constância! Você está superando a meta clínica recomendada."
-                            : "Outstanding discipline! You are exceeding the recommended clinical target."))
-                    : (isEs
-                        ? "Faltan ${(programadas * 0.8 - tomadas).ceil().clamp(1, programadas)} dosis a tiempo para alcanzar la meta clínica del 80%."
-                        : (isPt
-                            ? "Faltam ${(programadas * 0.8 - tomadas).ceil().clamp(1, programadas)} doses no horário para atingir a meta clínica de 80%."
-                            : "Take ${(programadas * 0.8 - tomadas).ceil().clamp(1, programadas)} more on-time doses to reach the 80% clinical goal.")),
-                style: TextStyle(
-                  fontSize: 11.5,
-                  color: AppTheme.secondaryTextColor,
-                  height: 1.35,
+              child: _buildSmoothTextSwitch(
+                Text(
+                  targetHelperText,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    color: AppTheme.secondaryTextColor,
+                    height: 1.35,
+                  ),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                 ),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
+                key: ValueKey('target_helper_$targetHelperText'),
+                slide: false,
               ),
             ),
         ],
@@ -1205,8 +1290,10 @@ color: (percentage != null && percentage >= 80)
 
   Widget _buildKpiCard({
     required String title,
-    required String value,
+    required int numericValue,
     required String subtitle,
+    double? subtitlePercent,
+    String? subtitleSuffix,
     required AppIconData icon,
     required Color color,
     VoidCallback? onTap,
@@ -1215,6 +1302,7 @@ color: (percentage != null && percentage >= 80)
     final pref = context.watch<PreferenceNotifier>();
     final showBorder = pref.showCardBorder || pref.highContrast || isActiveFilter;
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final disableAnimations = MediaQuery.disableAnimationsOf(context);
     final cardGradient = LinearGradient(
       begin: Alignment.topLeft,
       end: Alignment.bottomRight,
@@ -1233,7 +1321,9 @@ color: (percentage != null && percentage >= 80)
       onTap: onTap,
       scaleFactor: 0.96,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
+        duration: disableAnimations
+            ? Duration.zero
+            : const Duration(milliseconds: 200),
         curve: Curves.easeOutCubic,
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
@@ -1285,8 +1375,9 @@ color: (percentage != null && percentage >= 80)
               ],
             ),
             const SizedBox(height: 6),
-            Text(
-              value,
+            AnimatedMetricNumber(
+              value: numericValue.toDouble(),
+              formatter: (v) => '${v.round()}',
               style: TextStyle(
                 fontSize: 22,
                 fontWeight: FontWeight.bold,
@@ -1299,16 +1390,28 @@ color: (percentage != null && percentage >= 80)
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Flexible(
-                  child: Text(
-                    subtitle,
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      color: color,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
+                  child: subtitlePercent != null && subtitleSuffix != null
+                      ? AnimatedMetricNumber(
+                          value: subtitlePercent,
+                          formatter: (v) => '${v.round()}% $subtitleSuffix',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: color,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        )
+                      : Text(
+                          subtitle,
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: color,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                 ),
                 if (isActiveFilter)
                   Container(
@@ -1387,10 +1490,11 @@ color: (percentage != null && percentage >= 80)
             Expanded(
               child: _buildKpiCard(
                 title: isEs ? 'Tomadas' : (l10n?.taken ?? 'Tomadas'),
-                value: '$tomadas',
-                subtitle: programadas > 0
-                    ? "${((tomadas / programadas) * 100).round()}% ${isEs ? 'a tiempo' : 'on time'}"
-                    : (isEs ? "Sin dosis" : "No doses"),
+                numericValue: tomadas,
+                subtitle: isEs ? "Sin dosis" : "No doses",
+                subtitlePercent:
+                    programadas > 0 ? (tomadas / programadas) * 100 : null,
+                subtitleSuffix: isEs ? 'a tiempo' : 'on time',
                 icon: HugeIcons.strokeRoundedCheckmarkCircle02,
                 color: AppTheme.successColor,
                 isActiveFilter: _selectedStatusFilter == DoseStatus.tomada,
@@ -1401,10 +1505,11 @@ color: (percentage != null && percentage >= 80)
             Expanded(
               child: _buildKpiCard(
                 title: isEs ? 'Omitidas' : (l10n?.skipped ?? 'Omitidas'),
-                value: '$omitidas',
-                subtitle: programadas > 0
-                    ? "${((omitidas / programadas) * 100).round()}% ${isEs ? 'sin tomar' : 'missed'}"
-                    : (isEs ? "Sin dosis" : "No doses"),
+                numericValue: omitidas,
+                subtitle: isEs ? "Sin dosis" : "No doses",
+                subtitlePercent:
+                    programadas > 0 ? (omitidas / programadas) * 100 : null,
+                subtitleSuffix: isEs ? 'sin tomar' : 'missed',
                 icon: HugeIcons.strokeRoundedCancelCircle,
                 color: AppTheme.errorColor,
                 isActiveFilter: _selectedStatusFilter == DoseStatus.omitida,
@@ -1419,7 +1524,7 @@ color: (percentage != null && percentage >= 80)
             Expanded(
               child: _buildKpiCard(
                 title: isEs ? 'Aplazadas' : (l10n?.doseStatusSnoozed ?? 'Aplazadas'),
-                value: '$aplazadas',
+                numericValue: aplazadas,
                 subtitle: aplazadas > 0
                     ? (isEs ? "Pospuestas" : "Postponed")
                     : (isEs ? "Sin retrasos" : "On schedule"),
@@ -1433,7 +1538,7 @@ color: (percentage != null && percentage >= 80)
             Expanded(
               child: _buildKpiCard(
                 title: isEs ? 'Notificadas' : (l10n?.doseStatusNotified ?? 'Notificadas'),
-                value: '$notificadas',
+                numericValue: notificadas,
                 subtitle: notificadas > 0
                     ? (isEs ? "Por confirmar" : "Pending action")
                     : (isEs ? "Al día" : "Up to date"),
@@ -1709,8 +1814,13 @@ color: Color(0xFFFF6B00),
                       ],
                     ),
                     const SizedBox(height: 8),
-                    Text(
-                      l10n?.streakDays(racha) ?? "$racha ${racha == 1 ? 'día' : 'días'}",
+                    AnimatedMetricNumber(
+                      value: racha.toDouble(),
+                      formatter: (v) {
+                        final rounded = v.round();
+                        return l10n?.streakDays(rounded) ??
+                            "$rounded ${rounded == 1 ? 'día' : 'días'}";
+                      },
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
@@ -1733,7 +1843,11 @@ color: Color(0xFFFF6B00),
                       children: List.generate(7, (i) {
                         final bool isActive = racha > 0 && i < racha.clamp(0, 7);
                         return Expanded(
-                          child: Container(
+                          child: AnimatedContainer(
+                            duration: MediaQuery.disableAnimationsOf(context)
+                                ? Duration.zero
+                                : const Duration(milliseconds: 240),
+                            curve: Curves.easeOutCubic,
                             height: 3.5,
                             margin: EdgeInsets.only(right: i < 6 ? 4 : 0),
                             decoration: BoxDecoration(
@@ -1760,7 +1874,11 @@ color: Color(0xFFFF6B00),
               onTap: canOpenAnalysis
                   ? () => OmissionAnalysisSheet.show(context, tratamientos)
                   : null,
-              child: Container(
+              child: AnimatedContainer(
+                duration: MediaQuery.disableAnimationsOf(context)
+                    ? Duration.zero
+                    : const Duration(milliseconds: 240),
+                curve: Curves.easeOutCubic,
                 decoration: BoxDecoration(
                   gradient: insightGradient,
                   borderRadius: BorderRadius.circular(20),
@@ -1771,76 +1889,84 @@ color: Color(0xFFFF6B00),
                 ),
                 child: Padding(
                   padding: const EdgeInsets.all(14),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.all(6),
-                            decoration: BoxDecoration(
-                              color: insightColor.withValues(alpha: 0.12),
-                              borderRadius: BorderRadius.circular(9),
-                            ),
-                            child: AppIcon(icon: insightIcon, color: insightColor, size: 17),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              insightTitle,
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.bold,
-                                color: AppTheme.primaryTextColor,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                          if (canOpenAnalysis)
-                            AppIcon(
-icon: HugeIcons.strokeRoundedArrowRight01,
-size: 18,
-color: AppTheme.secondaryTextColor.withValues(alpha: 0.7),
-),
-                        ],
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        insightText,
-                        style: TextStyle(
-                          fontSize: 10.5,
-                          color: AppTheme.secondaryTextColor,
-                          height: 1.3,
-                        ),
-                        maxLines: 3,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      if (canOpenAnalysis) ...[
-                        const SizedBox(height: 4),
+                  child: AnimatedSwitcher(
+                    duration: MediaQuery.disableAnimationsOf(context)
+                        ? Duration.zero
+                        : const Duration(milliseconds: 220),
+                    switchInCurve: Curves.easeOutCubic,
+                    switchOutCurve: Curves.easeOutCubic,
+                    child: Column(
+                      key: ValueKey('insight_$insightTitle|$insightText'),
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
                         Row(
-                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
-                            Text(
-                              isEs ? "Ver análisis horario" : (isPt ? "Ver análise horária" : "View time analysis"),
-                              style: TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.bold,
-                                color: insightColor,
+                            Container(
+                              padding: const EdgeInsets.all(6),
+                              decoration: BoxDecoration(
+                                color: insightColor.withValues(alpha: 0.12),
+                                borderRadius: BorderRadius.circular(9),
+                              ),
+                              child: AppIcon(icon: insightIcon, color: insightColor, size: 17),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                insightTitle,
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.bold,
+                                  color: AppTheme.primaryTextColor,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                               ),
                             ),
-                            const SizedBox(width: 2),
-                            AppIcon(
-icon: HugeIcons.strokeRoundedArrowRight02,
-size: 11,
-color: insightColor,
-),
+                            if (canOpenAnalysis)
+                              AppIcon(
+                                icon: HugeIcons.strokeRoundedArrowRight01,
+                                size: 18,
+                                color: AppTheme.secondaryTextColor.withValues(alpha: 0.7),
+                              ),
                           ],
                         ),
+                        const SizedBox(height: 6),
+                        Text(
+                          insightText,
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            color: AppTheme.secondaryTextColor,
+                            height: 1.3,
+                          ),
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        if (canOpenAnalysis) ...[
+                          const SizedBox(height: 4),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                isEs ? "Ver análisis horario" : (isPt ? "Ver análise horária" : "View time analysis"),
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold,
+                                  color: insightColor,
+                                ),
+                              ),
+                              const SizedBox(width: 2),
+                              AppIcon(
+                                icon: HugeIcons.strokeRoundedArrowRight02,
+                                size: 11,
+                                color: insightColor,
+                              ),
+                            ],
+                          ),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
                 ),
               ),
@@ -2368,12 +2494,16 @@ color: AppTheme.secondaryTextColor.withValues(alpha: 0.6),
                     overflow: TextOverflow.ellipsis,
                   ),
                   const SizedBox(height: 2),
-                  Text(
-                    isEs
-                        ? "${activeTreatments.length} ${activeTreatments.length == 1 ? 'medicamento activo' : 'medicamentos activos'} en este periodo"
-                        : (isPt
-                            ? "${activeTreatments.length} ${activeTreatments.length == 1 ? 'medicamento ativo' : 'medicamentos ativos'} no período"
-                            : "${activeTreatments.length} active ${activeTreatments.length == 1 ? 'medication' : 'medications'} in period"),
+                  AnimatedMetricNumber(
+                    value: activeTreatments.length.toDouble(),
+                    formatter: (v) {
+                      final n = v.round();
+                      return isEs
+                          ? "$n ${n == 1 ? 'medicamento activo' : 'medicamentos activos'} en este periodo"
+                          : (isPt
+                              ? "$n ${n == 1 ? 'medicamento ativo' : 'medicamentos ativos'} no período"
+                              : "$n active ${n == 1 ? 'medication' : 'medications'} in period");
+                    },
                     style: TextStyle(
                       color: AppTheme.secondaryTextColor,
                       fontSize: 12,
@@ -2489,24 +2619,34 @@ color: AppTheme.secondaryTextColor,
           ],
         ),
         const SizedBox(height: 12),
-        ...displayTreatments.map((t) {
-          final stats = treatmentStatsMap[t.id] ?? _calcularEstadisticas(t, dateRange);
-          final isExpanded = _expandedTreatments.contains(t.id);
-          return TreatmentAccordionCard(
-            tratamiento: t,
-            stats: stats,
-            isExpanded: isExpanded,
-            onToggle: () {
-              setState(() {
-                if (isExpanded) {
-                  _expandedTreatments.remove(t.id);
-                } else {
-                  _expandedTreatments.add(t.id);
-                }
-              });
-            },
-          );
-        }),
+        AnimatedSize(
+          duration: MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : const Duration(milliseconds: 280),
+          curve: Curves.easeOutCubic,
+          alignment: Alignment.topCenter,
+          child: Column(
+            children: displayTreatments.map((t) {
+              final stats = treatmentStatsMap[t.id] ?? _calcularEstadisticas(t, dateRange);
+              final isExpanded = _expandedTreatments.contains(t.id);
+              return TreatmentAccordionCard(
+                key: ValueKey(t.id),
+                tratamiento: t,
+                stats: stats,
+                isExpanded: isExpanded,
+                onToggle: () {
+                  setState(() {
+                    if (isExpanded) {
+                      _expandedTreatments.remove(t.id);
+                    } else {
+                      _expandedTreatments.add(t.id);
+                    }
+                  });
+                },
+              );
+            }).toList(),
+          ),
+        ),
         if (hasMore)
           Padding(
             padding: const EdgeInsets.only(top: 4, bottom: 8),
@@ -2813,8 +2953,9 @@ color: AppTheme.primaryColor,
                 color: isSelected ? color.withValues(alpha: 0.25) : AppTheme.secondaryTextColor.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(8),
               ),
-              child: Text(
-                '$count',
+              child: AnimatedMetricNumber(
+                value: count.toDouble(),
+                formatter: (v) => '${v.round()}',
                 style: TextStyle(
                   fontSize: 10.5,
                   fontWeight: FontWeight.bold,
@@ -2906,22 +3047,31 @@ color: AppTheme.primaryColor,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      title,
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 16,
-                        color: AppTheme.primaryTextColor,
+                    _buildSmoothTextSwitch(
+                      Text(
+                        title,
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 16,
+                          color: AppTheme.primaryTextColor,
+                        ),
                       ),
+                      key: ValueKey('timeline_title_${_selectedInterval.name}'),
                     ),
                     const SizedBox(height: 2),
-                    Text(
-                      selectedFilterDate != null
-                          ? "${DateFormat('EEEE d MMMM', isEs ? 'es_ES' : (isPt ? 'pt_BR' : 'en_US')).format(selectedFilterDate)} · ${displayDoses.length} ${displayDoses.length == 1 ? 'dosis' : 'dosis'}"
-                          : (_selectedStatusFilter != null
-                              ? "${displayDoses.length} de $totalCount dosis"
-                              : (l10n?.dosesInPeriod(doses.length) ?? "${doses.length} dosis en periodo")),
-                      style: TextStyle(color: AppTheme.primaryColor, fontSize: 12, fontWeight: FontWeight.w600),
+                    _buildSmoothTextSwitch(
+                      Text(
+                        selectedFilterDate != null
+                            ? "${DateFormat('EEEE d MMMM', isEs ? 'es_ES' : (isPt ? 'pt_BR' : 'en_US')).format(selectedFilterDate)} · ${displayDoses.length} ${displayDoses.length == 1 ? 'dosis' : 'dosis'}"
+                            : (_selectedStatusFilter != null
+                                ? "${displayDoses.length} de $totalCount dosis"
+                                : (l10n?.dosesInPeriod(doses.length) ?? "${doses.length} dosis en periodo")),
+                        style: TextStyle(color: AppTheme.primaryColor, fontSize: 12, fontWeight: FontWeight.w600),
+                      ),
+                      key: ValueKey(
+                        'timeline_sub_${_selectedInterval.name}_${selectedFilterDate?.toIso8601String()}_${_selectedStatusFilter?.name}_${displayDoses.length}_${doses.length}',
+                      ),
+                      slide: false,
                     ),
                   ],
                 ),
@@ -2972,41 +3122,56 @@ color: AppTheme.primaryColor,
             ],
           ),
           const SizedBox(height: 16),
-          if (_selectedInterval == ProgresoInterval.semana) ...[
-            _buildWeeklyHabitStrip(sortedDoses),
-            if (selectedFilterDate != null)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 14),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      isEs ? "Dosis de este día:" : (isPt ? "Doses deste dia:" : "Doses on this day:"),
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: AppTheme.secondaryTextColor,
-                      ),
-                    ),
-                    InkWell(
-                      onTap: () {
-                        setState(() {
-                          _selectedTimelineDayIndex = null;
-                        });
-                      },
-                      child: Text(
-                        isEs ? "Ver toda la semana" : (isPt ? "Ver toda a semana" : "View full week"),
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                          color: AppTheme.primaryColor,
+          AnimatedSize(
+            duration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : const Duration(milliseconds: 260),
+            curve: Curves.easeOutCubic,
+            alignment: Alignment.topCenter,
+            child: _selectedInterval == ProgresoInterval.semana
+                ? Column(
+                    key: const ValueKey('weekly_habit_strip_visible'),
+                    children: [
+                      _buildWeeklyHabitStrip(sortedDoses),
+                      if (selectedFilterDate != null)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 14),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                isEs ? "Dosis de este día:" : (isPt ? "Doses deste dia:" : "Doses on this day:"),
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppTheme.secondaryTextColor,
+                                ),
+                              ),
+                              InkWell(
+                                onTap: () {
+                                  setState(() {
+                                    _selectedTimelineDayIndex = null;
+                                  });
+                                },
+                                child: Text(
+                                  isEs ? "Ver toda la semana" : (isPt ? "Ver toda a semana" : "View full week"),
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.bold,
+                                    color: AppTheme.primaryColor,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-          ],
+                    ],
+                  )
+                : const SizedBox(
+                    key: ValueKey('weekly_habit_strip_hidden'),
+                    width: double.infinity,
+                  ),
+          ),
           if (dayFilteredDoses.isNotEmpty && (takenCount > 0 || missedCount > 0 || snoozedCount > 0 || notifiedCount > 0)) ...[
             Padding(
               padding: const EdgeInsets.only(bottom: 6),
@@ -3070,21 +3235,50 @@ color: AppTheme.primaryColor,
               ),
             ),
           ],
-          if (displayDoses.isEmpty)
-            Center(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                child: Text(
-                  _selectedStatusFilter != null
-                      ? (isEs ? "No hay dosis con este estado." : "No doses with this status.")
-                      : (selectedFilterDate != null
-                          ? (isEs ? "No hay dosis programadas para este día." : "No doses scheduled for this day.")
-                          : (l10n?.calendarNoEvents ?? "No hay dosis programadas para este periodo.")),
-                  style: TextStyle(color: AppTheme.secondaryTextColor, fontSize: 13),
-                ),
-              ),
-            )
-          else ...[
+          AnimatedSize(
+            duration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : const Duration(milliseconds: 260),
+            curve: Curves.easeOutCubic,
+            alignment: Alignment.topCenter,
+            child: AnimatedSwitcher(
+              duration: MediaQuery.disableAnimationsOf(context)
+                  ? Duration.zero
+                  : const Duration(milliseconds: 220),
+              switchInCurve: Curves.easeOutCubic,
+              switchOutCurve: Curves.easeOutCubic,
+              layoutBuilder: (currentChild, previousChildren) {
+                return Stack(
+                  alignment: Alignment.topCenter,
+                  children: [
+                    ...previousChildren,
+                    if (currentChild != null) currentChild,
+                  ],
+                );
+              },
+              child: displayDoses.isEmpty
+                  ? Center(
+                      key: ValueKey(
+                        'timeline_empty_${_selectedInterval.name}_${_selectedStatusFilter?.name}_$_selectedTimelineDayIndex',
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        child: Text(
+                          _selectedStatusFilter != null
+                              ? (isEs ? "No hay dosis con este estado." : "No doses with this status.")
+                              : (selectedFilterDate != null
+                                  ? (isEs ? "No hay dosis programadas para este día." : "No doses scheduled for this day.")
+                                  : (l10n?.calendarNoEvents ?? "No hay dosis programadas para este periodo.")),
+                          style: TextStyle(color: AppTheme.secondaryTextColor, fontSize: 13),
+                        ),
+                      ),
+                    )
+                  : Column(
+                      key: ValueKey(
+                        'timeline_list_${_selectedInterval.name}_${_selectedStatusFilter?.name}_${_selectedTimelineDayIndex}_${_isSortAscending}_${displayDoses.length}',
+                      ),
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
             ...visibleDoses.asMap().entries.map((entry) {
               final index = entry.key;
               final dose = entry.value;
@@ -3310,7 +3504,10 @@ color: AppTheme.primaryColor.withValues(alpha: 0.75),
                 ),
               ),
             ],
-          ],
+                      ],
+                    ),
+            ),
+          ),
         ],
       ),
     );
@@ -3642,13 +3839,23 @@ color: AppTheme.primaryColor.withValues(alpha: 0.75),
                                               fontSize: 13,
                                             ),
                                           ),
-                                          Text(
-                                            pct != null ? "${pct.round()}% de adherencia" : "Sin datos",
-                                            style: TextStyle(
-                                              color: AppTheme.secondaryTextColor,
-                                              fontSize: 12,
+                                          if (pct != null)
+                                            AnimatedMetricNumber(
+                                              value: pct,
+                                              formatter: (v) => "${v.round()}% de adherencia",
+                                              style: TextStyle(
+                                                color: AppTheme.secondaryTextColor,
+                                                fontSize: 12,
+                                              ),
+                                            )
+                                          else
+                                            Text(
+                                              "Sin datos",
+                                              style: TextStyle(
+                                                color: AppTheme.secondaryTextColor,
+                                                fontSize: 12,
+                                              ),
                                             ),
-                                          ),
                                         ],
                                       ),
                                     ),
@@ -3656,24 +3863,51 @@ color: AppTheme.primaryColor.withValues(alpha: 0.75),
                                       crossAxisAlignment: CrossAxisAlignment.end,
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
-                                        Text(
-                                          pProg > 0 ? "$pTomadas de $pProg dosis" : "0 dosis",
-                                          style: TextStyle(
-                                            color: AppTheme.primaryTextColor,
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.w600,
+                                        if (pProg > 0)
+                                          AnimatedMetricNumber(
+                                            value: pTomadas.toDouble(),
+                                            formatter: (v) => "${v.round()} de $pProg dosis",
+                                            style: TextStyle(
+                                              color: AppTheme.primaryTextColor,
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          )
+                                        else
+                                          Text(
+                                            "0 dosis",
+                                            style: TextStyle(
+                                              color: AppTheme.primaryTextColor,
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w600,
+                                            ),
                                           ),
-                                        ),
                                         const SizedBox(height: 6),
                                         SizedBox(
                                           width: 70,
                                           height: 6,
                                           child: ClipRRect(
                                             borderRadius: BorderRadius.circular(3),
-                                            child: LinearProgressIndicator(
-                                              value: (pct != null && pProg > 0) ? (pct / 100).clamp(0.0, 1.0) : 0.0,
-                                              backgroundColor: profileColor.withValues(alpha: 0.15),
-                                              valueColor: AlwaysStoppedAnimation<Color>(profileColor),
+                                            child: TweenAnimationBuilder<double>(
+                                              tween: Tween<double>(
+                                                begin: (pct != null && pProg > 0)
+                                                    ? (pct / 100).clamp(0.0, 1.0)
+                                                    : 0.0,
+                                                end: (pct != null && pProg > 0)
+                                                    ? (pct / 100).clamp(0.0, 1.0)
+                                                    : 0.0,
+                                              ),
+                                              duration: reduceMotion
+                                                  ? Duration.zero
+                                                  : const Duration(milliseconds: 300),
+                                              curve: Curves.easeOutCubic,
+                                              builder: (context, value, _) {
+                                                return LinearProgressIndicator(
+                                                  value: value,
+                                                  backgroundColor: profileColor.withValues(alpha: 0.15),
+                                                  valueColor: AlwaysStoppedAnimation<Color>(profileColor),
+                                                );
+                                              },
                                             ),
                                           ),
                                         ),
@@ -3702,8 +3936,9 @@ color: AppTheme.primaryColor.withValues(alpha: 0.75),
                                   color: AppTheme.primaryTextColor,
                                 ),
                               ),
-                              Text(
-                                adherencia != null ? "${adherencia.round()}%" : "0%",
+                              AnimatedMetricNumber(
+                                value: adherencia ?? 0.0,
+                                formatter: (v) => "${v.round()}%",
                                 style: TextStyle(
                                   fontSize: 14,
                                   fontWeight: FontWeight.w600,
@@ -3725,33 +3960,40 @@ color: AppTheme.primaryColor.withValues(alpha: 0.75),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(
-                                  _selectedInterval == ProgresoInterval.semana 
-                                      ? (l10n?.complianceWeekly ?? "Cumplimiento de la semana")
-                                      : _selectedInterval == ProgresoInterval.mes
-                                          ? (l10n?.complianceMonthly ?? "Cumplimiento del mes")
-                                          : _selectedInterval == ProgresoInterval.anio
-                                              ? (l10n?.complianceYearly ?? "Cumplimiento del año")
-                                              : (l10n?.complianceHistorical ?? "Cumplimiento histórico"),
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 15,
-                                    color: AppTheme.primaryTextColor,
+                                _buildSmoothTextSwitch(
+                                  Text(
+                                    _selectedInterval == ProgresoInterval.semana 
+                                        ? (l10n?.complianceWeekly ?? "Cumplimiento de la semana")
+                                        : _selectedInterval == ProgresoInterval.mes
+                                            ? (l10n?.complianceMonthly ?? "Cumplimiento del mes")
+                                            : _selectedInterval == ProgresoInterval.anio
+                                                ? (l10n?.complianceYearly ?? "Cumplimiento del año")
+                                                : (l10n?.complianceHistorical ?? "Cumplimiento histórico"),
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 15,
+                                      color: AppTheme.primaryTextColor,
+                                    ),
                                   ),
+                                  key: ValueKey('chart_title_${_selectedInterval.name}'),
                                 ),
                                 const SizedBox(height: 4),
-                                Text(
-                                  _selectedInterval == ProgresoInterval.semana 
-                                      ? (l10n?.complianceWeeklySubtitle ?? "Porcentaje de tomas por día")
-                                      : _selectedInterval == ProgresoInterval.mes
-                                          ? (l10n?.complianceMonthlySubtitle ?? "Porcentaje de tomas por bloques de 5 días")
-                                          : _selectedInterval == ProgresoInterval.anio
-                                              ? (l10n?.complianceYearlySubtitle ?? "Porcentaje de tomas por mes")
-                                              : (l10n?.complianceHistoricalSubtitle ?? "Porcentaje de tomas en los últimos 6 meses"),
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: AppTheme.secondaryTextColor,
+                                _buildSmoothTextSwitch(
+                                  Text(
+                                    _selectedInterval == ProgresoInterval.semana 
+                                        ? (l10n?.complianceWeeklySubtitle ?? "Porcentaje de tomas por día")
+                                        : _selectedInterval == ProgresoInterval.mes
+                                            ? (l10n?.complianceMonthlySubtitle ?? "Porcentaje de tomas por bloques de 5 días")
+                                            : _selectedInterval == ProgresoInterval.anio
+                                                ? (l10n?.complianceYearlySubtitle ?? "Porcentaje de tomas por mes")
+                                                : (l10n?.complianceHistoricalSubtitle ?? "Porcentaje de tomas en los últimos 6 meses"),
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: AppTheme.secondaryTextColor,
+                                    ),
                                   ),
+                                  key: ValueKey('chart_sub_${_selectedInterval.name}'),
+                                  slide: false,
                                 ),
                                 const SizedBox(height: 20),
                                 Builder(
@@ -3841,51 +4083,6 @@ color: AppTheme.primaryColor.withValues(alpha: 0.75),
 }
 }
 
-// A simple manual stream combiner since we don't have rxdart
-Stream<List<T>> _combineLatest<T>(List<Stream<T>> streams) {
-  if (streams.isEmpty) {
-    return Stream.value([]);
-  }
-  
-  late StreamController<List<T>> controller;
-  List<T?> currentValues = List.filled(streams.length, null);
-  List<bool> hasValue = List.filled(streams.length, false);
-  
-  controller = StreamController<List<T>>.broadcast(
-    onListen: () {
-      int completed = 0;
-      List<dynamic> subscriptions = [];
-      
-      for (int i = 0; i < streams.length; i++) {
-        subscriptions.add(streams[i].listen(
-          (value) {
-            currentValues[i] = value;
-            hasValue[i] = true;
-            if (!hasValue.contains(false)) {
-              controller.add(List<T>.from(currentValues));
-            }
-          },
-          onError: controller.addError,
-          onDone: () {
-            completed++;
-            if (completed == streams.length) {
-              controller.close();
-            }
-          },
-        ));
-      }
-      
-      controller.onCancel = () {
-        for (var sub in subscriptions) {
-          sub.cancel();
-        }
-      };
-    },
-  );
-  
-  return controller.stream;
-}
-
 /// Emil Kowalski craft: Micro-interacción física táctil (Apple style)
 /// Proporciona compresión elástica instantánea al presionar (scale down a 0.96-0.97)
 /// y rebote suave con curvas físicas (Curves.easeOutCubic) en lugar de saltos bruscos.
@@ -3965,164 +4162,5 @@ class _PressableScaleState extends State<_PressableScale> with SingleTickerProvi
         child: widget.child,
       ),
     );
-  }
-}
-
-class RingSegment {
-  final double value;
-  final Color color;
-  final DoseStatus? status;
-  final bool isSelected;
-  final bool isDimmed;
-
-  const RingSegment({
-    required this.value,
-    required this.color,
-    this.status,
-    this.isSelected = false,
-    this.isDimmed = false,
-  });
-}
-
-class SegmentRingPainter extends CustomPainter {
-  final List<RingSegment> segments;
-  final Color trackColor;
-
-  SegmentRingPainter({
-    required this.segments,
-    required this.trackColor,
-  });
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height / 2);
-    const strokeWidth = 12.0;
-    final radius = (size.width - strokeWidth) / 2;
-
-    // Background track ring
-    final trackPaint = Paint()
-      ..color = trackColor
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = strokeWidth;
-
-    canvas.drawCircle(center, radius, trackPaint);
-
-    final validSegments = segments.where((s) => s.value > 0).toList();
-    if (validSegments.isEmpty) return;
-
-    final double total = validSegments.fold(0.0, (sum, s) => sum + s.value);
-    if (total <= 0) return;
-
-    final n = validSegments.length;
-
-    if (n == 1) {
-      final seg = validSegments.first;
-      if (seg.isSelected) {
-        final glowPaint = Paint()
-          ..color = seg.color.withValues(alpha: 0.22)
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = strokeWidth + 2.5
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3.0)
-          ..strokeCap = StrokeCap.round;
-
-        canvas.drawArc(
-          Rect.fromCircle(center: center, radius: radius),
-          -pi / 2,
-          2 * pi,
-          false,
-          glowPaint,
-        );
-      }
-
-      final Color paintColor = seg.isDimmed ? seg.color.withValues(alpha: 0.32) : seg.color;
-      final double segStroke = seg.isSelected ? strokeWidth + 1.2 : (seg.isDimmed ? strokeWidth - 0.5 : strokeWidth);
-
-      final paint = Paint()
-        ..color = paintColor
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = segStroke
-        ..strokeCap = StrokeCap.round;
-
-      canvas.drawArc(
-        Rect.fromCircle(center: center, radius: radius),
-        -pi / 2,
-        2 * pi,
-        false,
-        paint,
-      );
-      return;
-    }
-
-    // Gap angle to ensure distinct rounded caps
-    final capRadiusAngle = (strokeWidth / 2) / radius;
-    final gapAngle = (2 * capRadiusAngle) + 0.08;
-    final totalGap = n * gapAngle;
-    final availableAngle = (2 * pi) - totalGap;
-
-    double currentAngle = -pi / 2;
-
-    for (final seg in validSegments) {
-      final fraction = seg.value / total;
-      final sweepAngle = (fraction * availableAngle).clamp(0.02, availableAngle);
-
-      // Sutil halo de brillo al seleccionar (delicado y equilibrado)
-      if (seg.isSelected) {
-        final glowPaint = Paint()
-          ..color = seg.color.withValues(alpha: 0.22)
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = strokeWidth + 2.5
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3.0)
-          ..strokeCap = StrokeCap.round;
-
-        canvas.drawArc(
-          Rect.fromCircle(center: center, radius: radius),
-          currentAngle + (gapAngle / 2),
-          sweepAngle,
-          false,
-          glowPaint,
-        );
-      }
-
-      final Color paintColor = seg.isDimmed
-          ? seg.color.withValues(alpha: 0.32)
-          : seg.color;
-
-      final double segStroke = seg.isSelected
-          ? strokeWidth + 1.2
-          : (seg.isDimmed ? strokeWidth - 0.5 : strokeWidth);
-
-      final segmentPaint = Paint()
-        ..color = paintColor
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = segStroke
-        ..strokeCap = StrokeCap.round;
-
-      canvas.drawArc(
-        Rect.fromCircle(center: center, radius: radius),
-        currentAngle + (gapAngle / 2),
-        sweepAngle,
-        false,
-        segmentPaint,
-      );
-
-      currentAngle += sweepAngle + gapAngle;
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant SegmentRingPainter oldDelegate) {
-    if (oldDelegate.segments.length != segments.length ||
-        oldDelegate.trackColor != trackColor) {
-      return true;
-    }
-    for (int i = 0; i < segments.length; i++) {
-      if (oldDelegate.segments[i].value != segments[i].value ||
-          oldDelegate.segments[i].color != segments[i].color ||
-          oldDelegate.segments[i].isSelected != segments[i].isSelected ||
-          oldDelegate.segments[i].isDimmed != segments[i].isDimmed) {
-        return true;
-      }
-    }
-    return false;
   }
 }

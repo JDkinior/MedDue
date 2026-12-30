@@ -296,7 +296,12 @@ void main() {
         of: title,
         matching: find.byType(Opacity),
       );
-      expect(tester.widget<Opacity>(titleOpacity).opacity, 0.5);
+      expect(tester.widget<Opacity>(titleOpacity).opacity, 0.0);
+
+      progress.value = 0.1;
+      await tester.pump();
+      expect(tester.getTopLeft(title).dy, initialY);
+      expect(tester.widget<Opacity>(titleOpacity).opacity, closeTo(0.7, 0.001));
 
       progress.value = 0.0;
       await tester.pump();
@@ -447,6 +452,51 @@ void main() {
         find.descendant(of: find.byType(ModernContentFade), matching: find.byType(Opacity)),
         findsNothing,
       );
+    });
+
+    testWidgets('scrubbing scrollProgress across blur threshold keeps Tooltip alive without multiple tickers', (tester) async {
+      final progress = ValueNotifier<double>(0.0);
+      addTearDown(progress.dispose);
+      final leadingKey = GlobalKey();
+      final actionKey = GlobalKey();
+
+      await tester.pumpWidget(
+        buildTestWidget(
+          child: Scaffold(
+            appBar: ModernAppBar(
+              encapsulateOnScroll: true,
+              scrollProgress: progress,
+              child: AppBar(
+                title: const Text('MedDue'),
+                leading: Tooltip(
+                  key: leadingKey,
+                  message: 'Menu',
+                  child: IconButton(
+                    icon: const Icon(Icons.menu),
+                    onPressed: () {},
+                  ),
+                ),
+                actions: [
+                  Tooltip(
+                    key: actionKey,
+                    message: 'Midi',
+                    child: IconButton(
+                      icon: const Icon(Icons.face),
+                      onPressed: () {},
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+
+      for (final value in [0.5, 0.0, 1.0, 0.0, 0.25, 0.02, 0.8, 0.0]) {
+        progress.value = value;
+        await tester.pump();
+        expect(tester.takeException(), isNull);
+      }
     });
   });
 }

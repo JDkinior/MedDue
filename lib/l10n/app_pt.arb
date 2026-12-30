@@ -606,7 +606,7 @@
   "helpProgramming": "Programação:",
   "helpDesign": "Design:",
   "helpTesting": "Testes:",
-  "helpSpecialThanks": "Agradecimentos especiais à Universidade de Cundinamarca unidade Ubaté por incentivar o desenvolvimento de projetos inovadores e pelo acompanhamento de professores e diretores.\n\nUniversidad de Cundinamarca\nEngenharia de Sistemas e Computação\n©Todos os Direitos Reservados\n2022-2026",
+  "helpSpecialThanks": "Agradecimentos especiais à Universidade de Cundinamarca unidade Ubaté por incentivar o desenvolvimento de projetos inovadores e pelo acompanhamento de professores e diretores.\n\nUniversidade de Cundinamarca\nEngenharia de Sistemas e Computação\n©Todos os Direitos Reservados\n2022-2026",
   "reportsEvolutionTitle": "Evolução da adesão",
   "reportsSeeMore": "Ver mais",
   "reportsBreakdownTitle": "Detalhamento por tratamento",
@@ -622,6 +622,7 @@
   "appearanceCalendarSaved": "Design de calendário salvo.",
   "appearanceInterfaceSaved": "Design de interface salvo.",
   "appearanceScreenModeTitle": "Modo de tela",
+  "appearanceSectionThemeNav": "Tema e Navegação",
   "appearanceScreenModeSubtitle": "Escolha como o aplicativo será exibido.",
   "appearanceThemeLight": "Claro",
   "appearanceThemeLightDesc": "Modo diurno",
@@ -813,7 +814,6 @@
       }
     }
   },
-
   "doseOptionsTitle": "Opções da Dose",
   "markAsTaken": "Marcar como tomada",
   "markAsTakenDesc": "Deduz do estoque automaticamente",
@@ -821,7 +821,9 @@
   "lowStockWarning": "Estoque baixo: restam {count} doses",
   "@lowStockWarning": {
     "placeholders": {
-      "count": { "type": "int" }
+      "count": {
+        "type": "int"
+      }
     }
   },
   "markAsSkipped": "Marcar como ignorada",
@@ -833,14 +835,18 @@
   "deferPlusMinutes": "+{minutes} min",
   "@deferPlusMinutes": {
     "placeholders": {
-      "minutes": { "type": "int" }
+      "minutes": {
+        "type": "int"
+      }
     }
   },
   "deferPlusOneHour": "+1 hora",
   "doseDeferredMinutes": "Dose adiada por {minutes} minutos.",
   "@doseDeferredMinutes": {
     "placeholders": {
-      "minutes": { "type": "int" }
+      "minutes": {
+        "type": "int"
+      }
     }
   },
   "editTreatment": "Editar tratamento",
@@ -850,23 +856,22 @@
   "confirmDeleteTitle": "Confirmar exclusão",
   "confirmDeleteMessage": "Tem certeza de que deseja excluir este tratamento?",
   "treatmentDeleted": "Tratamento excluído.",
-
   "whatToEdit": "O que você deseja editar?",
   "editSingleDose": "Editar apenas esta dose",
   "editSingleDoseDesc": "Alterar o horário agendado para esta dose ({time})",
   "@editSingleDoseDesc": {
     "placeholders": {
-      "time": { "type": "String" }
+      "time": {
+        "type": "String"
+      }
     }
   },
   "editFullTreatment": "Editar tratamento completo",
   "editFullTreatmentDesc": "Modificar medicamento, horários, duração e estoque",
   "doseTimeChanged": "Horário da dose alterado.",
-
   "loginToViewPrescriptions": "Faça login para ver suas receitas.",
   "errorLoadingPrescriptions": "Ocorreu um erro ao carregar as receitas.",
   "noPrescriptionsYet": "Você ainda não adicionou nenhuma receita. Adicione uma para começar!",
-
   "generalViewPets": "Visão Geral (Pets)",
   "generalViewAll": "Visão Geral (Todos)",
   "selectPet": "Selecionar Pet",
@@ -876,13 +881,554 @@
   "bannerViewingPetTreatments": "Visualizando tratamentos de: {name}",
   "@bannerViewingPetTreatments": {
     "placeholders": {
-      "name": { "type": "String" }
+      "name": {
+        "type": "String"
+      }
     }
   },
   "bannerViewingPatientSchedule": "Visualizando agenda médica de: {name}",
   "@bannerViewingPatientSchedule": {
     "placeholders": {
-      "name": { "type": "String" }
+      "name": {
+        "type": "String"
+      }
     }
-  }
+  },
+  "optionsSectionGeneral": "Geral e Personalização",
+  "optionsSectionAlerts": "Alertas e Privacidade",
+  "optionsSectionModes": "Modos Especializados",
+  "optionsSectionGuided": "Configuração Guiada",
+  "optionsMidiTitle": "Assistente IA (Midi)",
+  "optionsMidiSubtitle": "Voz neural, leitura automática, velocidade e estilo de resposta.",
+  "optionsCaregiverClinicalTitle": "Modo Clínico / Hospitalar",
+  "optionsCaregiverClinicalSubtitle": "Alertas, andares, leitos e pacientes da equipe.",
+  "optionsCaregiverFamilyTitle": "Modo Cuidador Familiar",
+  "optionsCaregiverFamilySubtitle": "Alertas e acompanhamento de familiares ou cuidadores.",
+  "optionsAnimalClinicTitle": "Modo Veterinária",
+  "optionsAnimalClinicSubtitle": "Boxes, microchip e alertas da equipe veterinária.",
+  "optionsAnimalHomeTitle": "Pets em casa",
+  "optionsAnimalHomeSubtitle": "Tratamentos e alertas para seus pets.",
+  "optionsPlanWorkspaceTitle": "Plano e Espaço de Trabalho",
+  "optionsPlanWorkspaceSubtitle": "{planName} · Alterar plano ou gerenciar equipe",
+  "@optionsPlanWorkspaceSubtitle": {
+    "placeholders": {
+      "planName": {
+        "type": "String"
+      }
+    }
+  },
+  "languageSectionInterface": "Idioma da interface",
+  "accessibilityTitle": "Acessibilidade",
+  "accessibilitySeniorEnable": "Ativar todas as ajudas (Modo Idoso)",
+  "accessibilitySeniorRestore": "Restaurar visualização padrão",
+  "accessibilitySeniorEnabledSnack": "Modo Idoso completo ativado.",
+  "accessibilitySeniorRestoredSnack": "Ajustes de acessibilidade restaurados para o modo padrão.",
+  "accessibilitySectionReadability": "Legibilidade e Contraste",
+  "accessibilityLargeTextTitle": "Texto Grande",
+  "accessibilityLargeTextDesc": "Aumenta o tamanho global das letras para facilitar a leitura.",
+  "accessibilityHighContrastTitle": "Alto Contraste",
+  "accessibilityHighContrastDesc": "Reforça o contraste de cores, textos e bordas para máxima clareza.",
+  "accessibilityCardBorderTitle": "Borda nos cartões",
+  "accessibilityCardBorderDesc": "Desenha um contorno definido ao redor de todos os cartões e blocos.",
+  "accessibilitySectionInteraction": "Interação e Simplicidade",
+  "accessibilityLargeButtonsTitle": "Botões Grandes",
+  "accessibilityLargeButtonsDesc": "Expande a altura dos botões principais (mín. 56 px) para tocar com mais precisão.",
+  "accessibilitySimplifiedTitle": "Interface Simplificada",
+  "accessibilitySimplifiedDesc": "Oculta detalhes secundários e deixa apenas o essencial: seus medicamentos e doses.",
+  "appearanceTitle": "Design e Aparência",
+  "appearanceSectionLayout": "Layout e Efeitos",
+  "appearanceScrollFadeTitle": "Desfoque suave ao rolar",
+  "appearanceScrollFadeDescModern": "Suaviza as extremidades superior e inferior das listas para evitar cortes abruptos.",
+  "appearanceScrollFadeDescClassic": "Suaviza as extremidades ao rolar (visível ao usar o estilo de navegação Moderna).",
+  "appearanceScrollFadeEnabledSnack": "Desfoque de rolagem ativado.",
+  "appearanceScrollFadeDisabledSnack": "Desfoque de rolagem desativado.",
+  "appearanceThemeSaved": "Tema salvo.",
+  "privacyTitle": "Dados e Privacidade",
+  "privacySectionScreen": "Privacidade na Tela",
+  "privacySecureScreenTitle": "Proteção contra capturas",
+  "privacySecureScreenDesc": "Bloqueia capturas de tela e oculta a prévia do MedDue ao alternar apps.",
+  "privacySecureScreenEnabledSnack": "Proteção de tela ativada (Anti-captura).",
+  "privacySecureScreenDisabledSnack": "Proteção de tela desativada.",
+  "privacySecureScreenFailedSnack": "Não foi possível alterar a proteção de tela neste dispositivo.",
+  "privacyHideMedTitle": "Ocultar medicamento na tela bloqueada",
+  "privacyHideMedDesc": "Oculta o nome do medicamento nas notificações enquanto o celular estiver bloqueado.",
+  "privacyHideMedEnabledSnack": "Nome dos medicamentos oculto na tela de bloqueio.",
+  "privacyHideMedDisabledSnack": "Nome dos medicamentos visível na tela de bloqueio.",
+  "privacySectionLegal": "Documentação Legal e Transparência",
+  "privacyLegalTitle": "Termos e Política de Privacidade",
+  "privacyLegalSubtitle": "Documentos vigentes (v{version}). Em conformidade com Google Play Health Apps e LGPD/RGPD.",
+  "@privacyLegalSubtitle": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "privacySectionData": "Gerenciamento e Exclusão de Dados",
+  "privacyClearHistoryTitle": "Excluir histórico médico",
+  "privacyClearHistorySubtitle": "Apaga permanentemente todos os seus tratamentos registrados e cancela os alarmes.",
+  "privacyClearChatsTitle": "Excluir histórico de conversas com IA",
+  "privacyClearChatsSubtitle": "Apaga todas as conversas salvas com o assistente Midi.",
+  "privacyDeleteAccountTitle": "Excluir minha conta e dados pessoais",
+  "privacyDeleteAccountSubtitle": "Exclui de forma irreversível sua conta, perfis gerenciados e todos os seus dados.",
+  "privacyHiddenMedTitle": "Medicamento agendado",
+  "privacyHiddenMedBody": "Está na hora da sua dose agendada. Desbloqueie para ver os detalhes.",
+  "notificationsTitle": "Notificações e Alarmes",
+  "notificationsDefaultPhoneAlarm": "Alarme do telefone (Padrão)",
+  "notificationsSectionMode": "Modo de Lembrete",
+  "notificationsModeAuto": "Informativo",
+  "notificationsModeActive": "Ativo",
+  "notificationsModeAlarm": "Alarme",
+  "notificationsModeUpdatedSnack": "Modo de lembrete atualizado.",
+  "notificationsSnoozeTitle": "Duração da soneca",
+  "notificationsSnoozeSavedSnack": "Tempo de soneca salvo ({minutes} min).",
+  "@notificationsSnoozeSavedSnack": {
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationsSectionSound": "Som do Alarme",
+  "notificationsSectionReliability": "Confiabilidade em Segundo Plano",
+  "notificationsTestAlarm": "Testar Alarme",
+  "midiOptionsTitle": "Assistente IA (Midi)",
+  "midiResponseStyleHeader": "Estilo de resposta",
+  "midiResponseStyleDesc": "Escolha quão detalhadas você quer as respostas do Midi.",
+  "midiStyleConcise": "Conciso",
+  "midiStyleBalanced": "Equilibrado",
+  "midiStyleDetailed": "Detalhado",
+  "midiVoiceSectionHeader": "Voz neural e leitura",
+  "midiAutoReadLabel": "Leitura automática",
+  "midiAutoReadVoiceOnly": "Somente voz",
+  "midiAutoReadAlways": "Sempre",
+  "midiAutoReadOff": "Desativado",
+  "midiSpeedLabel": "Velocidade da fala",
+  "midiSpeedCalm": "Calmo",
+  "midiSpeedNatural": "Natural",
+  "midiSpeedAgile": "Ágil",
+  "midiPreferredVoiceHeader": "Voz neural preferida",
+  "midiVoiceAutoTitle": "Automática (Recomendada)",
+  "midiVoiceAutoSubtitle": "Prioriza a melhor voz neural disponível",
+  "midiVoiceAutoBadge": "Auto",
+  "midiVoiceEmpty": "Nenhuma voz adicional detectada neste dispositivo. O Midi usará a voz padrão do sistema.",
+  "midiVoiceNeuralBadge": "Neural HD",
+  "midiVoiceLocalBadge": "Local",
+  "caregiverModeTitle": "Modo Cuidador",
+  "caregiverModeToggleTitle": "Ativar Modo Cuidador",
+  "caregiverModeToggleDesc": "Habilita o gerenciamento multi-perfil e lembretes consolidados para familiares ou pacientes.",
+  "caregiverModeActivatedSnack": "Modo Cuidador ativado.",
+  "caregiverModeActivatedReplacedSnack": "Modo Cuidador ativado (Modo Animais desativado).",
+  "caregiverModeDeactivatedSnack": "Modo Cuidador desativado.",
+  "animalModeTitle": "Modo Animais (Veterinária)",
+  "animalModeToggleTitle": "Ativar Modo Animais (Veterinária)",
+  "animalModeToggleDesc": "Adapta a interface, lembretes e fichas para pets ou pacientes veterinários.",
+  "animalModeActivatedSnack": "Modo Animais ativado.",
+  "animalModeActivatedReplacedSnack": "Modo Animais ativado (Modo Cuidador desativado).",
+  "animalModeDeactivatedSnack": "Modo Animais desativado.",
+  "emptyHiddenPersonalAnimals": "Seu perfil pessoal está oculto. Adicione um pet para começar.",
+  "emptyHiddenPersonalCaregiver": "Seu perfil pessoal está oculto. Adicione um paciente ou familiar para começar.",
+  "alarmNotificationTitle": "Hora de tomar: {med}",
+  "@alarmNotificationTitle": {
+    "placeholders": {
+      "med": {
+        "type": "String"
+      }
+    }
+  },
+  "alarmNotificationTitlePatient": "Administrar {med} a {patient}",
+  "@alarmNotificationTitlePatient": {
+    "placeholders": {
+      "med": {
+        "type": "String"
+      },
+      "patient": {
+        "type": "String"
+      }
+    }
+  },
+  "alarmNotificationBodySelf": "Por favor, confirme se você tomou sua dose.",
+  "alarmNotificationBodyDose": "É hora de administrar {dose} {unit}.",
+  "@alarmNotificationBodyDose": {
+    "placeholders": {
+      "dose": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "alarmNotificationBodyAuto": "Dose registrada automaticamente. Próxima dose em {hours} horas.",
+  "@alarmNotificationBodyAuto": {
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      }
+    }
+  },
+  "alarmLocationRoom": "Encontra-se no Quarto {room}",
+  "@alarmLocationRoom": {
+    "placeholders": {
+      "room": {
+        "type": "String"
+      }
+    }
+  },
+  "alarmLocationBox": "Encontra-se no Box/Gaiola {box}",
+  "@alarmLocationBox": {
+    "placeholders": {
+      "box": {
+        "type": "String"
+      }
+    }
+  },
+  "alarmLocationRoomShort": "Quarto {room}",
+  "@alarmLocationRoomShort": {
+    "placeholders": {
+      "room": {
+        "type": "String"
+      }
+    }
+  },
+  "alarmLocationBoxShort": "Box {box}",
+  "@alarmLocationBoxShort": {
+    "placeholders": {
+      "box": {
+        "type": "String"
+      }
+    }
+  },
+  "alarmLocationCategory": "Localização: {category}",
+  "@alarmLocationCategory": {
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "alarmRingingBadge": "MEDDUE • HORA DO MEDICAMENTO",
+  "alarmRingingTestBadge": "TESTE DO MODO ALARME",
+  "alarmDoseBadge": "Dose: {dose} {unit}",
+  "@alarmDoseBadge": {
+    "placeholders": {
+      "dose": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "alarmActionTake": "Tomar Dose",
+  "alarmActionSnooze": "Adiar ({minutes} min)",
+  "@alarmActionSnooze": {
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "alarmActionSkip": "Pular",
+  "alarmRevealMedName": "Mostrar nome",
+  "alarmHideMedName": "Ocultar nome",
+  "commonDone": "Concluído",
+  "commonNext": "Avançar",
+  "widgetAllCaughtUp": "Tudo em dia",
+  "widgetLoginToSeeDoses": "Entre para ver suas doses",
+  "widgetNoPendingToday": "Sem doses pendentes hoje",
+  "widgetTodaySummary": "Hoje: {taken}/{total} tomadas",
+  "widgetTodayShort": "{taken}/{total} hoje",
+  "widgetScheduledMedication": "Medicamento programado",
+  "widgetDoseTakenTitle": "Dose marcada como tomada!",
+  "widgetDoseTakenBody": "A dose foi registrada pelo Widget do MedDue.",
+  "widgetDoseSnoozedTitle": "Dose adiada",
+  "widgetDoseSnoozedBody": "A dose foi adiada por {minutes} minutos.",
+  "widgetDoseSkippedTitle": "Dose ignorada",
+  "widgetDoseSkippedBody": "Você pulou esta dose.",
+  "notificationsCardManagementTitle": "Gestão de doses",
+  "notificationsCardManagementSubtitle": "Escolha entre aviso discreto, notificação interativa ou despertador.",
+  "notificationsModeAutoSubtitle": "Registro automático",
+  "notificationsModeActiveSubtitle": "Com botões",
+  "notificationsModeAlarmSubtitle": "Tela cheia",
+  "notificationsModeAlarmDesc": "Modo Alarme (Recomendado): Toca continuamente e acende a tela cheia como um despertador até você confirmar ou adiar a dose.",
+  "notificationsModeActiveDesc": "Modo Ativo: Mostra uma notificação interativa com som e botões rápidos para marcar a dose como Tomada, Pulada ou Adiada.",
+  "notificationsModeAutoDesc": "Modo Informativo: Envia um aviso discreto no horário programado e registra a dose automaticamente na sua agenda.",
+  "notificationsSectionSoundSnoozeTest": "Som, Soneca e Teste",
+  "notificationsLiveSimTitle": "Simulação ao Vivo",
+  "notificationsLiveSimSubtitle": "Veja como a tela cheia do Modo Alarme ficará e soará no seu telefone.",
+  "notificationsTestAlarmButton": "Testar Modo Alarme Agora",
+  "notificationsSectionReliabilityPrivacy": "Confiabilidade do Sistema e Privacidade",
+  "notificationsReliabilityCardTitle": "Confiabilidade de Alarmes e Bateria",
+  "notificationsReliabilityCardSubtitle": "Verifique se o Android autoriza o MedDue a tocar pontualmente em segundo plano.",
+  "notificationsStatusOptimal": "Ótimo",
+  "notificationsStatusReview": "Revisar",
+  "notificationsPermissionsOk": "Bateria, notificações e alarmes exatos estão devidamente autorizados.",
+  "notificationsPermissionsMissing": "Faltam permissões essenciais ou a economia de bateria está ativa, o que pode atrasar ou silenciar alarmes.",
+  "notificationsOpenOptimizationGuide": "Abrir Guia de Otimização do Dispositivo",
+  "notificationsHideMedTitle": "Ocultar medicamento na tela de bloqueio",
+  "notificationsHideMedSubtitle": "Oculta o nome específico do medicamento nas notificações enquanto o telefone está bloqueado.",
+  "notificationsHideMedOnSnack": "Nomes de medicamentos ocultos na tela de bloqueio.",
+  "notificationsHideMedOffSnack": "Nomes de medicamentos visíveis na tela de bloqueio.",
+  "notificationsSnoozeCardTitle": "Tempo de soneca",
+  "notificationsSnoozeCardSubtitle": "Minutos que o alarme aguardará ao tocar em \"Adiar\".",
+  "notificationsSnoozeCustomOption": "Personalizado...",
+  "notificationsSnoozeCustomTitle": "Tempo personalizado",
+  "notificationsSnoozeCustomPrompt": "Digite o tempo de soneca em minutos (1 a 120):",
+  "notificationsSnoozeCustomHint": "Ex. 8",
+  "notificationsSnoozeInvalidSnack": "Digite um número válido entre 1 e 120 minutos.",
+  "notificationsAlarmSoundTitle": "Tom e Som do Alarme",
+  "notificationsAlarmSoundSubtitle": "Configure o som do Modo Alarme com tons do telefone ou personalizados do MedDue.",
+  "notificationsAlarmToneCustomBadge": "Personalizado MedDue",
+  "notificationsAlarmTonePhoneBadge": "Tom do Telefone",
+  "notificationsStopPreviewTooltip": "Parar prévia",
+  "notificationsPlayPreviewTooltip": "Ouvir tom",
+  "notificationsChangeToneButton": "Alterar Tom do Alarme",
+  "notificationsToneSelectedSnack": "Tom de alarme selecionado: {title}",
+  "notificationsModeReactivateError": "Não foi possível reativar os alarmes. Tente novamente.",
+  "calendarLoginRequired": "Entre para ver o calendário.",
+  "calendarLoadError": "Não foi possível carregar os dados.",
+  "legalPageTitle": "Termos Legais e Privacidade",
+  "legalTabTerms": "Termos de Uso",
+  "legalTabPrivacy": "Política de Privacidade",
+  "legalVersionBanner": "Versão {version} • Atualizado: {updated}",
+  "legalAcceptButton": "Entendi e Aceito os Termos",
+  "tutorialHubTitle": "Tutoriais e Guias",
+  "tutorialGuidePrevious": "Anterior",
+  "tutorialGuideGotIt": "Entendi!",
+  "pdfReportTitle": "Relatório de Adesão",
+  "pdfReportPeriod": "Período do Relatório: {interval}",
+  "pdfAdherenceRate": "Taxa de Adesão",
+  "pdfDosesTaken": "Doses Tomadas: {count}",
+  "pdfDosesSkipped": "Doses Ignoradas: {count}",
+  "pdfDosesNotified": "Doses Notificadas: {count}",
+  "pdfDosesSnoozed": "Doses Adiadas: {count}",
+  "pdfBreakdownTitle": "Detalhamento por Tratamento",
+  "pdfColMedication": "Medicamento",
+  "pdfColCompliance": "Cumprimento",
+  "pdfColTaken": "Tomadas",
+  "pdfColScheduled": "Programadas",
+  "pdfIntervalWeek": "SEMANA",
+  "pdfIntervalMonth": "MÊS",
+  "pdfIntervalYear": "ANO",
+  "pdfIntervalAll": "HISTÓRICO COMPLETO",
+  "alarmToneSheetTitle": "Tom do Alarme",
+  "alarmToneSheetSubtitle": "Escolha como seu telefone tocará no Modo Alarme",
+  "alarmToneTabCustom": "Personalizados ({count})",
+  "alarmToneTabPhone": "Do Telefone",
+  "alarmToneDoneButton": "Pronto",
+  "alarmToneBadgeSystem": "Sistema",
+  "alarmToneBadgeDevice": "Dispositivo",
+  "alarmToneDefaultSubtitle": "Tom oficial do alarme do relógio do sistema",
+  "alarmToneRingtoneTitle": "Toque de chamada do telefone",
+  "alarmToneRingtoneSubtitle": "Tom atribuído às chamadas recebidas",
+  "alarmToneSystemPickerTitle": "Escolher no seletor do telefone...",
+  "alarmToneSystemPickerSubtitle": "Explore todos os tons e sons armazenados no seu dispositivo",
+  "alarmToneDetectedHeader": "TONS DETECTADOS NO SEU DISPOSITIVO",
+  "alarmToneInstalledSubtitle": "Tom instalado no telefone",
+  "alarmToneStopTooltip": "Parar",
+  "alarmTonePlayTooltip": "Testar",
+  "subSegmentPersonal": "Pessoal",
+  "subSegmentEnterprise": "Empresas",
+  "subBillingAnnual": "Anual",
+  "subBillingMonthly": "Mensal",
+  "subPeriodYear": "ano",
+  "subPeriodMonth": "mês",
+  "subContinueButton": "Continuar · {price} / {period}",
+  "qrJoinWithCodeTitle": "Entrar com um código QR",
+  "qrScanCodeButton": "Escanear código QR",
+  "qrCodeCopiedSnack": "Código {code} copiado para a área de transferência",
+  "qrLinkCopiedSnack": "Link de convite copiado para a área de transferência",
+  "qrShareCopiedSnack": "Link de convite copiado para compartilhar",
+  "onbNameTitle": "Como gostaria de ser chamado?",
+  "onbNameSubtitle": "Personalizaremos seus lembretes, relatórios e as saudações do seu assistente.",
+  "onbNameLabel": "Nome ou apelido",
+  "onbNameGoogleHint": "Se você entrou com o Google, preenchemos seu nome automaticamente.",
+  "onbProfileGreeting": "Olá, {name}",
+  "onbProfileEmpty": "Seu perfil no MedDue",
+  "onbContinue": "Continuar",
+  "onbSaveChanges": "Salvar alterações",
+  "onbStartUsing": "Começar a usar o MedDue",
+  "chatQuickWhenEndsTitle": "Quando termina?",
+  "chatQuickWhenEndsSubtitle": "Datas e dias restantes",
+  "chatPromptMyMeds": "Fale sobre meus medicamentos ativos",
+  "chatPromptWhenEnds": "Quando meu tratamento termina e quantos dias faltam?",
+  "chatPromptReminders": "Quais são meus próximos lembretes para hoje?",
+  "chatPromptProgress": "Mostre meu relatório de progresso e estatísticas de adesão",
+  "tutorialFreePlanBadge": "Plano Gratuito",
+  "tutorialGuidesCompleted": "{completed} de {total} guias concluídos",
+  "tutorialHeroTitle": "Aprenda a aproveitar ao máximo o MedDue",
+  "tutorialStartTourButton": "Iniciar tour na tela",
+  "tutorialGuidesByFeature": "Guias por funcionalidade",
+  "tutorialBadgeCompleted": "Concluído",
+  "tutorialBadgeActiveInPlan": "Ativo no seu plano",
+  "tutorialStepsCount": "{count} passos",
+  "subActiveBadge": "ATIVA",
+  "subValidUntil": "Válida até {date}",
+  "subActiveSubscription": "Assinatura ativa",
+  "subSharedAccess": "Acesso compartilhado",
+  "subPlanAnnual": "Plano anual",
+  "subPlanMonthly": "Plano mensal",
+  "subCatalogHeroPersonalTitle": "Sua saúde, sem limites",
+  "subCatalogHeroEnterpriseTitle": "Para equipes de saúde",
+  "subCatalogHeroPersonalSubtitle": "Planos pessoais e familiares com tudo incluído.",
+  "subCatalogHeroEnterpriseSubtitle": "Veterinárias, clínicas e hospitais com acesso por QR.",
+  "subUnlockFeatureSubtitle": "Desbloqueie {feature}.",
+  "subChooseYourPlan": "Escolha seu plano",
+  "subSingleUser": "1 usuário",
+  "subUpToUsers": "Até {count} usuários",
+  "subPopularBadge": "Popular",
+  "subPerMonthShort": "/ mês",
+  "subPerMonthEq": "{price}/mês",
+  "subWhatsIncluded": "O que o {planName} inclui",
+  "subPricingDisclaimer": "Preços em COP · Cancele quando quiser",
+  "subChangeOrUpgradeButton": "Alterar ou fazer upgrade do plano",
+  "subBackToFreeButton": "Voltar ao plano gratuito",
+  "subMultiUserAccessTitle": "Acesso Multiusuário (QR e E-mail)",
+  "subSeatsUsed": "{used} de {total} vagas usadas",
+  "subGroupMemberLabel": "Membro do grupo",
+  "subSharedMemberInfo": "Seu acesso Pro é compartilhado pelo titular deste plano. Você pode sair a qualquer momento e voltar ao plano gratuito.",
+  "subLeaveGroupButton": "Sair do grupo",
+  "subLeaveFamilyButton": "Sair da família",
+  "subOrgHintVet": "Nome da sua veterinária (opcional)",
+  "subOrgHintClinic": "Nome da sua clínica (opcional)",
+  "subOrgHintHospital": "Nome do hospital (opcional)",
+  "subOrgHintFamily": "Nome da sua família (opcional)",
+  "subLoginToSubscribe": "Entre na sua conta para assinar.",
+  "subActivatedMultiUser": "{planName} ativado! Seu espaço de trabalho está pronto para compartilhar.",
+  "subActivatedSingle": "Bem-vindo ao {planName}! Seu espaço de trabalho está pronto.",
+  "subCancelDialogTitle": "Voltar ao Plano Gratuito",
+  "subCancelDialogBody": "Tem certeza de que deseja voltar ao plano gratuito? Recursos ilimitados, relatórios PDF, voz de IA e acesso compartilhado serão desativados.",
+  "subKeepProButton": "Manter Pro",
+  "subReturnedToFreeSnack": "Você voltou ao Plano Gratuito.",
+  "subLeaveDialogGroupTitle": "Sair do grupo?",
+  "subLeaveDialogFamilyTitle": "Sair da família?",
+  "subLeaveDialogBody": "Sua conta voltará ao plano gratuito. Você pode entrar novamente quando quiser com um novo código ou link de convite.",
+  "subLeaveAction": "Sair",
+  "subLeftGroupSnack": "Você saiu do grupo. Sua conta voltou ao Plano Gratuito.",
+  "subLeftFamilySnack": "Você saiu da família. Sua conta voltou ao Plano Gratuito.",
+  "planFeatPersonal1": "Tratamentos e medicamentos ilimitados",
+  "planFeatPersonal2": "Assistente Midi com voz e IA Pro",
+  "planFeatPersonal3": "Relatórios clínicos de adesão em PDF",
+  "planFeatPersonal4": "Modo Pet em casa (uso individual)",
+  "planFeatPersonal5": "Widgets interativos na tela inicial",
+  "planFeatFamily1": "Até 5 usuários vinculados por QR, link ou e-mail",
+  "planFeatFamily2": "Modo Cuidador Familiar e Pets em casa com alertas de dose esquecida",
+  "planFeatFamily3": "Calendários, doses e alertas sincronizados",
+  "planFeatFamily4": "Relatórios médicos em PDF e IA Midi com voz",
+  "planFeatVet1": "Até 10 veterinários/auxiliares via QR ou e-mail",
+  "planFeatVet2": "Modo Animais avançado multiespécie ilimitado",
+  "planFeatVet3": "Protocolos e alertas farmacológicos com IA",
+  "planFeatVet4": "Exportação PDF de acompanhamento para tutores",
+  "planFeatClinic1": "Até 15 profissionais conectados por QR ou e-mail",
+  "planFeatClinic2": "Gestão multipaciente com perfis e alertas",
+  "planFeatClinic3": "Assistente clínico Midi IA Pro com voz",
+  "planFeatClinic4": "Relatórios PDF estruturados de adesão",
+  "planFeatHospital1": "Até 50 usuários com código QR e gestão de funções",
+  "planFeatHospital2": "Painel de equipe centralizado e revogação rápida",
+  "planFeatHospital3": "Tratamentos, pacientes e relatórios PDF ilimitados",
+  "planFeatHospital4": "Suporte prioritário e acompanhamento institucional",
+  "reportsOverallTitle": "Sua adesão geral",
+  "reportsSuggestionEmptyTitle": "Sem doses neste período",
+  "reportsSuggestionEmptyBody": "Não há doses programadas para o período selecionado.",
+  "reportsSuggestionExcellentTitle": "Excelente adesão",
+  "reportsSuggestionExcellentBody": "Você mantém uma ótima constância nas doses. Continue assim!",
+  "reportsSuggestionGoodTitle": "Bom progresso",
+  "reportsSuggestionGoodBody": "Você está no caminho certo. Associe suas doses a hábitos diários.",
+  "reportsSuggestionWatchTitle": "Atenção aos horários",
+  "reportsSuggestionWatchSnoozeBody": "Você adiou várias doses. Considere ajustar os horários da receita.",
+  "reportsSuggestionWatchReminderBody": "Ative lembretes 15 minutos antes de cada dose para deixar o medicamento pronto.",
+  "reportsSuggestionMissedTitle": "Doses esquecidas frequentes",
+  "reportsSuggestionMissedBody": "Você pulou várias doses. Aumente o volume dos alarmes para manter o tratamento.",
+  "reportsSuggestionLowTitle": "Baixa adesão",
+  "reportsSuggestionLowBody": "A maioria das doses não foi registrada. Consulte seu médico se tiver dificuldades.",
+  "drawerSectionHomePet": "PET EM CASA",
+  "drawerMyPetTitle": "Meu Pet",
+  "drawerMyPetSubtitle": "Ative ou configure seu pet em casa",
+  "drawerSectionMyFamily": "MINHA FAMÍLIA",
+  "drawerSectionMyClinic": "MINHA CLÍNICA",
+  "drawerSectionMyHospital": "MEU HOSPITAL",
+  "drawerFamilyAccessTitle": "Família e Acesso (QR / Link)",
+  "drawerFamilyAccessSubMember": "Ver grupo familiar e sair",
+  "drawerFamilyAccessSubOwner": "Convide familiares ou edite alertas",
+  "drawerManageFamilyTitle": "Gerenciar Familiares",
+  "drawerManageFamilySubtitle": "Pacientes, cuidadores e vínculos",
+  "drawerHomePetsTitle": "Pets em casa",
+  "drawerHomePetsSubtitle": "Mudar para fichas de pets",
+  "drawerFamilyAlertsTitle": "Alertas da Família",
+  "drawerFamilyAlertsSubtitle": "Aviso se esquecerem uma dose",
+  "drawerMedicalTeamTitle": "Equipe Médica (QR / Link)",
+  "drawerMedicalTeamSubMember": "Ver equipe compartilhada e sair",
+  "drawerMedicalTeamSubOwner": "Convide médicos ou enfermeiros(as)",
+  "drawerClinicalAlertsTitle": "Alertas e Ajustes Clínicos",
+  "drawerClinicalAlertsSubtitle": "Avisos de doses pendentes e andares",
+  "drawerVetPatientsTitle": "Pacientes Veterinários",
+  "drawerVetAlertsTitle": "Alertas e Ajustes Veterinários",
+  "drawerVetAlertsSubtitle": "Avisos de doses pendentes e boxes",
+  "drawerTutorialGuidedSubtitle": "Tour guiado, modos e recursos Pro",
+  "animalGuideTooltip": "Guia do Modo Animais",
+  "animalOverviewTitle": "O que o Modo Animais inclui?",
+  "animalOverviewSubtitle": "Pensado tanto para tutores de pets em casa quanto para clínicas veterinárias.",
+  "animalBullet1Title": "Fichas adaptadas por espécie, raça e peso",
+  "animalBullet1Subtitle": "Registre cães, gatos, aves e exóticos com controle exato de doses por peso.",
+  "animalBullet2Title": "Tema visual verde veterinário",
+  "animalBullet2Subtitle": "A interface muda para ícones e tons verdes para identificação imediata.",
+  "animalBullet3Title": "Modo Casa ou Clínica Veterinária",
+  "animalBullet3Subtitle": "Escolha entre uma visão simples para seu pet ou gestão multianimal com boxes.",
+  "animalActivateButton": "Ativar Modo Animais",
+  "animalSectionType": "Modalidade de Cuidado Animal",
+  "animalTypeHomeTitle": "Pet Individual / Casa",
+  "animalTypeHomeSubtitle": "Para tutores em tratamento domiciliar (ficha simplificada com espécie, raça e peso).",
+  "animalTypeClinicTitle": "Clínica Veterinária / Multianimal",
+  "animalTypeClinicSubtitle": "Para veterinárias, internação ou abrigos com múltiplos animais, boxes e microchip.",
+  "animalVetPlanBadge": "Plano Veterinárias",
+  "animalSectionAlerts": "Notificações e Alertas Veterinários",
+  "animalAlertDosesTitle": "Alertas de medicamentos de animais",
+  "animalAlertDosesDesc": "Receber alarmes e lembretes programados para as doses dos seus pets ou pacientes.",
+  "animalIncludeLocationTitle": "Incluir box, gaiola ou espécie no alerta",
+  "animalIncludeLocationDesc": "Mostra o local (gaiola, box) ou a espécie do animal diretamente na notificação.",
+  "animalMissedDoseTitle": "Avisar se a dose não foi administrada",
+  "animalMissedDoseDesc": "Se ninguém confirmar a dose a tempo, você receberá um alerta para confirmar ou aplicar.",
+  "animalNotifyAfterLabel": "Avisar após:",
+  "animalSectionRecords": "Fichas de Pets e Pacientes",
+  "animalHidePersonalTitle": "Ocultar \"Meu Perfil\" (apenas pets/pacientes)",
+  "animalHidePersonalDesc": "Desativado por padrão para manter suas receitas pessoais acessíveis. Ative para usar apenas no modo veterinário.",
+  "animalYourPetRecordTitle": "Ficha do seu Pet",
+  "animalManageRecordsTitle": "Gerenciar Pets e Pacientes",
+  "animalPetsConfiguredCount": "{count} pet(s) configurado(s) na sua conta.",
+  "animalCreatePetPrompt": "Crie a ficha do seu pet para registrar seus medicamentos.",
+  "animalVetCountOne": "1 animal registrado no seu diretório veterinário.",
+  "animalVetCountMany": "{count} animais registrados no seu diretório veterinário.",
+  "caregiverGuideTooltip": "Guia do Modo Cuidador",
+  "caregiverOverviewTitle": "O que o Modo Cuidador inclui?",
+  "caregiverOverviewSubtitle": "Projetado para familiares e profissionais de enfermagem ou geriatria.",
+  "caregiverBullet1Title": "Seletor rápido de paciente no Início",
+  "caregiverBullet1Subtitle": "Alterne entre os tratamentos de cada familiar ou paciente em um toque.",
+  "caregiverBullet2Title": "Alarmes identificados por paciente",
+  "caregiverBullet2Subtitle": "Cada lembrete mostra claramente de quem é a dose e o quarto.",
+  "caregiverBullet3Title": "Perfis locais ou vinculados por convite",
+  "caregiverBullet3Subtitle": "Crie fichas no seu telefone ou sincronize em tempo real com a conta do paciente.",
+  "caregiverActivateButton": "Ativar Modo Cuidador",
+  "caregiverSectionType": "Modalidade de Cuidado",
+  "caregiverTypeFamilyTitle": "Cuidador Familiar",
+  "caregiverTypeFamilySubtitle": "Ideal para organizar as doses de pais, filhos, avós ou outros familiares em casa.",
+  "caregiverTypeClinicalTitle": "Cuidador Clínico / Hospitalar",
+  "caregiverTypeClinicalSubtitle": "Ativa campos clínicos extras como andar, quarto/leito e tipo sanguíneo.",
+  "caregiverClinicPlanBadge": "Clínicas / Hospitais",
+  "caregiverSectionAlerts": "Alertas e Notificações de Pacientes",
+  "caregiverAlertDosesTitle": "Receber alertas de doses de pacientes",
+  "caregiverAlertDosesDesc": "Ative os alarmes e notificações programadas para todos os seus pacientes.",
+  "caregiverIncludeLocationTitle": "Mostrar quarto e local nos avisos",
+  "caregiverIncludeLocationDesc": "Inclui o número do quarto, leito ou andar diretamente no texto do alerta.",
+  "caregiverMissedDoseTitle": "Avisar se não tomar a dose",
+  "caregiverMissedDoseDesc": "Se o familiar não confirmar a dose a tempo, enviaremos uma notificação para registrar ou lembrar.",
+  "caregiverSectionDirectory": "Diretório de Pacientes",
+  "caregiverHidePersonalTitle": "Ocultar \"Meu Perfil\" (apenas pacientes)",
+  "caregiverHidePersonalDesc": "Desativado por padrão para manter suas receitas pessoais acessíveis. Ative para usar apenas para pacientes.",
+  "caregiverPatientsCountOne": "1 paciente registrado no seu diretório.",
+  "caregiverPatientsCountMany": "{count} pacientes registrados no seu diretório.",
+  "drawerSectionMyVet": "MINHA VETERINÁRIA",
+  "drawerVetTeamTitle": "Equipe Veterinária (QR / Link)",
+  "drawerVetTeamSubMember": "Ver plano compartilhado e sair",
+  "drawerVetTeamSubOwner": "Convide veterinários ou auxiliares"
 }

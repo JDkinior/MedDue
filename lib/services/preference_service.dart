@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:meditime/services/system_settings_service.dart';
 
 /// Modos de recordatorio para la gestión de tomas de medicamentos.
 enum DoseReminderMode {
@@ -79,6 +80,7 @@ class PreferenceService {
 
   // Animal / Veterinary Mode keys
   static const String _animalModeActiveKey = 'animal_mode_active';
+  static const String _lastAlarmChannelIdKey = 'last_alarm_channel_id';
 
   // Midi Voice Assistant keys
   static const String _midiVoiceNameKey = 'midi_voice_name';
@@ -586,7 +588,7 @@ class PreferenceService {
   Future<void> saveTermsAccepted(
     String userId, {
     required bool accepted,
-    String version = '2.39.0',
+    String version = '2.40.0',
     DateTime? timestamp,
   }) async {
     final prefs = await SharedPreferences.getInstance();
@@ -628,15 +630,23 @@ class PreferenceService {
     return prefs.getBool(_animalModeActiveKey) ?? false;
   }
 
+  static String normalizeAnimalModeType(String? type) {
+    final normalized = (type ?? 'individual').trim().toLowerCase();
+    if (normalized == 'clinica' || normalized == 'veterinaria') {
+      return 'veterinaria';
+    }
+    return 'individual';
+  }
+
   Future<void> saveAnimalModeType(String type) async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_animalModeTypeKey, type);
+    await prefs.setString(_animalModeTypeKey, normalizeAnimalModeType(type));
   }
 
   Future<String> getAnimalModeType({bool reload = true}) async {
     final prefs = await SharedPreferences.getInstance();
     if (reload) await prefs.reload();
-    return prefs.getString(_animalModeTypeKey) ?? 'individual';
+    return normalizeAnimalModeType(prefs.getString(_animalModeTypeKey));
   }
 
   Future<void> saveAnimalActiveProfile(String? profileId) async {
@@ -663,6 +673,21 @@ class PreferenceService {
     final prefs = await SharedPreferences.getInstance();
     if (reload) await prefs.reload();
     return prefs.getBool(_animalNotifyDosesKey) ?? true;
+  }
+
+  Future<void> saveLastAlarmChannelId(String? channelId) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (channelId == null || channelId.isEmpty) {
+      await prefs.remove(_lastAlarmChannelIdKey);
+    } else {
+      await prefs.setString(_lastAlarmChannelIdKey, channelId);
+    }
+  }
+
+  Future<String?> getLastAlarmChannelId({bool reload = true}) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (reload) await prefs.reload();
+    return prefs.getString(_lastAlarmChannelIdKey);
   }
 
   Future<void> saveAnimalIncludeLocation(bool val) async {
@@ -843,8 +868,15 @@ class PreferenceService {
         _lastAppliedPlanIdKey,
         _caregiverModeActiveKey,
         _caregiverModeTypeKey,
+        _caregiverNotifyPatientDosesKey,
+        _caregiverIncludeLocationKey,
+        _caregiverAlertOnMissedDoseKey,
+        _caregiverMissedDoseDelayKey,
+        _hidePersonalProfileKey,
         _animalModeActiveKey,
         _animalModeTypeKey,
+        _animalNotifyDosesKey,
+        _animalIncludeLocationKey,
         _caregiverActiveProfileKey,
         _animalActiveProfileKey,
         _caregiverProfileIdsKey,
@@ -877,12 +909,24 @@ class PreferenceService {
         _cachedAiTipsKey,
         _cachedAiTipsFingerprintKey,
         _cachedAiTipsTimestampKey,
+        _caregiverModeActiveKey,
+        _caregiverModeTypeKey,
+        _caregiverNotifyPatientDosesKey,
+        _caregiverIncludeLocationKey,
+        _caregiverAlertOnMissedDoseKey,
+        _caregiverMissedDoseDelayKey,
+        _hidePersonalProfileKey,
+        _animalModeActiveKey,
+        _animalModeTypeKey,
+        _animalNotifyDosesKey,
+        _animalIncludeLocationKey,
         _caregiverActiveProfileKey,
         _animalActiveProfileKey,
         _caregiverProfileIdsKey,
         _animalProfileIdsKey,
         _caregiverAlarmIdsKey,
         _animalAlarmIdsKey,
+        _secureScreenKey,
         _workspaceOwnerUidKey,
         _isMultiUserWorkspaceKey,
         _lastAppliedPlanIdKey,
@@ -902,6 +946,9 @@ class PreferenceService {
           await prefs.remove(key);
         }
       }
+      try {
+        await SystemSettingsService.setSecureScreen(false);
+      } catch (_) {}
     } catch (_) {}
   }
 

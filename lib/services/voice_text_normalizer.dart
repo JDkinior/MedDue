@@ -99,7 +99,7 @@ class VoiceTextNormalizer {
   /// low-latency streaming playback via `flutter_tts`.
   static List<String> splitIntoSentences(
     String text, {
-    int maxChunkLength = 220,
+    int maxChunkLength = 450,
   }) {
     final cleaned = text.replaceAll(_multiSpaceRegex, ' ').trim();
     if (cleaned.isEmpty) return const <String>[];
@@ -152,7 +152,8 @@ class VoiceTextNormalizer {
       }
     }
 
-    // Third pass: merge consecutive very short fragments so cadence feels fluid.
+    // Third pass: merge consecutive sentences while total stays under maxChunkLength
+    // so short/medium replies play smoothly without artificial pauses.
     final merged = <String>[];
     for (final chunk in sizedChunks) {
       if (merged.isEmpty) {
@@ -161,8 +162,7 @@ class VoiceTextNormalizer {
       }
 
       final prev = merged.last;
-      final isShort = prev.length < 35 || chunk.length < 35;
-      if (isShort && prev.length + 1 + chunk.length <= maxChunkLength) {
+      if (prev.length + 1 + chunk.length <= maxChunkLength) {
         merged[merged.length - 1] = '$prev $chunk';
       } else {
         merged.add(chunk);

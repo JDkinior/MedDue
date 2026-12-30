@@ -1472,4 +1472,2010 @@ class AppLocalizationsEn extends AppLocalizations {
   String bannerViewingPatientSchedule(String name) {
     return 'Viewing medical schedule for: $name';
   }
+
+  @override
+  String get chatBotPromptMeds => 'Tell me about my active medications';
+
+  @override
+  String get chatBotPromptReminders => 'What are my next reminders for today?';
+
+  @override
+  String get chatBotPromptProgress =>
+      'Show me my progress report and adherence statistics';
+
+  @override
+  String get chatBotPromptFaq =>
+      'What are the frequently asked questions about using the app?';
+
+  @override
+  String get chatBotNoAudioDetected => 'No audio detected. Please try again.';
+
+  @override
+  String get chatBotEditMessageTitle => 'Edit message';
+
+  @override
+  String get chatBotSaveAndResend => 'Save and resend';
+
+  @override
+  String get appearanceCalendarSaved => 'Calendar layout saved.';
+
+  @override
+  String get appearanceInterfaceSaved => 'Interface style saved.';
+
+  @override
+  String get appearanceScreenModeTitle => 'Display mode';
+
+  @override
+  String get appearanceSectionThemeNav => 'Theme & Navigation';
+
+  @override
+  String get appearanceScreenModeSubtitle => 'Choose how the app looks.';
+
+  @override
+  String get appearanceThemeLight => 'Light';
+
+  @override
+  String get appearanceThemeLightDesc => 'Day mode';
+
+  @override
+  String get appearanceThemeDark => 'Dark';
+
+  @override
+  String get appearanceThemeDarkDesc => 'Night mode';
+
+  @override
+  String get appearanceThemeSystem => 'System';
+
+  @override
+  String get appearanceThemeSystemDesc => 'Automatic (system)';
+
+  @override
+  String get appearanceNavStyleTitle => 'Navigation style';
+
+  @override
+  String get appearanceNavStyleSubtitle =>
+      'Choose the style of your navigation bar.';
+
+  @override
+  String get appearanceNavClassic => 'Classic';
+
+  @override
+  String get appearanceNavClassicDesc => 'Traditional navigation bar';
+
+  @override
+  String get appearanceNavModern => 'Modern';
+
+  @override
+  String get appearanceNavModernDesc => 'Premium floating bar';
+
+  @override
+  String get appearanceCalendarViewTitle => 'Calendar view';
+
+  @override
+  String get appearanceCalendarViewSubtitle =>
+      'Choose how many days to display simultaneously in the Calendar.';
+
+  @override
+  String get appearanceCalendarWeekly => 'Weekly';
+
+  @override
+  String get appearanceCalendarWeeklyDesc => '1 row';
+
+  @override
+  String get appearanceCalendarBiweekly => 'Biweekly';
+
+  @override
+  String get appearanceCalendarBiweeklyDesc => '2 rows';
+
+  @override
+  String get appearanceCalendarMonthly => 'Monthly';
+
+  @override
+  String get appearanceCalendarMonthlyDesc => 'Full month';
+
+  @override
+  String get optionsPersonalizationWizard => 'Personalization Wizard';
+
+  @override
+  String get optionsPersonalizationWizardSubtitle =>
+      'Re-run the guided setup to adjust your profile, purpose, and style.';
+
+  @override
+  String get optionsSettingsUpdatedSuccess => 'Settings updated successfully.';
+
+  @override
+  String get onboardingTakePhoto => 'Take photo with camera';
+
+  @override
+  String get onboardingChooseGallery => 'Choose from gallery';
+
+  @override
+  String get onboardingWelcomeTitle => 'Welcome to MedDue!';
+
+  @override
+  String get onboardingWelcomeSubtitle =>
+      'Your smart assistant to never miss a dose and care for your loved ones.';
+
+  @override
+  String get onboardingPunctualityTitle => 'Reliable Punctuality';
+
+  @override
+  String get onboardingPunctualityDesc =>
+      'On-time alarms that ring even without internet or signal.';
+
+  @override
+  String get onboardingPrivacyTitle => 'Protected Medical Privacy';
+
+  @override
+  String get onboardingPrivacyDesc =>
+      'Your treatments and prescriptions stay protected and isolated.';
+
+  @override
+  String get onboardingCaregiverTitle => 'Caregiver & Patients Mode';
+
+  @override
+  String get onboardingCaregiverDesc =>
+      'Organize doses for your parents, children, or patients in one app.';
+
+  @override
+  String get onboardingAcceptTerms =>
+      'I have read and accept the Terms of Service and Medical Data Privacy Policy.';
+
+  @override
+  String get onboardingIdentityTitle => 'What would you like us to call you?';
+
+  @override
+  String get onboardingIdentitySubtitle =>
+      'We will personalize your reminders, reports, and assistant voice.';
+
+  @override
+  String get onboardingChangePhoto => 'Change photo';
+
+  @override
+  String get onboardingUploadPhoto => 'Upload photo';
+
+  @override
+  String get onboardingNameLabel => 'Name or nickname';
+
+  @override
+  String get onboardingNameHint => 'E.g. Alex Smith';
+
+  @override
+  String get onboardingGoogleNameNote =>
+      'If you signed in with Google, your name was loaded automatically.';
+
+  @override
+  String get onboardingPurposeTitle => 'How will you use MedDue?';
+
+  @override
+  String get onboardingPurposeSubtitle =>
+      'We will adapt the home screen and options to your needs.';
+
+  @override
+  String get onboardingPurposePersonalTitle => 'For me (Personal Use)';
+
+  @override
+  String get onboardingPurposePersonalDesc =>
+      'Track my own medications, prescriptions, and daily adherence.';
+
+  @override
+  String get onboardingPurposeCaregiverTitle => 'I\'m a Caregiver / Family';
+
+  @override
+  String get onboardingPurposeCaregiverDesc =>
+      'Manage doses for parents, children, patients, or other family members.';
+
+  @override
+  String get onboardingPurposeAnimalTitle => 'Pets & Animals (Veterinary)';
+
+  @override
+  String get onboardingPurposeAnimalDesc =>
+      'Manage treatments, doses, and reminders for pets or veterinary clinics.';
+
+  @override
+  String get onboardingStyleTitle => 'Which visual style do you prefer?';
+
+  @override
+  String get onboardingStyleSubtitle =>
+      'You can change this anytime in Settings.';
+
+  @override
+  String get onboardingStyleModernTitle => 'Modern (Recommended)';
+
+  @override
+  String get onboardingStyleModernDesc =>
+      'Visual design with floating cards, soft gradients, and capsule bar.';
+
+  @override
+  String get onboardingStyleClassicTitle => 'Classic';
+
+  @override
+  String get onboardingStyleClassicDesc =>
+      'Clean, direct, traditional design focused on simplicity.';
+
+  @override
+  String get onboardingStyleAccessibleTitle => 'Accessible / Simplified';
+
+  @override
+  String get onboardingStyleAccessibleDesc =>
+      'Large buttons, high-visibility typography, and high contrast (ideal for seniors).';
+
+  @override
+  String get onboardingReminderTitle => 'How would you like to be reminded?';
+
+  @override
+  String get onboardingReminderSubtitle =>
+      'Choose the alert intensity for your medication doses.';
+
+  @override
+  String get onboardingReminderAlarmTitle => 'Alarm Mode (Recommended)';
+
+  @override
+  String get onboardingReminderAlarmDesc =>
+      'Rings continuously like an alarm clock and lights up the screen until you respond.';
+
+  @override
+  String get onboardingReminderActiveTitle => 'Active Mode';
+
+  @override
+  String get onboardingReminderActiveDesc =>
+      'Interactive notification with quick buttons to Take, Skip, or Snooze.';
+
+  @override
+  String get onboardingReminderInfoTitle => 'Informational Mode';
+
+  @override
+  String get onboardingReminderInfoDesc =>
+      'Discreet notification that automatically logs the dose.';
+
+  @override
+  String onboardingSummaryTitle(String name) {
+    return 'All set';
+  }
+
+  @override
+  String get onboardingSummarySubtitle =>
+      'Review your setup before getting started.';
+
+  @override
+  String get onboardingSummaryValPersonal => 'Personal Use';
+
+  @override
+  String get onboardingSummaryValCaregiver => 'Caregiver Mode';
+
+  @override
+  String get onboardingSummaryValAnimals => 'Animal Mode';
+
+  @override
+  String get onboardingSummaryValModern => 'Modern';
+
+  @override
+  String get onboardingSummaryValClassic => 'Classic';
+
+  @override
+  String get onboardingSummaryValAccessible => 'Accessible / Simplified';
+
+  @override
+  String get onboardingSummaryValAlarm => 'Alarm Clock';
+
+  @override
+  String get onboardingSummaryValActive => 'Active Mode';
+
+  @override
+  String get onboardingSummaryValInfo => 'Informational';
+
+  @override
+  String get onboardingDefaultFriend => 'Friend';
+
+  @override
+  String get onboardingBtnContinue => 'Continue';
+
+  @override
+  String get onboardingBtnStart => 'Start using MedDue';
+
+  @override
+  String onboardingSaveError(String error) {
+    return 'Error saving settings: $error';
+  }
+
+  @override
+  String get drawerProActive => 'MedDue Pro Active';
+
+  @override
+  String get drawerGetPro => 'Get MedDue Pro';
+
+  @override
+  String get drawerAnnualPlanActive => 'Annual Plan Active';
+
+  @override
+  String get drawerMonthlyPlanActive => 'Monthly Plan Active';
+
+  @override
+  String get drawerProSubtitle => 'Unlimited treatments and reports';
+
+  @override
+  String get subCloseTooltip => 'Close';
+
+  @override
+  String get subBadgePro => 'MEDDUE PRO';
+
+  @override
+  String get subTitleMemberPro => 'You\'re already a Pro Member!';
+
+  @override
+  String get subTitleNoLimits =>
+      'Care for your health and your family without limits';
+
+  @override
+  String get subSubtitleActiveAnnual =>
+      'Your subscription is active (Annual Plan).\nYou enjoy all Pro benefits.';
+
+  @override
+  String get subSubtitleActiveMonthly =>
+      'Your subscription is active (Monthly Plan).\nYou enjoy all Pro benefits.';
+
+  @override
+  String subSubtitleSourceFeature(String feature) {
+    return 'To use $feature, upgrade to MedDue Pro at an affordable price.';
+  }
+
+  @override
+  String get subSubtitleDefault =>
+      'Unlock advanced tools built for your peace of mind and your family.';
+
+  @override
+  String get subCardMedicationsTitle1 => 'Unlimited medications';
+
+  @override
+  String get subCardMedicationsTitle2 => 'and treatments';
+
+  @override
+  String get subCardMedicationsSubtitle =>
+      'Go beyond the free plan\'s 3-treatment limit.';
+
+  @override
+  String get subCardMedicationsDialogTitle =>
+      'Unlimited Medications & Treatments';
+
+  @override
+  String get subCardMedicationsDialogDesc =>
+      'On the free plan you can manage up to 3 simultaneous treatments. With MedDue Pro you can add unlimited treatments, prescriptions, and reminders, plus scan prescriptions with AI Vision.';
+
+  @override
+  String get subCardCaregiverTitle1 => 'Unlimited Caregiver';
+
+  @override
+  String get subCardCaregiverTitle2 => '& Pets Mode';
+
+  @override
+  String get subCardCaregiverSubtitle =>
+      'Add patients, family members, or pets without restrictions.';
+
+  @override
+  String get subCardCaregiverDialogTitle => 'Unlimited Caregiver & Pets Mode';
+
+  @override
+  String get subCardCaregiverDialogDesc =>
+      'Create and manage multiple independent profiles for family members, patients, or veterinary pets, with completely separate doses and schedules.';
+
+  @override
+  String get subCardPdfReportsTitle => 'PDF Medical Reports';
+
+  @override
+  String get subCardPdfReportsSubtitle =>
+      'Export your adherence and doses to share with your doctor.';
+
+  @override
+  String get subCardPdfReportsDialogTitle => 'PDF Medical Reports';
+
+  @override
+  String get subCardPdfReportsDialogDesc =>
+      'Generate complete clinical PDF documents with your adherence rate, taken doses, and notes to share directly with your specialist.';
+
+  @override
+  String get subCardVoiceAiTitle1 => 'Midi Voice Assistant';
+
+  @override
+  String get subCardVoiceAiTitle2 => '(AI Pro)';
+
+  @override
+  String get subCardVoiceAiSubtitle =>
+      'Speak via voice messages and listen to Midi\'s responses.';
+
+  @override
+  String get subCardVoiceAiDialogTitle => 'Midi Voice Assistant (AI Pro)';
+
+  @override
+  String get subCardVoiceAiDialogDesc =>
+      'Ask questions about your medications by voice and listen to spoken responses from Midi, your AI assistant.';
+
+  @override
+  String get subCardHomeWidgetsTitle => 'Home Screen Widgets';
+
+  @override
+  String get subCardHomeWidgetsSubtitle =>
+      'Mark your doses directly from your phone\'s home screen.';
+
+  @override
+  String get subCardHomeWidgetsDialogTitle => 'Home Screen Widgets';
+
+  @override
+  String get subCardHomeWidgetsDialogDesc =>
+      'Track your upcoming doses and log taken medications directly from interactive home screen widgets.';
+
+  @override
+  String get subActiveBannerTitle => 'Active Subscription';
+
+  @override
+  String subActiveBannerValidUntil(String date) {
+    return 'Valid until: $date';
+  }
+
+  @override
+  String get subActiveBannerPermanent => 'Active & Permanent Subscription';
+
+  @override
+  String get subPlanAnnualTitle => 'Annual Plan';
+
+  @override
+  String get subPlanAnnualBadge => 'SAVE 44%';
+
+  @override
+  String get subPlanAnnualPrice => '\$39.90';
+
+  @override
+  String get subPlanAnnualPeriod => '/ year';
+
+  @override
+  String get subPlanAnnualSubtext => 'Equivalent to \$3.32/month';
+
+  @override
+  String get subPlanMonthlyTitle => 'Monthly Plan';
+
+  @override
+  String get subPlanMonthlyPrice => '\$5.90';
+
+  @override
+  String get subPlanMonthlyPeriod => '/ month';
+
+  @override
+  String get subPlanMonthlySubtext => 'Cancel anytime';
+
+  @override
+  String get subBtnAnnualCta => 'Subscribe for \$39.90 / year';
+
+  @override
+  String get subBtnMonthlyCta => 'Subscribe for \$5.90 / month';
+
+  @override
+  String get subPriceDisclaimer => 'Cancel anytime with no penalty.';
+
+  @override
+  String get subDialogGotIt => 'Got it';
+
+  @override
+  String get subSnackLoginRequired => 'Please sign in to subscribe.';
+
+  @override
+  String get subSnackWelcomePro =>
+      '🎉 Welcome to MedDue Pro! All features are unlocked.';
+
+  @override
+  String subSnackError(String error) {
+    return 'Error processing subscription: $error';
+  }
+
+  @override
+  String get subModalCancelTitle => 'Return to Free Plan';
+
+  @override
+  String get subModalCancelContent =>
+      'Are you sure you want to return to the free plan? Unlimited features, AI scanning, PDF reports, AI voice, and advanced modes will be disabled.';
+
+  @override
+  String get subModalKeepPro => 'Keep Pro';
+
+  @override
+  String get subModalConfirmCancel => 'Confirm';
+
+  @override
+  String get subSnackCanceledSuccess => 'You have returned to the Free Plan.';
+
+  @override
+  String subSnackCancelError(String error) {
+    return 'Error canceling: $error';
+  }
+
+  @override
+  String get onboardingSummaryUser => 'Usuário';
+
+  @override
+  String get onboardingSummaryPurpose => 'Objetivo';
+
+  @override
+  String get onboardingSummaryStyle => 'Estilo Visual';
+
+  @override
+  String get onboardingSummaryReminders => 'Lembretes';
+
+  @override
+  String get optionsSectionGeneral => 'General & Personalization';
+
+  @override
+  String get optionsSectionAlerts => 'Alerts & Privacy';
+
+  @override
+  String get optionsSectionModes => 'Specialized Modes';
+
+  @override
+  String get optionsSectionGuided => 'Guided Setup';
+
+  @override
+  String get optionsMidiTitle => 'AI Assistant (Midi)';
+
+  @override
+  String get optionsMidiSubtitle =>
+      'Neural voice, auto-read, speed, and response style.';
+
+  @override
+  String get optionsCaregiverClinicalTitle => 'Clinical / Hospital Mode';
+
+  @override
+  String get optionsCaregiverClinicalSubtitle =>
+      'Alerts, floors, beds, and team patients.';
+
+  @override
+  String get optionsCaregiverFamilyTitle => 'Family Caregiver Mode';
+
+  @override
+  String get optionsCaregiverFamilySubtitle =>
+      'Alerts and follow-up for family or caregivers.';
+
+  @override
+  String get optionsAnimalClinicTitle => 'Veterinary Mode';
+
+  @override
+  String get optionsAnimalClinicSubtitle =>
+      'Boxes, microchip, and veterinary team alerts.';
+
+  @override
+  String get optionsAnimalHomeTitle => 'Home Pets';
+
+  @override
+  String get optionsAnimalHomeSubtitle =>
+      'Treatments and alerts for your pets.';
+
+  @override
+  String get optionsPlanWorkspaceTitle => 'Plan & Workspace';
+
+  @override
+  String optionsPlanWorkspaceSubtitle(String planName) {
+    return '$planName · Change plan or manage team';
+  }
+
+  @override
+  String get languageSectionInterface => 'Interface language';
+
+  @override
+  String get accessibilityTitle => 'Accessibility';
+
+  @override
+  String get accessibilitySeniorEnable => 'Enable all aids (Senior Mode)';
+
+  @override
+  String get accessibilitySeniorRestore => 'Restore standard view';
+
+  @override
+  String get accessibilitySeniorEnabledSnack => 'Full Senior Mode enabled.';
+
+  @override
+  String get accessibilitySeniorRestoredSnack =>
+      'Accessibility settings restored to standard mode.';
+
+  @override
+  String get accessibilitySectionReadability => 'Readability & Contrast';
+
+  @override
+  String get accessibilityLargeTextTitle => 'Large Text';
+
+  @override
+  String get accessibilityLargeTextDesc =>
+      'Increases global font size for easier reading without eye strain.';
+
+  @override
+  String get accessibilityHighContrastTitle => 'High Contrast';
+
+  @override
+  String get accessibilityHighContrastDesc =>
+      'Enhances color, text, and border contrast for maximum clarity.';
+
+  @override
+  String get accessibilityCardBorderTitle => 'Card borders';
+
+  @override
+  String get accessibilityCardBorderDesc =>
+      'Draws a clear outline around all cards and information blocks.';
+
+  @override
+  String get accessibilitySectionInteraction => 'Interaction & Simplicity';
+
+  @override
+  String get accessibilityLargeButtonsTitle => 'Large Buttons';
+
+  @override
+  String get accessibilityLargeButtonsDesc =>
+      'Expands primary button height (min. 56 px) for easier tapping.';
+
+  @override
+  String get accessibilitySimplifiedTitle => 'Simplified Interface';
+
+  @override
+  String get accessibilitySimplifiedDesc =>
+      'Hides secondary details and keeps only the essentials: your medications and doses.';
+
+  @override
+  String get appearanceTitle => 'Design & Appearance';
+
+  @override
+  String get appearanceSectionLayout => 'Layout & Effects';
+
+  @override
+  String get appearanceScrollFadeTitle => 'Soft scroll fade';
+
+  @override
+  String get appearanceScrollFadeDescModern =>
+      'Gently fades the top and bottom edges of lists for smoother transitions.';
+
+  @override
+  String get appearanceScrollFadeDescClassic =>
+      'Fades edges while scrolling (visible when using Modern navigation style).';
+
+  @override
+  String get appearanceScrollFadeEnabledSnack => 'Scroll fade enabled.';
+
+  @override
+  String get appearanceScrollFadeDisabledSnack => 'Scroll fade disabled.';
+
+  @override
+  String get appearanceThemeSaved => 'Theme saved.';
+
+  @override
+  String get privacyTitle => 'Data & Privacy';
+
+  @override
+  String get privacySectionScreen => 'Screen Privacy';
+
+  @override
+  String get privacySecureScreenTitle => 'Screenshot protection';
+
+  @override
+  String get privacySecureScreenDesc =>
+      'Blocks screenshots and hides MedDue\'s preview in the app switcher.';
+
+  @override
+  String get privacySecureScreenEnabledSnack =>
+      'Screen protection enabled (Anti-screenshot).';
+
+  @override
+  String get privacySecureScreenDisabledSnack => 'Screen protection disabled.';
+
+  @override
+  String get privacySecureScreenFailedSnack =>
+      'Could not change screen protection on this device.';
+
+  @override
+  String get privacyHideMedTitle => 'Hide medication on lock screen';
+
+  @override
+  String get privacyHideMedDesc =>
+      'Hides the specific medication name in notifications while locked.';
+
+  @override
+  String get privacyHideMedEnabledSnack =>
+      'Medication names hidden on lock screen.';
+
+  @override
+  String get privacyHideMedDisabledSnack =>
+      'Medication names visible on lock screen.';
+
+  @override
+  String get privacySectionLegal => 'Legal Documentation & Transparency';
+
+  @override
+  String get privacyLegalTitle => 'Terms & Privacy Policy';
+
+  @override
+  String privacyLegalSubtitle(String version) {
+    return 'Current documents (v$version). Compliant with Google Play Health Apps & GDPR.';
+  }
+
+  @override
+  String get privacySectionData => 'Data Management & Deletion';
+
+  @override
+  String get privacyClearHistoryTitle => 'Delete medical history';
+
+  @override
+  String get privacyClearHistorySubtitle =>
+      'Permanently deletes all your registered treatments and cancels their alarms.';
+
+  @override
+  String get privacyClearChatsTitle => 'Delete AI chat history';
+
+  @override
+  String get privacyClearChatsSubtitle =>
+      'Deletes all saved conversations with the Midi assistant.';
+
+  @override
+  String get privacyDeleteAccountTitle => 'Delete my account & personal data';
+
+  @override
+  String get privacyDeleteAccountSubtitle =>
+      'Irreversibly deletes your account, managed profiles, and all your data.';
+
+  @override
+  String get privacyHiddenMedTitle => 'Scheduled medication';
+
+  @override
+  String get privacyHiddenMedBody =>
+      'It\'s time for your scheduled dose. Unlock to view details.';
+
+  @override
+  String get notificationsTitle => 'Notifications & Alarms';
+
+  @override
+  String get notificationsDefaultPhoneAlarm => 'Phone Alarm (Default)';
+
+  @override
+  String get notificationsSectionMode => 'Reminder Mode';
+
+  @override
+  String get notificationsModeAuto => 'Informational';
+
+  @override
+  String get notificationsModeActive => 'Active';
+
+  @override
+  String get notificationsModeAlarm => 'Alarm';
+
+  @override
+  String get notificationsModeUpdatedSnack => 'Reminder mode updated.';
+
+  @override
+  String get notificationsSnoozeTitle => 'Snooze duration';
+
+  @override
+  String notificationsSnoozeSavedSnack(String minutes) {
+    return 'Snooze duration saved ($minutes min).';
+  }
+
+  @override
+  String get notificationsSectionSound => 'Alarm Sound';
+
+  @override
+  String get notificationsSectionReliability => 'Background Reliability';
+
+  @override
+  String get notificationsTestAlarm => 'Test Alarm';
+
+  @override
+  String get midiOptionsTitle => 'AI Assistant (Midi)';
+
+  @override
+  String get midiResponseStyleHeader => 'Response style';
+
+  @override
+  String get midiResponseStyleDesc =>
+      'Choose how detailed you want Midi\'s responses to be.';
+
+  @override
+  String get midiStyleConcise => 'Concise';
+
+  @override
+  String get midiStyleBalanced => 'Balanced';
+
+  @override
+  String get midiStyleDetailed => 'Detailed';
+
+  @override
+  String get midiVoiceSectionHeader => 'Neural voice & reading';
+
+  @override
+  String get midiAutoReadLabel => 'Auto-read';
+
+  @override
+  String get midiAutoReadVoiceOnly => 'Voice only';
+
+  @override
+  String get midiAutoReadAlways => 'Always';
+
+  @override
+  String get midiAutoReadOff => 'Off';
+
+  @override
+  String get midiSpeedLabel => 'Speech speed';
+
+  @override
+  String get midiSpeedCalm => 'Calm';
+
+  @override
+  String get midiSpeedNatural => 'Natural';
+
+  @override
+  String get midiSpeedAgile => 'Brisk';
+
+  @override
+  String get midiPreferredVoiceHeader => 'Preferred neural voice';
+
+  @override
+  String get midiVoiceAutoTitle => 'Automatic (Recommended)';
+
+  @override
+  String get midiVoiceAutoSubtitle =>
+      'Prioritizes the best available neural voice';
+
+  @override
+  String get midiVoiceAutoBadge => 'Auto';
+
+  @override
+  String get midiVoiceEmpty =>
+      'No additional voices detected on this device. Midi will use the system default voice.';
+
+  @override
+  String get midiVoiceNeuralBadge => 'Neural HD';
+
+  @override
+  String get midiVoiceLocalBadge => 'Local';
+
+  @override
+  String get caregiverModeTitle => 'Caregiver Mode';
+
+  @override
+  String get caregiverModeToggleTitle => 'Enable Caregiver Mode';
+
+  @override
+  String get caregiverModeToggleDesc =>
+      'Enables multi-profile management and consolidated reminders for family or patients.';
+
+  @override
+  String get caregiverModeActivatedSnack => 'Caregiver Mode enabled.';
+
+  @override
+  String get caregiverModeActivatedReplacedSnack =>
+      'Caregiver Mode enabled (Animal Mode disabled).';
+
+  @override
+  String get caregiverModeDeactivatedSnack => 'Caregiver Mode disabled.';
+
+  @override
+  String get animalModeTitle => 'Animal Mode (Veterinary)';
+
+  @override
+  String get animalModeToggleTitle => 'Enable Animal Mode (Veterinary)';
+
+  @override
+  String get animalModeToggleDesc =>
+      'Adapts the interface, reminders, and records for home pets or veterinary patients.';
+
+  @override
+  String get animalModeActivatedSnack => 'Animal Mode enabled.';
+
+  @override
+  String get animalModeActivatedReplacedSnack =>
+      'Animal Mode enabled (Caregiver Mode disabled).';
+
+  @override
+  String get animalModeDeactivatedSnack => 'Animal Mode disabled.';
+
+  @override
+  String get emptyHiddenPersonalAnimals =>
+      'Your personal profile is hidden. Add a pet to get started.';
+
+  @override
+  String get emptyHiddenPersonalCaregiver =>
+      'Your personal profile is hidden. Add a patient or family member to get started.';
+
+  @override
+  String alarmNotificationTitle(String med) {
+    return 'Time to take: $med';
+  }
+
+  @override
+  String alarmNotificationTitlePatient(String med, String patient) {
+    return 'Give $med to $patient';
+  }
+
+  @override
+  String get alarmNotificationBodySelf =>
+      'Please confirm if you took your dose.';
+
+  @override
+  String alarmNotificationBodyDose(String dose, String unit) {
+    return 'It\'s time to give $dose $unit.';
+  }
+
+  @override
+  String alarmNotificationBodyAuto(String hours) {
+    return 'Dose logged automatically. Next dose in $hours hours.';
+  }
+
+  @override
+  String alarmLocationRoom(String room) {
+    return 'Located in Room $room';
+  }
+
+  @override
+  String alarmLocationBox(String box) {
+    return 'Located in Box/Cage $box';
+  }
+
+  @override
+  String alarmLocationRoomShort(String room) {
+    return 'Room $room';
+  }
+
+  @override
+  String alarmLocationBoxShort(String box) {
+    return 'Box $box';
+  }
+
+  @override
+  String alarmLocationCategory(String category) {
+    return 'Location: $category';
+  }
+
+  @override
+  String get alarmRingingBadge => 'MEDDUE • MEDICATION TIME';
+
+  @override
+  String get alarmRingingTestBadge => 'ALARM MODE TEST';
+
+  @override
+  String alarmDoseBadge(String dose, String unit) {
+    return 'Dose: $dose $unit';
+  }
+
+  @override
+  String get alarmActionTake => 'Take Dose';
+
+  @override
+  String alarmActionSnooze(String minutes) {
+    return 'Snooze ($minutes min)';
+  }
+
+  @override
+  String get alarmActionSkip => 'Skip';
+
+  @override
+  String get alarmRevealMedName => 'Show name';
+
+  @override
+  String get alarmHideMedName => 'Hide name';
+
+  @override
+  String get commonDone => 'Done';
+
+  @override
+  String get commonNext => 'Next';
+
+  @override
+  String get widgetAllCaughtUp => 'All caught up';
+
+  @override
+  String get widgetLoginToSeeDoses => 'Sign in to view your doses';
+
+  @override
+  String get widgetNoPendingToday => 'No pending doses today';
+
+  @override
+  String widgetTodaySummary(String taken, String total) {
+    return 'Today: $taken/$total taken';
+  }
+
+  @override
+  String widgetTodayShort(String taken, String total) {
+    return '$taken/$total today';
+  }
+
+  @override
+  String get widgetScheduledMedication => 'Scheduled medication';
+
+  @override
+  String get widgetDoseTakenTitle => 'Dose marked as taken!';
+
+  @override
+  String get widgetDoseTakenBody =>
+      'The dose was recorded from the MedDue Widget.';
+
+  @override
+  String get widgetDoseSnoozedTitle => 'Dose snoozed';
+
+  @override
+  String widgetDoseSnoozedBody(String minutes) {
+    return 'The dose has been snoozed for $minutes minutes.';
+  }
+
+  @override
+  String get widgetDoseSkippedTitle => 'Dose skipped';
+
+  @override
+  String get widgetDoseSkippedBody => 'You skipped this dose.';
+
+  @override
+  String get notificationsCardManagementTitle => 'Dose management';
+
+  @override
+  String get notificationsCardManagementSubtitle =>
+      'Choose between a discreet alert, interactive notification, or full-screen alarm.';
+
+  @override
+  String get notificationsModeAutoSubtitle => 'Auto logged';
+
+  @override
+  String get notificationsModeActiveSubtitle => 'With actions';
+
+  @override
+  String get notificationsModeAlarmSubtitle => 'Full screen';
+
+  @override
+  String get notificationsModeAlarmDesc =>
+      'Alarm Mode (Recommended): Rings continuously and wakes the full screen like an alarm clock until you confirm or snooze the dose.';
+
+  @override
+  String get notificationsModeActiveDesc =>
+      'Active Mode: Shows an interactive notification with sound and quick buttons to mark the dose as Taken, Skipped, or Snoozed.';
+
+  @override
+  String get notificationsModeAutoDesc =>
+      'Informational Mode: Sends a discreet reminder at the scheduled time and logs the dose automatically in your schedule.';
+
+  @override
+  String get notificationsSectionSoundSnoozeTest => 'Sound, Snooze & Test';
+
+  @override
+  String get notificationsLiveSimTitle => 'Live Simulation';
+
+  @override
+  String get notificationsLiveSimSubtitle =>
+      'Preview how the full-screen Alarm Mode will look and sound on your phone.';
+
+  @override
+  String get notificationsTestAlarmButton => 'Test Alarm Mode Now';
+
+  @override
+  String get notificationsSectionReliabilityPrivacy =>
+      'System Reliability & Privacy';
+
+  @override
+  String get notificationsReliabilityCardTitle => 'Alarm & Battery Reliability';
+
+  @override
+  String get notificationsReliabilityCardSubtitle =>
+      'Make sure Android allows MedDue to ring on time in the background.';
+
+  @override
+  String get notificationsStatusOptimal => 'Optimal';
+
+  @override
+  String get notificationsStatusReview => 'Review';
+
+  @override
+  String get notificationsPermissionsOk =>
+      'Battery, notifications, and exact alarms are properly authorized.';
+
+  @override
+  String get notificationsPermissionsMissing =>
+      'Key permissions are missing or battery saving is active, which could delay or silence alarms.';
+
+  @override
+  String get notificationsOpenOptimizationGuide =>
+      'Open Device Optimization Guide';
+
+  @override
+  String get notificationsHideMedTitle => 'Hide medication on lock screen';
+
+  @override
+  String get notificationsHideMedSubtitle =>
+      'Hides the specific medication name in notifications while the phone is locked.';
+
+  @override
+  String get notificationsHideMedOnSnack =>
+      'Medication names hidden on the lock screen.';
+
+  @override
+  String get notificationsHideMedOffSnack =>
+      'Medication names visible on the lock screen.';
+
+  @override
+  String get notificationsSnoozeCardTitle => 'Snooze duration';
+
+  @override
+  String get notificationsSnoozeCardSubtitle =>
+      'Minutes the alarm waits when you tap \"Snooze\".';
+
+  @override
+  String get notificationsSnoozeCustomOption => 'Custom...';
+
+  @override
+  String get notificationsSnoozeCustomTitle => 'Custom duration';
+
+  @override
+  String get notificationsSnoozeCustomPrompt =>
+      'Enter the snooze duration in minutes (1 to 120):';
+
+  @override
+  String get notificationsSnoozeCustomHint => 'e.g. 8';
+
+  @override
+  String get notificationsSnoozeInvalidSnack =>
+      'Enter a valid number between 1 and 120 minutes.';
+
+  @override
+  String get notificationsAlarmSoundTitle => 'Alarm Tone & Sound';
+
+  @override
+  String get notificationsAlarmSoundSubtitle =>
+      'Configure Alarm Mode sound with your phone tones or custom MedDue tones.';
+
+  @override
+  String get notificationsAlarmToneCustomBadge => 'MedDue Custom';
+
+  @override
+  String get notificationsAlarmTonePhoneBadge => 'Phone Tone';
+
+  @override
+  String get notificationsStopPreviewTooltip => 'Stop preview';
+
+  @override
+  String get notificationsPlayPreviewTooltip => 'Play tone';
+
+  @override
+  String get notificationsChangeToneButton => 'Change Alarm Tone';
+
+  @override
+  String notificationsToneSelectedSnack(String title) {
+    return 'Alarm tone selected: $title';
+  }
+
+  @override
+  String get notificationsModeReactivateError =>
+      'Could not reschedule alarms. Please try again.';
+
+  @override
+  String get calendarLoginRequired => 'Sign in to view the calendar.';
+
+  @override
+  String get calendarLoadError => 'Could not load calendar data.';
+
+  @override
+  String get legalPageTitle => 'Legal & Privacy';
+
+  @override
+  String get legalTabTerms => 'Terms of Use';
+
+  @override
+  String get legalTabPrivacy => 'Privacy Policy';
+
+  @override
+  String legalVersionBanner(String version, String updated) {
+    return 'Version $version • Updated: $updated';
+  }
+
+  @override
+  String get legalAcceptButton => 'Understood & Accept Terms';
+
+  @override
+  String get tutorialHubTitle => 'Tutorials & Guides';
+
+  @override
+  String get tutorialGuidePrevious => 'Previous';
+
+  @override
+  String get tutorialGuideGotIt => 'Got it!';
+
+  @override
+  String get pdfReportTitle => 'Adherence Report';
+
+  @override
+  String pdfReportPeriod(String interval) {
+    return 'Report Period: $interval';
+  }
+
+  @override
+  String get pdfAdherenceRate => 'Adherence Rate';
+
+  @override
+  String pdfDosesTaken(String count) {
+    return 'Doses Taken: $count';
+  }
+
+  @override
+  String pdfDosesSkipped(String count) {
+    return 'Doses Skipped: $count';
+  }
+
+  @override
+  String pdfDosesNotified(String count) {
+    return 'Doses Notified: $count';
+  }
+
+  @override
+  String pdfDosesSnoozed(String count) {
+    return 'Doses Snoozed: $count';
+  }
+
+  @override
+  String get pdfBreakdownTitle => 'Breakdown by Treatment';
+
+  @override
+  String get pdfColMedication => 'Medication';
+
+  @override
+  String get pdfColCompliance => 'Compliance';
+
+  @override
+  String get pdfColTaken => 'Taken';
+
+  @override
+  String get pdfColScheduled => 'Scheduled';
+
+  @override
+  String get pdfIntervalWeek => 'WEEK';
+
+  @override
+  String get pdfIntervalMonth => 'MONTH';
+
+  @override
+  String get pdfIntervalYear => 'YEAR';
+
+  @override
+  String get pdfIntervalAll => 'ALL TIME';
+
+  @override
+  String get alarmToneSheetTitle => 'Alarm Tone';
+
+  @override
+  String get alarmToneSheetSubtitle =>
+      'Choose how your phone sounds in Alarm Mode';
+
+  @override
+  String alarmToneTabCustom(String count) {
+    return 'Custom ($count)';
+  }
+
+  @override
+  String get alarmToneTabPhone => 'From Phone';
+
+  @override
+  String get alarmToneDoneButton => 'Done';
+
+  @override
+  String get alarmToneBadgeSystem => 'System';
+
+  @override
+  String get alarmToneBadgeDevice => 'Device';
+
+  @override
+  String get alarmToneDefaultSubtitle =>
+      'Official alarm tone from your system clock';
+
+  @override
+  String get alarmToneRingtoneTitle => 'Phone ringtone';
+
+  @override
+  String get alarmToneRingtoneSubtitle => 'Tone assigned to incoming calls';
+
+  @override
+  String get alarmToneSystemPickerTitle => 'Choose from phone picker...';
+
+  @override
+  String get alarmToneSystemPickerSubtitle =>
+      'Browse all tones and sounds stored on your device';
+
+  @override
+  String get alarmToneDetectedHeader => 'TONES DETECTED ON YOUR DEVICE';
+
+  @override
+  String get alarmToneInstalledSubtitle => 'Tone installed on your phone';
+
+  @override
+  String get alarmToneStopTooltip => 'Stop';
+
+  @override
+  String get alarmTonePlayTooltip => 'Preview';
+
+  @override
+  String get subSegmentPersonal => 'Personal';
+
+  @override
+  String get subSegmentEnterprise => 'Business';
+
+  @override
+  String get subBillingAnnual => 'Annual';
+
+  @override
+  String get subBillingMonthly => 'Monthly';
+
+  @override
+  String get subPeriodYear => 'year';
+
+  @override
+  String get subPeriodMonth => 'month';
+
+  @override
+  String subContinueButton(String price, String period) {
+    return 'Continue · $price / $period';
+  }
+
+  @override
+  String get qrJoinWithCodeTitle => 'Join with a QR code';
+
+  @override
+  String get qrScanCodeButton => 'Scan QR code';
+
+  @override
+  String qrCodeCopiedSnack(String code) {
+    return 'Code $code copied to clipboard';
+  }
+
+  @override
+  String get qrLinkCopiedSnack => 'Invite link copied to clipboard';
+
+  @override
+  String get qrShareCopiedSnack => 'Invite link copied to share';
+
+  @override
+  String get onbNameTitle => 'What should we call you?';
+
+  @override
+  String get onbNameSubtitle =>
+      'We\'ll personalize your reminders, reports, and your assistant\'s greetings.';
+
+  @override
+  String get onbNameLabel => 'Name or nickname';
+
+  @override
+  String get onbNameGoogleHint =>
+      'If you signed in with Google, we prefill your name automatically.';
+
+  @override
+  String onbProfileGreeting(String name) {
+    return 'Hello, $name';
+  }
+
+  @override
+  String get onbProfileEmpty => 'Your MedDue profile';
+
+  @override
+  String get onbContinue => 'Continue';
+
+  @override
+  String get onbSaveChanges => 'Save changes';
+
+  @override
+  String get onbStartUsing => 'Start using MedDue';
+
+  @override
+  String get chatQuickWhenEndsTitle => 'When does it end?';
+
+  @override
+  String get chatQuickWhenEndsSubtitle => 'Dates and days left';
+
+  @override
+  String get chatPromptMyMeds => 'Tell me about my active medications';
+
+  @override
+  String get chatPromptWhenEnds =>
+      'When will my treatment end and how many days are left?';
+
+  @override
+  String get chatPromptReminders => 'What are my upcoming reminders for today?';
+
+  @override
+  String get chatPromptProgress =>
+      'Show me my progress report and adherence statistics';
+
+  @override
+  String get tutorialFreePlanBadge => 'Free Plan';
+
+  @override
+  String tutorialGuidesCompleted(String completed, String total) {
+    return '$completed of $total guides completed';
+  }
+
+  @override
+  String get tutorialHeroTitle => 'Learn how to get the most out of MedDue';
+
+  @override
+  String get tutorialStartTourButton => 'Start on-screen tour';
+
+  @override
+  String get tutorialGuidesByFeature => 'Guides by feature';
+
+  @override
+  String get tutorialBadgeCompleted => 'Completed';
+
+  @override
+  String get tutorialBadgeActiveInPlan => 'Active in your plan';
+
+  @override
+  String tutorialStepsCount(String count) {
+    return '$count steps';
+  }
+
+  @override
+  String get subActiveBadge => 'ACTIVE';
+
+  @override
+  String subValidUntil(String date) {
+    return 'Valid until $date';
+  }
+
+  @override
+  String get subActiveSubscription => 'Active subscription';
+
+  @override
+  String get subSharedAccess => 'Shared access';
+
+  @override
+  String get subPlanAnnual => 'Annual plan';
+
+  @override
+  String get subPlanMonthly => 'Monthly plan';
+
+  @override
+  String get subCatalogHeroPersonalTitle => 'Your health, without limits';
+
+  @override
+  String get subCatalogHeroEnterpriseTitle => 'For healthcare teams';
+
+  @override
+  String get subCatalogHeroPersonalSubtitle =>
+      'Personal and family plans with everything included.';
+
+  @override
+  String get subCatalogHeroEnterpriseSubtitle =>
+      'Veterinary clinics, medical centers, and hospitals with QR access.';
+
+  @override
+  String subUnlockFeatureSubtitle(String feature) {
+    return 'Unlock $feature.';
+  }
+
+  @override
+  String get subChooseYourPlan => 'Choose your plan';
+
+  @override
+  String get subSingleUser => '1 user';
+
+  @override
+  String subUpToUsers(String count) {
+    return 'Up to $count users';
+  }
+
+  @override
+  String get subPopularBadge => 'Popular';
+
+  @override
+  String get subPerMonthShort => '/ mo';
+
+  @override
+  String subPerMonthEq(String price) {
+    return '$price/mo';
+  }
+
+  @override
+  String subWhatsIncluded(String planName) {
+    return 'What $planName includes';
+  }
+
+  @override
+  String get subPricingDisclaimer => 'Prices in COP · Cancel anytime';
+
+  @override
+  String get subChangeOrUpgradeButton => 'Change or upgrade plan';
+
+  @override
+  String get subBackToFreeButton => 'Switch to free plan';
+
+  @override
+  String get subMultiUserAccessTitle => 'Multi-user Access (QR & Email)';
+
+  @override
+  String subSeatsUsed(String used, String total) {
+    return '$used of $total seats used';
+  }
+
+  @override
+  String get subGroupMemberLabel => 'Group member';
+
+  @override
+  String get subSharedMemberInfo =>
+      'Your Pro access is shared by this plan\'s owner. You can leave anytime and return to the free plan.';
+
+  @override
+  String get subLeaveGroupButton => 'Leave group';
+
+  @override
+  String get subLeaveFamilyButton => 'Leave family';
+
+  @override
+  String get subOrgHintVet => 'Your veterinary clinic name (optional)';
+
+  @override
+  String get subOrgHintClinic => 'Your clinic name (optional)';
+
+  @override
+  String get subOrgHintHospital => 'Hospital name (optional)';
+
+  @override
+  String get subOrgHintFamily => 'Your family name (optional)';
+
+  @override
+  String get subLoginToSubscribe => 'Please sign in to subscribe.';
+
+  @override
+  String subActivatedMultiUser(String planName) {
+    return '$planName activated! Your workspace is ready to share.';
+  }
+
+  @override
+  String subActivatedSingle(String planName) {
+    return 'Welcome to $planName! Your workspace is ready.';
+  }
+
+  @override
+  String get subCancelDialogTitle => 'Switch to Free Plan';
+
+  @override
+  String get subCancelDialogBody =>
+      'Are you sure you want to switch back to the free plan? Unlimited features, PDF reports, AI voice, and shared access will be disabled.';
+
+  @override
+  String get subKeepProButton => 'Keep Pro';
+
+  @override
+  String get subReturnedToFreeSnack => 'You are back on the Free Plan.';
+
+  @override
+  String get subLeaveDialogGroupTitle => 'Leave group?';
+
+  @override
+  String get subLeaveDialogFamilyTitle => 'Leave family?';
+
+  @override
+  String get subLeaveDialogBody =>
+      'Your account will return to the free plan. You can rejoin anytime using a new invite code or link.';
+
+  @override
+  String get subLeaveAction => 'Leave';
+
+  @override
+  String get subLeftGroupSnack =>
+      'You left the group. Your account returned to the Free Plan.';
+
+  @override
+  String get subLeftFamilySnack =>
+      'You left the family. Your account returned to the Free Plan.';
+
+  @override
+  String get planFeatPersonal1 => 'Unlimited treatments and medications';
+
+  @override
+  String get planFeatPersonal2 => 'Midi assistant with voice and Pro AI';
+
+  @override
+  String get planFeatPersonal3 => 'Clinical adherence reports in PDF';
+
+  @override
+  String get planFeatPersonal4 => 'Home Pet Mode (individual use)';
+
+  @override
+  String get planFeatPersonal5 => 'Interactive home-screen widgets';
+
+  @override
+  String get planFeatFamily1 => 'Up to 5 users linked via QR, link, or email';
+
+  @override
+  String get planFeatFamily2 =>
+      'Family Caregiver & Home Pets with missed-dose alerts';
+
+  @override
+  String get planFeatFamily3 => 'Synced calendars, doses, and alerts';
+
+  @override
+  String get planFeatFamily4 => 'PDF medical reports & Midi voice AI';
+
+  @override
+  String get planFeatVet1 => 'Up to 10 vets/assistants via QR or email';
+
+  @override
+  String get planFeatVet2 => 'Unlimited multi-species advanced Animal Mode';
+
+  @override
+  String get planFeatVet3 => 'AI-powered protocols and drug alerts';
+
+  @override
+  String get planFeatVet4 => 'PDF follow-up export for pet owners';
+
+  @override
+  String get planFeatClinic1 =>
+      'Up to 15 professionals connected via QR or email';
+
+  @override
+  String get planFeatClinic2 =>
+      'Multi-patient management with profiles and alerts';
+
+  @override
+  String get planFeatClinic3 => 'Clinical Midi Pro AI assistant with voice';
+
+  @override
+  String get planFeatClinic4 => 'Structured PDF adherence reports';
+
+  @override
+  String get planFeatHospital1 =>
+      'Up to 50 users with QR code and role management';
+
+  @override
+  String get planFeatHospital2 =>
+      'Centralized team panel and instant revocation';
+
+  @override
+  String get planFeatHospital3 =>
+      'Unlimited treatments, patients, and PDF reports';
+
+  @override
+  String get planFeatHospital4 =>
+      'Priority support and institutional onboarding';
+
+  @override
+  String get reportsOverallTitle => 'Your overall adherence';
+
+  @override
+  String get reportsSuggestionEmptyTitle => 'No doses in this period';
+
+  @override
+  String get reportsSuggestionEmptyBody =>
+      'There are no scheduled doses for the selected date range.';
+
+  @override
+  String get reportsSuggestionExcellentTitle => 'Excellent adherence';
+
+  @override
+  String get reportsSuggestionExcellentBody =>
+      'You keep great consistency with your doses. Keep it up!';
+
+  @override
+  String get reportsSuggestionGoodTitle => 'Good progress';
+
+  @override
+  String get reportsSuggestionGoodBody =>
+      'You\'re on the right track. Link your doses to daily habits so you never miss one.';
+
+  @override
+  String get reportsSuggestionWatchTitle => 'Watch your schedule';
+
+  @override
+  String get reportsSuggestionWatchSnoozeBody =>
+      'You\'ve snoozed several doses. Consider adjusting the times in your prescription.';
+
+  @override
+  String get reportsSuggestionWatchReminderBody =>
+      'Enable reminders 15 minutes before each dose so your medication is ready.';
+
+  @override
+  String get reportsSuggestionMissedTitle => 'Frequent missed doses';
+
+  @override
+  String get reportsSuggestionMissedBody =>
+      'You\'ve missed several doses. Turn up your alarm volume to stay on track.';
+
+  @override
+  String get reportsSuggestionLowTitle => 'Low adherence';
+
+  @override
+  String get reportsSuggestionLowBody =>
+      'Most doses have not been logged. Talk to your doctor if you\'re having trouble with your treatment.';
+
+  @override
+  String get drawerSectionHomePet => 'HOME PET';
+
+  @override
+  String get drawerMyPetTitle => 'My Pet';
+
+  @override
+  String get drawerMyPetSubtitle => 'Enable or set up your home pet';
+
+  @override
+  String get drawerSectionMyFamily => 'MY FAMILY';
+
+  @override
+  String get drawerSectionMyClinic => 'MY CLINIC';
+
+  @override
+  String get drawerSectionMyHospital => 'MY HOSPITAL';
+
+  @override
+  String get drawerFamilyAccessTitle => 'Family & Access (QR / Link)';
+
+  @override
+  String get drawerFamilyAccessSubMember => 'View family group and leave';
+
+  @override
+  String get drawerFamilyAccessSubOwner => 'Invite family or edit alerts';
+
+  @override
+  String get drawerManageFamilyTitle => 'Manage Family';
+
+  @override
+  String get drawerManageFamilySubtitle => 'Patients, caregivers, and links';
+
+  @override
+  String get drawerHomePetsTitle => 'Home pets';
+
+  @override
+  String get drawerHomePetsSubtitle => 'Switch to pet profiles';
+
+  @override
+  String get drawerFamilyAlertsTitle => 'Family Alerts';
+
+  @override
+  String get drawerFamilyAlertsSubtitle => 'Follow-up when a dose is missed';
+
+  @override
+  String get drawerMedicalTeamTitle => 'Medical Team (QR / Link)';
+
+  @override
+  String get drawerMedicalTeamSubMember => 'View shared team and leave';
+
+  @override
+  String get drawerMedicalTeamSubOwner => 'Invite doctors or nurses';
+
+  @override
+  String get drawerClinicalAlertsTitle => 'Clinical Alerts & Settings';
+
+  @override
+  String get drawerClinicalAlertsSubtitle => 'Pending dose alerts and floors';
+
+  @override
+  String get drawerVetPatientsTitle => 'Veterinary Patients';
+
+  @override
+  String get drawerVetAlertsTitle => 'Veterinary Alerts & Settings';
+
+  @override
+  String get drawerVetAlertsSubtitle => 'Pending dose alerts and kennels';
+
+  @override
+  String get drawerTutorialGuidedSubtitle =>
+      'Guided tour, modes, and Pro features';
+
+  @override
+  String get animalGuideTooltip => 'Animal Mode Guide';
+
+  @override
+  String get animalOverviewTitle => 'What does Animal Mode include?';
+
+  @override
+  String get animalOverviewSubtitle =>
+      'Built for both home pet owners and veterinary clinics.';
+
+  @override
+  String get animalBullet1Title =>
+      'Profiles tailored by species, breed, and weight';
+
+  @override
+  String get animalBullet1Subtitle =>
+      'Track dogs, cats, birds, and exotic pets with accurate weight-based dosing.';
+
+  @override
+  String get animalBullet2Title => 'Veterinary green visual theme';
+
+  @override
+  String get animalBullet2Subtitle =>
+      'The interface shifts to green accents and icons so you can tell it apart instantly.';
+
+  @override
+  String get animalBullet3Title => 'Home or Veterinary Clinic Mode';
+
+  @override
+  String get animalBullet3Subtitle =>
+      'Choose a simple view for your pet or multi-animal management with cages and kennels.';
+
+  @override
+  String get animalActivateButton => 'Enable Animal Mode';
+
+  @override
+  String get animalSectionType => 'Animal Care Mode';
+
+  @override
+  String get animalTypeHomeTitle => 'Individual Pet / Home';
+
+  @override
+  String get animalTypeHomeSubtitle =>
+      'For pet owners managing home treatment (simplified profile with species, breed, and weight).';
+
+  @override
+  String get animalTypeClinicTitle => 'Veterinary Clinic / Multi-Animal';
+
+  @override
+  String get animalTypeClinicSubtitle =>
+      'For clinics, boarding, or shelters managing multiple animals, kennels, and microchips.';
+
+  @override
+  String get animalVetPlanBadge => 'Veterinary Plan';
+
+  @override
+  String get animalSectionAlerts => 'Veterinary Notifications & Alerts';
+
+  @override
+  String get animalAlertDosesTitle => 'Animal medication alerts';
+
+  @override
+  String get animalAlertDosesDesc =>
+      'Receive scheduled alarms and reminders for your pets\' or veterinary patients\' doses.';
+
+  @override
+  String get animalIncludeLocationTitle =>
+      'Include kennel, box, or species in alerts';
+
+  @override
+  String get animalIncludeLocationDesc =>
+      'Shows the location (cage, kennel, box) or animal species directly in the notification.';
+
+  @override
+  String get animalMissedDoseTitle => 'Alert me if a dose wasn\'t given';
+
+  @override
+  String get animalMissedDoseDesc =>
+      'If nobody confirms a pet or patient dose on time, you\'ll get an alert to confirm or give it.';
+
+  @override
+  String get animalNotifyAfterLabel => 'Notify me after:';
+
+  @override
+  String get animalSectionRecords => 'Pet & Patient Records';
+
+  @override
+  String get animalHidePersonalTitle =>
+      'Hide \"My Profile\" (pets/patients only)';
+
+  @override
+  String get animalHidePersonalDesc =>
+      'Off by default to keep your personal prescriptions accessible. Turn on to use the app exclusively in veterinary mode.';
+
+  @override
+  String get animalYourPetRecordTitle => 'Your Pet Profile';
+
+  @override
+  String get animalManageRecordsTitle => 'Manage Pets & Patients';
+
+  @override
+  String animalPetsConfiguredCount(String count) {
+    return '$count pet(s) configured on your account.';
+  }
+
+  @override
+  String get animalCreatePetPrompt =>
+      'Create your pet\'s profile to log their medications.';
+
+  @override
+  String get animalVetCountOne =>
+      '1 animal registered in your veterinary directory.';
+
+  @override
+  String animalVetCountMany(String count) {
+    return '$count animals registered in your veterinary directory.';
+  }
+
+  @override
+  String get caregiverGuideTooltip => 'Caregiver Mode Guide';
+
+  @override
+  String get caregiverOverviewTitle => 'What does Caregiver Mode include?';
+
+  @override
+  String get caregiverOverviewSubtitle =>
+      'Designed for family caregivers, nurses, and eldercare professionals.';
+
+  @override
+  String get caregiverBullet1Title => 'Quick patient switcher on Home';
+
+  @override
+  String get caregiverBullet1Subtitle =>
+      'Switch between each family member or patient\'s treatments in one tap.';
+
+  @override
+  String get caregiverBullet2Title => 'Patient-labeled alarms';
+
+  @override
+  String get caregiverBullet2Subtitle =>
+      'Each reminder clearly shows who the dose is for and their room.';
+
+  @override
+  String get caregiverBullet3Title => 'Local or invite-linked profiles';
+
+  @override
+  String get caregiverBullet3Subtitle =>
+      'Create profiles on your phone or sync live with the patient\'s account.';
+
+  @override
+  String get caregiverActivateButton => 'Enable Caregiver Mode';
+
+  @override
+  String get caregiverSectionType => 'Care Mode';
+
+  @override
+  String get caregiverTypeFamilyTitle => 'Family Caregiver';
+
+  @override
+  String get caregiverTypeFamilySubtitle =>
+      'Ideal for organizing doses for parents, children, grandparents, or relatives at home.';
+
+  @override
+  String get caregiverTypeClinicalTitle => 'Clinical / Hospital Caregiver';
+
+  @override
+  String get caregiverTypeClinicalSubtitle =>
+      'Enables extra clinical fields like floor, room/bed number, and blood type.';
+
+  @override
+  String get caregiverClinicPlanBadge => 'Clinics / Hospitals';
+
+  @override
+  String get caregiverSectionAlerts => 'Patient Alerts & Notifications';
+
+  @override
+  String get caregiverAlertDosesTitle => 'Receive patient dose alerts';
+
+  @override
+  String get caregiverAlertDosesDesc =>
+      'Enable scheduled alarms and notifications for all managed patients\' treatments.';
+
+  @override
+  String get caregiverIncludeLocationTitle =>
+      'Show room and location in alerts';
+
+  @override
+  String get caregiverIncludeLocationDesc =>
+      'Includes the patient\'s room, bed, or floor number directly in the alert text.';
+
+  @override
+  String get caregiverMissedDoseTitle => 'Alert me if a dose is missed';
+
+  @override
+  String get caregiverMissedDoseDesc =>
+      'If your family member doesn\'t confirm a dose on time, we\'ll notify you so you can log or remind them.';
+
+  @override
+  String get caregiverSectionDirectory => 'Patient Directory';
+
+  @override
+  String get caregiverHidePersonalTitle =>
+      'Hide \"My Profile\" (patients only)';
+
+  @override
+  String get caregiverHidePersonalDesc =>
+      'Off by default to keep your personal prescriptions accessible. Turn on to use the app only for patients.';
+
+  @override
+  String get caregiverPatientsCountOne =>
+      '1 patient registered in your directory.';
+
+  @override
+  String caregiverPatientsCountMany(String count) {
+    return '$count patients registered in your directory.';
+  }
+
+  @override
+  String get drawerSectionMyVet => 'MY VET CLINIC';
+
+  @override
+  String get drawerVetTeamTitle => 'Vet Team (QR / Link)';
+
+  @override
+  String get drawerVetTeamSubMember => 'View shared plan and leave';
+
+  @override
+  String get drawerVetTeamSubOwner => 'Invite vets or assistants';
 }

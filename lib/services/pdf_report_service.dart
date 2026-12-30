@@ -1,4 +1,6 @@
 import 'package:flutter/services.dart';
+import 'package:meditime/core/l10n_helper.dart';
+import 'package:meditime/l10n/generated/app_localizations.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
@@ -13,9 +15,11 @@ class PdfReportService {
     int aplazadas = 0,
     required List<Map<String, dynamic>> tratamientos,
     required Uint8List chartImage,
+    String languageCode = 'es',
   }) async {
     final doc = pw.Document();
-    
+    final l10n = resolveAppLocalizations(languageCode);
+
     // Cargar la fuente para que el PDF la use
     final font = await PdfGoogleFonts.poppinsRegular();
     final boldFont = await PdfGoogleFonts.poppinsBold();
@@ -32,15 +36,15 @@ class PdfReportService {
           return pw.Column(
             crossAxisAlignment: pw.CrossAxisAlignment.start,
             children: [
-              _buildHeader(logoImage, font),
+              _buildHeader(logoImage, font, l10n),
               pw.SizedBox(height: 20),
-              _buildTitle(intervalText, boldFont),
+              _buildTitle(intervalText, boldFont, l10n),
               pw.SizedBox(height: 20),
-              _buildSummaryCard(tomadas, omitidas, notificadas, aplazadas, chartImage, font, boldFont),
+              _buildSummaryCard(tomadas, omitidas, notificadas, aplazadas, chartImage, font, boldFont, l10n),
               pw.SizedBox(height: 20),
-              pw.Text("Desglose por Tratamiento", style: pw.TextStyle(font: boldFont, fontSize: 18)),
+              pw.Text(l10n.pdfBreakdownTitle, style: pw.TextStyle(font: boldFont, fontSize: 18)),
               pw.Divider(height: 20),
-              _buildTreatmentsTable(tratamientos, font, boldFont),
+              _buildTreatmentsTable(tratamientos, font, boldFont, l10n),
             ],
           );
         },
@@ -53,7 +57,7 @@ class PdfReportService {
 
   // --- Widgets Auxiliares para el PDF ---
 
-  pw.Widget _buildHeader(pw.MemoryImage logo, pw.Font font) {
+  pw.Widget _buildHeader(pw.MemoryImage logo, pw.Font font, AppLocalizations l10n) {
     return pw.Row(
       mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
       children: [
@@ -64,19 +68,31 @@ class PdfReportService {
             pw.Text("MedDue", style: pw.TextStyle(font: font, fontSize: 24, color: PdfColors.blue800)),
           ]
         ),
-        pw.Text("Reporte de Adherencia", style: pw.TextStyle(font: font, fontSize: 16, color: PdfColors.blue700)),
+        pw.Text(l10n.pdfReportTitle, style: pw.TextStyle(font: font, fontSize: 16, color: PdfColors.blue700)),
       ],
     );
   }
 
-  pw.Widget _buildTitle(String intervalText, pw.Font boldFont) {
-    return pw.Text("Periodo del Reporte: $intervalText", style: pw.TextStyle(font: boldFont, fontSize: 18, color: PdfColors.blueGrey900));
+  pw.Widget _buildTitle(String intervalText, pw.Font boldFont, AppLocalizations l10n) {
+    return pw.Text(
+      l10n.pdfReportPeriod(intervalText),
+      style: pw.TextStyle(font: boldFont, fontSize: 18, color: PdfColors.blueGrey900),
+    );
   }
-  
-  pw.Widget _buildSummaryCard(int tomadas, int omitidas, int notificadas, int aplazadas, Uint8List chartImage, pw.Font font, pw.Font boldFont) {
+
+  pw.Widget _buildSummaryCard(
+    int tomadas,
+    int omitidas,
+    int notificadas,
+    int aplazadas,
+    Uint8List chartImage,
+    pw.Font font,
+    pw.Font boldFont,
+    AppLocalizations l10n,
+  ) {
     final total = tomadas + omitidas + notificadas + aplazadas;
     final adherencia = total > 0 ? (tomadas / total) * 100 : 0.0;
-    
+
     return pw.Container(
       padding: const pw.EdgeInsets.all(16),
       decoration: pw.BoxDecoration(
@@ -89,13 +105,13 @@ class PdfReportService {
           pw.Column(
             crossAxisAlignment: pw.CrossAxisAlignment.start,
             children: [
-              pw.Text("Tasa de Adherencia", style: pw.TextStyle(font: boldFont, fontSize: 16, color: PdfColors.blue900)),
+              pw.Text(l10n.pdfAdherenceRate, style: pw.TextStyle(font: boldFont, fontSize: 16, color: PdfColors.blue900)),
               pw.Text("${adherencia.toStringAsFixed(1)}%", style: pw.TextStyle(font: boldFont, fontSize: 40, color: PdfColors.blue800)),
               pw.SizedBox(height: 10),
-              pw.Text("Dosis Tomadas: $tomadas", style: pw.TextStyle(font: font)),
-              pw.Text("Dosis Omitidas: $omitidas", style: pw.TextStyle(font: font)),
-              if (notificadas > 0) pw.Text("Dosis Notificadas: $notificadas", style: pw.TextStyle(font: font)),
-              if (aplazadas > 0) pw.Text("Dosis Aplazadas: $aplazadas", style: pw.TextStyle(font: font)),
+              pw.Text(l10n.pdfDosesTaken('$tomadas'), style: pw.TextStyle(font: font)),
+              pw.Text(l10n.pdfDosesSkipped('$omitidas'), style: pw.TextStyle(font: font)),
+              if (notificadas > 0) pw.Text(l10n.pdfDosesNotified('$notificadas'), style: pw.TextStyle(font: font)),
+              if (aplazadas > 0) pw.Text(l10n.pdfDosesSnoozed('$aplazadas'), style: pw.TextStyle(font: font)),
             ]
           ),
           pw.Spacer(),
@@ -104,9 +120,19 @@ class PdfReportService {
       )
     );
   }
-  
-  pw.Widget _buildTreatmentsTable(List<Map<String, dynamic>> tratamientos, pw.Font font, pw.Font boldFont) {
-    final headers = ['Medicamento', 'Cumplimiento', 'Tomadas', 'Programadas'];
+
+  pw.Widget _buildTreatmentsTable(
+    List<Map<String, dynamic>> tratamientos,
+    pw.Font font,
+    pw.Font boldFont,
+    AppLocalizations l10n,
+  ) {
+    final headers = [
+      l10n.pdfColMedication,
+      l10n.pdfColCompliance,
+      l10n.pdfColTaken,
+      l10n.pdfColScheduled,
+    ];
 
     final data = tratamientos.map((t) {
       return [

@@ -5,6 +5,7 @@ import 'package:meditime/models/tratamiento.dart';
 import 'package:meditime/services/preference_service.dart';
 import 'package:meditime/services/widget_service.dart';
 import 'package:meditime/models/caregiver_profile.dart';
+import 'package:meditime/core/constants.dart';
 import 'package:meditime/core/stream_cache.dart';
 
 /// Servicio para interactuar con la base de datos de Cloud Firestore.
@@ -337,7 +338,10 @@ class FirestoreService {
     if (userId == null) {
       _medicamentosCache.clearAll();
     } else {
-      final cacheKey = profile == null ? userId : '${userId}_${profile.id}';
+      final ownerId = (profile != null && !profile.isExternalUser)
+          ? _resolveManagedOwnerUid(userId)
+          : userId;
+      final cacheKey = profile == null ? userId : '${ownerId}_${profile.id}';
       _medicamentosCache.clearKey(cacheKey);
     }
   }
@@ -477,25 +481,40 @@ class FirestoreService {
     }
   }
 
+  Future<void> _commitChunkedDeletes(List<DocumentReference> refs) async {
+    const chunkSize = 400;
+    for (var i = 0; i < refs.length; i += chunkSize) {
+      final end = (i + chunkSize < refs.length) ? i + chunkSize : refs.length;
+      final batch = _db.batch();
+      for (var j = i; j < end; j++) {
+        batch.delete(refs[j]);
+      }
+      await batch.commit().timeout(
+        const Duration(seconds: 4),
+        onTimeout: () {},
+      );
+    }
+  }
+
   /// Elimina todos los tratamientos de un usuario de la base de datos y
   /// retorna la lista de tratamientos eliminados para poder cancelar sus alarmas.
   Future<List<Tratamiento>> clearAllMedicamentos(String userId, [CaregiverProfile? profile]) async {
     final snapshot = await _getQueryFast(_getMedicamentosCollection(userId, profile));
 
     final List<Tratamiento> tratamientos = [];
-    final batch = _db.batch();
+    final List<DocumentReference> refs = [];
 
     for (var doc in snapshot.docs) {
       final tratamiento = Tratamiento.fromFirestore(doc);
       tratamientos.add(tratamiento);
-      batch.delete(doc.reference);
+      refs.add(doc.reference);
     }
 
-    await batch.commit().timeout(
-      const Duration(seconds: 2),
-      onTimeout: () {},
-    );
-    final cacheKey = profile == null ? userId : '${userId}_${profile.id}';
+    await _commitChunkedDeletes(refs);
+    final ownerId = (profile != null && !profile.isExternalUser)
+        ? _resolveManagedOwnerUid(userId)
+        : userId;
+    final cacheKey = profile == null ? userId : '${ownerId}_${profile.id}';
     _medicamentosCache.clearKey(cacheKey);
     try {
       WidgetService.updateWidgetData(userId: userId);
@@ -971,16 +990,12 @@ class FirestoreService {
         .doc(userId)
         .collection('chats')
         .get();
-    
-    final batch = _db.batch();
-    for (final doc in query.docs) {
-      batch.delete(doc.reference);
-    }
-    await batch.commit();
+
+    await _commitChunkedDeletes(query.docs.map((d) => d.reference).toList());
   }
 
   /// Elimina permanentemente todos los datos asociados a un usuario en Firestore:
-  /// tratamientos, perfiles gestionados, historial de chats y el perfil del usuario.
+  /// tratamientos, perfiles gestionados, invitaciones, historial de chats y el perfil del usuario.
   Future<void> deleteUserData(String userId) async {
     // 1. Limpiar subcolección de medicamentos del usuario
     final medsQuery = await _db
@@ -988,18 +1003,44 @@ class FirestoreService {
         .doc(userId)
         .collection('userMedicamentos')
         .get();
-    
-    final batch1 = _db.batch();
-    for (final doc in medsQuery.docs) {
-      batch1.delete(doc.reference);
-    }
-    batch1.delete(_db.collection('medicamentos').doc(userId));
-    await batch1.commit();
+
+    await _commitChunkedDeletes([
+      ...medsQuery.docs.map((d) => d.reference),
+      _db.collection('medicamentos').doc(userId),
+    ]);
 
     // 2. Limpiar chats
     await clearAllChatSessions(userId);
 
-    // 3. Limpiar perfiles gestionados (managed_profiles) y sus medicamentos
+    // 3. Desactivar invitaciones de suscripción activas y desvincular miembros compartidos
+    try {
+      final invitesQuery = await _db
+          .collection(AppConstants.subscriptionInvitesCollection)
+          .where('ownerUid', isEqualTo: userId)
+          .get();
+      for (final inviteDoc in invitesQuery.docs) {
+        await inviteDoc.reference.update({'active': false});
+      }
+      final userSnap = await _db.collection('users').doc(userId).get();
+      final rawMembers = userSnap.data()?[AppConstants.subscriptionMembersField];
+      if (rawMembers is List) {
+        for (final raw in rawMembers) {
+          if (raw is Map && raw['uid'] is String && (raw['uid'] as String).isNotEmpty) {
+            final memberUid = raw['uid'] as String;
+            try {
+              await _db.collection('users').doc(memberUid).update({
+                AppConstants.subscriptionOwnerUidField: null,
+                AppConstants.isPremiumField: false,
+                AppConstants.subscriptionTierField: 'free',
+                'caregivers': FieldValue.arrayRemove([userId]),
+              });
+            } catch (_) {}
+          }
+        }
+      }
+    } catch (_) {}
+
+    // 4. Limpiar perfiles gestionados (managed_profiles) y sus medicamentos
     final profilesQuery = await _db
         .collection('users')
         .doc(userId)
@@ -1008,7 +1049,6 @@ class FirestoreService {
 
     for (final profileDoc in profilesQuery.docs) {
       final data = profileDoc.data();
-      // Si el perfil gestionado era un usuario externo vinculado, desvincularnos primero
       if (data['isExternalUser'] == true && data['linkedUid'] != null) {
         try {
           await _db.collection('users').doc(data['linkedUid'] as String).update({
@@ -1019,19 +1059,17 @@ class FirestoreService {
       }
       final profileMeds = await profileDoc.reference.collection('userMedicamentos').get();
       if (profileMeds.docs.isNotEmpty) {
-        final profileBatch = _db.batch();
-        for (final medDoc in profileMeds.docs) {
-          profileBatch.delete(medDoc.reference);
-        }
-        await profileBatch.commit();
+        await _commitChunkedDeletes(
+          profileMeds.docs.map((d) => d.reference).toList(),
+        );
       }
       await profileDoc.reference.delete();
     }
 
-    // 4. Eliminar el documento de perfil principal del usuario
+    // 5. Eliminar el documento de perfil principal del usuario
     await _db.collection('users').doc(userId).delete();
 
-    // 5. Limpiar caché en memoria
+    // 6. Limpiar caché en memoria
     _medicamentosCache.clearAll();
   }
 }

@@ -26,6 +26,9 @@ class ModernAppBar extends StatefulWidget implements PreferredSizeWidget {
   /// Controla si la barra debe renderizarse con efecto de cristal esmerilado translúcido.
   final bool useGlass;
 
+  /// Controla si el cristal esmerilado de la barra muestra borde inferior divisor.
+  final bool showGlassBorder;
+
   /// Si es true, al hacer scroll el título desaparece suavemente (opacity -> 0)
   /// y los botones (leading y actions) se encapsulan en cápsulas flotantes
   /// con sombra y fondo de cristal / superficie, siguiendo la estética Samsung One UI.
@@ -47,6 +50,7 @@ class ModernAppBar extends StatefulWidget implements PreferredSizeWidget {
     this.fadeEnabledNotifier,
     this.fadeExtension = 0.0,
     this.useGlass = false,
+    this.showGlassBorder = true,
     this.encapsulateOnScroll = false,
     this.reserveControlSpace = false,
     this.scrollProgress,
@@ -151,10 +155,76 @@ class _ModernAppBarState extends State<ModernAppBar> {
     }
   }
 
-  PreferredSizeWidget _makeTransparentAppBar(BuildContext context, PreferredSizeWidget child) {
+  Widget _buildControlCapsule({
+    required Widget child,
+    required double progress,
+    required bool isDark,
+    required bool useFrosted,
+    required bool showBorder,
+  }) {
+    final surfaceColor = progress > 0.05
+        ? (useFrosted
+            ? (isDark
+                ? const Color(0xFF22242A).withValues(alpha: 0.62 * progress)
+                : Colors.white.withValues(alpha: 0.72 * progress))
+            : ModernAppBar.controlSurface(isDark: isDark, progress: progress))
+        : Colors.transparent;
+    final capsuleBorder = (showBorder && progress > 0.05)
+        ? Border.all(
+            color: (isDark ? Colors.white : Colors.black)
+                .withValues(alpha: (isDark ? 0.22 : 0.14) * progress),
+            width: 1.0,
+          )
+        : null;
+    final backdropSurface = DecoratedBox(
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: surfaceColor,
+        border: capsuleBorder,
+      ),
+    );
+    // Keep `child` at a fixed Stack slot so GlobalKeys/Tooltips never reparent
+    // when crossing the `progress > 0.05` blur threshold.
+    return Container(
+      width: 44,
+      height: 44,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        boxShadow: progress > 0.05
+            ? [ModernAppBar.controlShadow(isDark: isDark, progress: progress)]
+            : null,
+      ),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          if (progress > 0.05)
+            useFrosted
+                ? ClipOval(
+                    child: BackdropFilter(
+                      filter: ImageFilter.blur(
+                        sigmaX: 10.0 * progress,
+                        sigmaY: 10.0 * progress,
+                      ),
+                      child: backdropSurface,
+                    ),
+                  )
+                : backdropSurface,
+          child,
+        ],
+      ),
+    );
+  }
+
+  PreferredSizeWidget _makeTransparentAppBar(
+    BuildContext context,
+    PreferredSizeWidget child, {
+    required bool showBorder,
+    required bool highContrast,
+  }) {
     if (child is! AppBar) return child;
     final bar = child;
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final disableAnimations = MediaQuery.disableAnimationsOf(context);
 
     Widget? leading = bar.leading;
     List<Widget>? actions = bar.actions;
@@ -166,9 +236,9 @@ class _ModernAppBarState extends State<ModernAppBar> {
           valueListenable: _effectiveScrollProgress,
           child: title,
           builder: (_, progress, child) {
-            final titleOpacity = (1.0 - progress).clamp(0.0, 1.0);
+            final titleOpacity = (1.0 - progress * 3.0).clamp(0.0, 1.0);
             return IgnorePointer(
-              ignoring: progress > 0.7,
+              ignoring: progress > 0.15,
               child: Opacity(
                 opacity: titleOpacity,
                 child: widget.fadeTitleInPlace
@@ -198,26 +268,14 @@ class _ModernAppBarState extends State<ModernAppBar> {
               valueListenable: controlProgress,
               child: Center(child: leading),
               builder: (_, progress, child) {
-                return Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: progress > 0.05
-                        ? ModernAppBar.controlSurface(isDark: isDark, progress: progress)
-                        : Colors.transparent,
-                    border: progress > 0.05
-                        ? Border.all(
-                            color: (isDark ? Colors.white : Colors.black)
-                                .withValues(alpha: (isDark ? 0.12 : 0.08) * progress),
-                            width: 1.0,
-                          )
-                        : Border.all(color: Colors.transparent),
-                    boxShadow: progress > 0.05
-                        ? [ModernAppBar.controlShadow(isDark: isDark, progress: progress)]
-                        : null,
-                  ),
-                  child: child,
+                final useFrosted =
+                    progress > 0.05 && !highContrast && !disableAnimations;
+                return _buildControlCapsule(
+                  child: child!,
+                  progress: progress,
+                  isDark: isDark,
+                  useFrosted: useFrosted,
+                  showBorder: showBorder,
                 );
               },
             ),
@@ -235,26 +293,14 @@ class _ModernAppBarState extends State<ModernAppBar> {
                 valueListenable: controlProgress,
                 child: Center(child: action),
                 builder: (_, progress, child) {
-                  return Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: progress > 0.05
-                          ? ModernAppBar.controlSurface(isDark: isDark, progress: progress)
-                          : Colors.transparent,
-                      border: progress > 0.05
-                          ? Border.all(
-                              color: (isDark ? Colors.white : Colors.black)
-                                  .withValues(alpha: (isDark ? 0.12 : 0.08) * progress),
-                              width: 1.0,
-                            )
-                          : Border.all(color: Colors.transparent),
-                      boxShadow: progress > 0.05
-                        ? [ModernAppBar.controlShadow(isDark: isDark, progress: progress)]
-                        : null,
-                    ),
-                    child: child,
+                  final useFrosted =
+                      progress > 0.05 && !highContrast && !disableAnimations;
+                  return _buildControlCapsule(
+                    child: child!,
+                    progress: progress,
+                    isDark: isDark,
+                    useFrosted: useFrosted,
+                    showBorder: showBorder,
                   );
                 },
               ),
@@ -303,11 +349,17 @@ class _ModernAppBarState extends State<ModernAppBar> {
   Widget build(BuildContext context) {
     final pref = context.select<
         PreferenceNotifier,
-        ({bool isModern, bool enableScrollFade, bool highContrast})>(
+        ({
+          bool isModern,
+          bool enableScrollFade,
+          bool highContrast,
+          bool showCardBorder,
+        })>(
       (p) => (
         isModern: p.interfaceStyle == 'modern',
         enableScrollFade: p.enableScrollFade,
         highContrast: p.highContrast,
+        showCardBorder: p.showCardBorder,
       ),
     );
     final isModern = pref.isModern;
@@ -329,7 +381,12 @@ class _ModernAppBarState extends State<ModernAppBar> {
     final isScrollFadeEnabled = pref.enableScrollFade;
     final highContrast = pref.highContrast;
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final useSoftFeather = widget.useGlass &&
+        !widget.showGlassBorder &&
+        !highContrast &&
+        isScrollFadeEnabled;
     final canShowGradient = !widget.encapsulateOnScroll &&
+        !useSoftFeather &&
         isScrollFadeEnabled &&
         _isFadeActive &&
         widget.fadeExtension > 0.0;
@@ -337,16 +394,19 @@ class _ModernAppBarState extends State<ModernAppBar> {
     return Stack(
       clipBehavior: Clip.none,
       children: [
-        // 1. Fondo para barra de estado y toolbar (cristal esmerilado si useGlass está activo, o sólido)
+        // 1. Fondo para barra de estado y toolbar (cristal progresivo sin línea, cristal clásico, o sólido)
         Positioned(
           key: const ValueKey('modern_app_bar_bg'),
           left: 0,
           right: 0,
           top: 0,
-          height: totalAppBarHeight,
-          child: ValueListenableBuilder<double>(
-            valueListenable: _effectiveScrollProgress,
-            builder: (context, progress, _) {
+          height: useSoftFeather
+              ? totalAppBarHeight + widget.fadeExtension
+              : totalAppBarHeight,
+          child: IgnorePointer(
+            child: ValueListenableBuilder<double>(
+              valueListenable: _effectiveScrollProgress,
+              builder: (context, progress, _) {
               if (widget.useGlass && !highContrast) {
                 if (widget.encapsulateOnScroll && progress >= 0.99) {
                   return const SizedBox.shrink();
@@ -355,6 +415,31 @@ class _ModernAppBarState extends State<ModernAppBar> {
                     ? (1.0 - progress).clamp(0.0, 1.0)
                     : 1.0;
                 final disableAnimations = MediaQuery.disableAnimationsOf(context);
+                if (useSoftFeather) {
+                  final baseColor = Theme.of(context).scaffoldBackgroundColor;
+                  return IgnorePointer(
+                    child: RepaintBoundary(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              baseColor,
+                              baseColor.withValues(alpha: 0.96),
+                              baseColor.withValues(alpha: 0.78),
+                              baseColor.withValues(alpha: 0.40),
+                              baseColor.withValues(alpha: 0.10),
+                              baseColor.withValues(alpha: 0.0),
+                            ],
+                            stops: const [0.0, 0.45, 0.66, 0.80, 0.91, 1.0],
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                }
+
                 final glassDecoration = BoxDecoration(
                   color: isDark
                       ? Theme.of(context).scaffoldBackgroundColor.withValues(
@@ -363,14 +448,17 @@ class _ModernAppBarState extends State<ModernAppBar> {
                       : Colors.white.withValues(
                           alpha: (disableAnimations ? 0.94 : 0.82) * alphaScale,
                         ),
-                  border: Border(
-                    bottom: BorderSide(
-                      color: (isDark ? Colors.white : Colors.black).withValues(
-                        alpha: (isDark ? 0.08 : 0.06) * alphaScale,
-                      ),
-                      width: 1.0,
-                    ),
-                  ),
+                  border: widget.showGlassBorder
+                      ? Border(
+                          bottom: BorderSide(
+                            color: (isDark ? Colors.white : Colors.black)
+                                .withValues(
+                              alpha: (isDark ? 0.08 : 0.06) * alphaScale,
+                            ),
+                            width: 1.0,
+                          ),
+                        )
+                      : null,
                 );
                 if (disableAnimations) {
                   return RepaintBoundary(
@@ -392,10 +480,13 @@ class _ModernAppBarState extends State<ModernAppBar> {
               }
               return Container(
                 color: widget.encapsulateOnScroll
-                    ? bgColor.withValues(alpha: (1.0 - progress).clamp(0.0, 1.0))
+                    ? bgColor.withValues(
+                        alpha: (1.0 - progress * 7.0).clamp(0.0, 1.0),
+                      )
                     : bgColor,
               );
             },
+          ),
           ),
         ),
         // 2. AppBar transparente con sus iconos y títulos (Key y orden estables para preservar el render tree de Showcase)
@@ -409,15 +500,25 @@ class _ModernAppBarState extends State<ModernAppBar> {
                   elevation: 0.0,
                 ),
           ),
-          child: _makeTransparentAppBar(context, widget.child),
+          child: _makeTransparentAppBar(
+            context,
+            widget.child,
+            showBorder: pref.showCardBorder || pref.highContrast,
+            highContrast: pref.highContrast,
+          ),
         ),
         // 3. Degradado continuo suave proyectado exclusivamente por DEBAJO de la toolbar
         if (canShowGradient)
           ValueListenableBuilder<double>(
             valueListenable: _effectiveScrollProgress,
             builder: (context, progress, _) {
+              final useSoftFeather =
+                  widget.useGlass && !widget.showGlassBorder && !highContrast;
               if (progress <= 0.0) return const SizedBox.shrink();
               final currentExtension = widget.fadeExtension * progress;
+              final startAlpha = useSoftFeather
+                  ? (isDark ? 0.52 : 0.58)
+                  : 1.0;
               return Positioned(
                 key: const ValueKey('modern_app_bar_gradient'),
                 left: 0,
@@ -430,20 +531,27 @@ class _ModernAppBarState extends State<ModernAppBar> {
                       gradient: LinearGradient(
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
-                        colors: [
-                          bgColor.withValues(alpha: progress),
-                          bgColor.withValues(alpha: 0.70 * progress),
-                          bgColor.withValues(alpha: 0.35 * progress),
-                          bgColor.withValues(alpha: 0.10 * progress),
-                          bgColor.withValues(alpha: 0.0),
-                        ],
-                        stops: const [
-                          0.0,
-                          0.25,
-                          0.55,
-                          0.80,
-                          1.0,
-                        ],
+                        colors: useSoftFeather
+                            ? [
+                                (isDark ? bgColor : Colors.white)
+                                    .withValues(alpha: startAlpha * progress),
+                                (isDark ? bgColor : Colors.white)
+                                    .withValues(alpha: 0.24 * progress),
+                                (isDark ? bgColor : Colors.white)
+                                    .withValues(alpha: 0.08 * progress),
+                                (isDark ? bgColor : Colors.white)
+                                    .withValues(alpha: 0.0),
+                              ]
+                            : [
+                                bgColor.withValues(alpha: progress),
+                                bgColor.withValues(alpha: 0.70 * progress),
+                                bgColor.withValues(alpha: 0.35 * progress),
+                                bgColor.withValues(alpha: 0.10 * progress),
+                                bgColor.withValues(alpha: 0.0),
+                              ],
+                        stops: useSoftFeather
+                            ? const [0.0, 0.38, 0.72, 1.0]
+                            : const [0.0, 0.25, 0.55, 0.80, 1.0],
                       ),
                     ),
                   ),

@@ -3,11 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:meditime/models/tratamiento.dart';
-import 'package:meditime/notifiers/preference_notifier.dart';
 import 'package:meditime/screens/medication/detalle_receta_page.dart';
 import 'package:meditime/theme/app_theme.dart';
 import 'package:meditime/widgets/container_transform_card.dart';
-import 'package:provider/provider.dart';
+import 'package:meditime/widgets/reports/animated_progress_widgets.dart';
 import 'package:meditime/core/app_icons.dart';
 
 /// Tarjeta desplegable (acordeón) refinada con la filosofía de diseño Emil Kowalski
@@ -92,8 +91,8 @@ class _TreatmentAccordionCardState extends State<TreatmentAccordionCard>
     final double adherence =
         programadas > 0 ? (tomadas / programadas) * 100 : 0.0;
 
-    final pref = context.watch<PreferenceNotifier>();
-    final showBorder = pref.showCardBorder || pref.highContrast;
+    final palette = AppTheme.of(context);
+    final showBorder = AppTheme.showCardBorderOf(context);
 
     final tierColor = _getAdherenceTierColor(adherence);
 
@@ -129,14 +128,17 @@ class _TreatmentAccordionCardState extends State<TreatmentAccordionCard>
               offset: Offset(0, widget.isExpanded ? 4 : 2),
             ),
           ],
-          border: Border.all(
-            color: widget.isExpanded
-                ? AppTheme.primaryColor.withValues(alpha: isDark ? 0.35 : 0.22)
-                : (showBorder
-                    ? AppTheme.borderColor
-                    : AppTheme.borderColor.withValues(alpha: isDark ? 0.3 : 0.5)),
-            width: widget.isExpanded ? 1.2 : 1.0,
-          ),
+          border: widget.isExpanded
+              ? Border.all(
+                  color: palette.primaryColor.withValues(alpha: isDark ? 0.35 : 0.22),
+                  width: 1.2,
+                )
+              : (showBorder
+                  ? Border.all(
+                      color: palette.borderColor,
+                      width: palette.highContrast ? 1.5 : 1.0,
+                    )
+                  : null),
         ),
         child: Material(
           color: Colors.transparent,
@@ -391,65 +393,18 @@ color: AppTheme.primaryColor.withValues(alpha: 0.7),
         ? Colors.white.withValues(alpha: 0.08)
         : const Color(0xFFEFF2F6);
 
-    final totalDoses = programadas > 0
-        ? programadas
-        : (tomadas + omitidas + notificadas + aplazadas);
-
-    if (totalDoses <= 0) {
-      return Container(
-        height: 6.5,
-        decoration: BoxDecoration(
-          color: trackColor,
-          borderRadius: BorderRadius.circular(100),
-        ),
-      );
-    }
-
-    final activeSegments = <Map<String, dynamic>>[];
-    if (tomadas > 0) {
-      activeSegments.add({'flex': tomadas, 'color': AppTheme.successColor});
-    }
-    if (omitidas > 0) {
-      activeSegments.add({'flex': omitidas, 'color': AppTheme.errorColor});
-    }
-    if (notificadas > 0) {
-      activeSegments.add({'flex': notificadas, 'color': Colors.amber});
-    }
-    if (aplazadas > 0) {
-      activeSegments.add({'flex': aplazadas, 'color': Colors.orange});
-    }
-
-    final activeDoses = tomadas + omitidas + notificadas + aplazadas;
-    final remaining = totalDoses - activeDoses;
-
-    return Container(
+    return AnimatedSegmentedBar(
+      tomadas: tomadas,
+      omitidas: omitidas,
+      notificadas: notificadas,
+      aplazadas: aplazadas,
+      programadas: programadas,
+      trackColor: trackColor,
+      takenColor: AppTheme.successColor,
+      missedColor: AppTheme.errorColor,
+      notifiedColor: Colors.amber,
+      snoozedColor: Colors.orange,
       height: 6.5,
-      decoration: BoxDecoration(
-        color: trackColor,
-        borderRadius: BorderRadius.circular(100),
-      ),
-      child: Row(
-        children: [
-          for (int i = 0; i < activeSegments.length; i++) ...[
-            if (i > 0) const SizedBox(width: 2.5),
-            Expanded(
-              flex: activeSegments[i]['flex'] as int,
-              child: Container(
-                height: 6.5,
-                decoration: BoxDecoration(
-                  color: activeSegments[i]['color'] as Color,
-                  borderRadius: BorderRadius.circular(100),
-                ),
-              ),
-            ),
-          ],
-          if (remaining > 0)
-            Expanded(
-              flex: remaining,
-              child: const SizedBox.shrink(),
-            ),
-        ],
-      ),
     );
   }
 
@@ -458,8 +413,12 @@ color: AppTheme.primaryColor.withValues(alpha: 0.7),
     Color tierColor, {
     bool showBorder = false,
   }) {
-    final int pct = adherence.toInt();
-    return Container(
+    final disableAnimations = MediaQuery.disableAnimationsOf(context);
+    return AnimatedContainer(
+      duration: disableAnimations
+          ? Duration.zero
+          : const Duration(milliseconds: 240),
+      curve: Curves.easeOutCubic,
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
         color: tierColor.withValues(alpha: 0.12),
@@ -471,8 +430,9 @@ color: AppTheme.primaryColor.withValues(alpha: 0.7),
               )
             : null,
       ),
-      child: Text(
-        "$pct%",
+      child: AnimatedMetricNumber(
+        value: adherence,
+        formatter: (v) => "${v.round()}%",
         style: TextStyle(
           fontSize: 13,
           fontWeight: FontWeight.bold,
@@ -542,8 +502,9 @@ color: AppTheme.primaryColor.withValues(alpha: 0.7),
                 decoration: BoxDecoration(shape: BoxShape.circle, color: color),
               ),
               const SizedBox(width: 4),
-              Text(
-                "$label: $value",
+              AnimatedMetricNumber(
+                value: value.toDouble(),
+                formatter: (v) => "$label: ${v.round()}",
                 style: TextStyle(
                   fontSize: 10.5,
                   fontWeight: FontWeight.bold,

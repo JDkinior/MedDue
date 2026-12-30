@@ -2769,6 +2769,3528 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Viendo agenda médica de: {name}'**
   String bannerViewingPatientSchedule(String name);
+
+  /// No description provided for @chatBotPromptMeds.
+  ///
+  /// In es, this message translates to:
+  /// **'Háblame sobre mis medicamentos activos'**
+  String get chatBotPromptMeds;
+
+  /// No description provided for @chatBotPromptReminders.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Cuáles son mis próximos recordatorios para hoy?'**
+  String get chatBotPromptReminders;
+
+  /// No description provided for @chatBotPromptProgress.
+  ///
+  /// In es, this message translates to:
+  /// **'Muéstrame mi reporte de progreso y estadísticas de adherencia'**
+  String get chatBotPromptProgress;
+
+  /// No description provided for @chatBotPromptFaq.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Cuáles son las preguntas frecuentes sobre el uso de la aplicación?'**
+  String get chatBotPromptFaq;
+
+  /// No description provided for @chatBotNoAudioDetected.
+  ///
+  /// In es, this message translates to:
+  /// **'No se detectó audio. Intenta de nuevo.'**
+  String get chatBotNoAudioDetected;
+
+  /// No description provided for @chatBotEditMessageTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Editar mensaje'**
+  String get chatBotEditMessageTitle;
+
+  /// No description provided for @chatBotSaveAndResend.
+  ///
+  /// In es, this message translates to:
+  /// **'Guardar y reenviar'**
+  String get chatBotSaveAndResend;
+
+  /// No description provided for @appearanceCalendarSaved.
+  ///
+  /// In es, this message translates to:
+  /// **'Diseño de calendario guardado.'**
+  String get appearanceCalendarSaved;
+
+  /// No description provided for @appearanceInterfaceSaved.
+  ///
+  /// In es, this message translates to:
+  /// **'Diseño de interfaz guardado.'**
+  String get appearanceInterfaceSaved;
+
+  /// No description provided for @appearanceScreenModeTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Modo de pantalla'**
+  String get appearanceScreenModeTitle;
+
+  /// No description provided for @appearanceSectionThemeNav.
+  ///
+  /// In es, this message translates to:
+  /// **'Tema y Navegación'**
+  String get appearanceSectionThemeNav;
+
+  /// No description provided for @appearanceScreenModeSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Elige cómo se mostrará la aplicación.'**
+  String get appearanceScreenModeSubtitle;
+
+  /// No description provided for @appearanceThemeLight.
+  ///
+  /// In es, this message translates to:
+  /// **'Claro'**
+  String get appearanceThemeLight;
+
+  /// No description provided for @appearanceThemeLightDesc.
+  ///
+  /// In es, this message translates to:
+  /// **'Modo diurno'**
+  String get appearanceThemeLightDesc;
+
+  /// No description provided for @appearanceThemeDark.
+  ///
+  /// In es, this message translates to:
+  /// **'Oscuro'**
+  String get appearanceThemeDark;
+
+  /// No description provided for @appearanceThemeDarkDesc.
+  ///
+  /// In es, this message translates to:
+  /// **'Modo nocturno'**
+  String get appearanceThemeDarkDesc;
+
+  /// No description provided for @appearanceThemeSystem.
+  ///
+  /// In es, this message translates to:
+  /// **'Sistema'**
+  String get appearanceThemeSystem;
+
+  /// No description provided for @appearanceThemeSystemDesc.
+  ///
+  /// In es, this message translates to:
+  /// **'Automático (sistema)'**
+  String get appearanceThemeSystemDesc;
+
+  /// No description provided for @appearanceNavStyleTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Estilo de navegación'**
+  String get appearanceNavStyleTitle;
+
+  /// No description provided for @appearanceNavStyleSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Selecciona el estilo de tu barra de navegación.'**
+  String get appearanceNavStyleSubtitle;
+
+  /// No description provided for @appearanceNavClassic.
+  ///
+  /// In es, this message translates to:
+  /// **'Clásica'**
+  String get appearanceNavClassic;
+
+  /// No description provided for @appearanceNavClassicDesc.
+  ///
+  /// In es, this message translates to:
+  /// **'Barra de navegación tradicional'**
+  String get appearanceNavClassicDesc;
+
+  /// No description provided for @appearanceNavModern.
+  ///
+  /// In es, this message translates to:
+  /// **'Moderna'**
+  String get appearanceNavModern;
+
+  /// No description provided for @appearanceNavModernDesc.
+  ///
+  /// In es, this message translates to:
+  /// **'Flotante premium'**
+  String get appearanceNavModernDesc;
+
+  /// No description provided for @appearanceCalendarViewTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Vista de calendario'**
+  String get appearanceCalendarViewTitle;
+
+  /// No description provided for @appearanceCalendarViewSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Elige cuántos días visualizar simultáneamente en el Calendario.'**
+  String get appearanceCalendarViewSubtitle;
+
+  /// No description provided for @appearanceCalendarWeekly.
+  ///
+  /// In es, this message translates to:
+  /// **'Semanal'**
+  String get appearanceCalendarWeekly;
+
+  /// No description provided for @appearanceCalendarWeeklyDesc.
+  ///
+  /// In es, this message translates to:
+  /// **'1 fila'**
+  String get appearanceCalendarWeeklyDesc;
+
+  /// No description provided for @appearanceCalendarBiweekly.
+  ///
+  /// In es, this message translates to:
+  /// **'Quincenal'**
+  String get appearanceCalendarBiweekly;
+
+  /// No description provided for @appearanceCalendarBiweeklyDesc.
+  ///
+  /// In es, this message translates to:
+  /// **'2 filas'**
+  String get appearanceCalendarBiweeklyDesc;
+
+  /// No description provided for @appearanceCalendarMonthly.
+  ///
+  /// In es, this message translates to:
+  /// **'Mensual'**
+  String get appearanceCalendarMonthly;
+
+  /// No description provided for @appearanceCalendarMonthlyDesc.
+  ///
+  /// In es, this message translates to:
+  /// **'Completo'**
+  String get appearanceCalendarMonthlyDesc;
+
+  /// No description provided for @optionsPersonalizationWizard.
+  ///
+  /// In es, this message translates to:
+  /// **'Asistente de Personalización'**
+  String get optionsPersonalizationWizard;
+
+  /// No description provided for @optionsPersonalizationWizardSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Vuelve a ejecutar el recorrido guiado para ajustar tu perfil, propósito y estilo.'**
+  String get optionsPersonalizationWizardSubtitle;
+
+  /// No description provided for @optionsSettingsUpdatedSuccess.
+  ///
+  /// In es, this message translates to:
+  /// **'Configuración actualizada con éxito.'**
+  String get optionsSettingsUpdatedSuccess;
+
+  /// No description provided for @onboardingTakePhoto.
+  ///
+  /// In es, this message translates to:
+  /// **'Tomar foto con la cámara'**
+  String get onboardingTakePhoto;
+
+  /// No description provided for @onboardingChooseGallery.
+  ///
+  /// In es, this message translates to:
+  /// **'Elegir de la galería'**
+  String get onboardingChooseGallery;
+
+  /// No description provided for @onboardingWelcomeTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'¡Bienvenido a MedDue!'**
+  String get onboardingWelcomeTitle;
+
+  /// No description provided for @onboardingWelcomeSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Tu asistente inteligente para no olvidar ninguna dosis y cuidar de quienes amas.'**
+  String get onboardingWelcomeSubtitle;
+
+  /// No description provided for @onboardingPunctualityTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Puntualidad Segura'**
+  String get onboardingPunctualityTitle;
+
+  /// No description provided for @onboardingPunctualityDesc.
+  ///
+  /// In es, this message translates to:
+  /// **'Alarmas puntuales que suenan incluso sin internet o señal.'**
+  String get onboardingPunctualityDesc;
+
+  /// No description provided for @onboardingPrivacyTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Privacidad Médica Blindada'**
+  String get onboardingPrivacyTitle;
+
+  /// No description provided for @onboardingPrivacyDesc.
+  ///
+  /// In es, this message translates to:
+  /// **'Tus tratamientos y recetas están protegidos y aislados.'**
+  String get onboardingPrivacyDesc;
+
+  /// No description provided for @onboardingCaregiverTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Modo Cuidador y Pacientes'**
+  String get onboardingCaregiverTitle;
+
+  /// No description provided for @onboardingCaregiverDesc.
+  ///
+  /// In es, this message translates to:
+  /// **'Organiza las dosis de tus padres, hijos o pacientes en una sola aplicación.'**
+  String get onboardingCaregiverDesc;
+
+  /// No description provided for @onboardingAcceptTerms.
+  ///
+  /// In es, this message translates to:
+  /// **'He leído y acepto los Términos de Servicio y la Política de Privacidad de Datos Médicos.'**
+  String get onboardingAcceptTerms;
+
+  /// No description provided for @onboardingIdentityTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Cómo te gustaría que te llamemos?'**
+  String get onboardingIdentityTitle;
+
+  /// No description provided for @onboardingIdentitySubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Personalizaremos tus recordatorios, reportes y la voz de tu asistente.'**
+  String get onboardingIdentitySubtitle;
+
+  /// No description provided for @onboardingChangePhoto.
+  ///
+  /// In es, this message translates to:
+  /// **'Cambiar foto'**
+  String get onboardingChangePhoto;
+
+  /// No description provided for @onboardingUploadPhoto.
+  ///
+  /// In es, this message translates to:
+  /// **'Subir foto'**
+  String get onboardingUploadPhoto;
+
+  /// No description provided for @onboardingNameLabel.
+  ///
+  /// In es, this message translates to:
+  /// **'Nombre o apodo'**
+  String get onboardingNameLabel;
+
+  /// No description provided for @onboardingNameHint.
+  ///
+  /// In es, this message translates to:
+  /// **'Ej. Juan Pérez'**
+  String get onboardingNameHint;
+
+  /// No description provided for @onboardingGoogleNameNote.
+  ///
+  /// In es, this message translates to:
+  /// **'Si iniciaste sesión con Google, tu nombre se cargó automáticamente.'**
+  String get onboardingGoogleNameNote;
+
+  /// No description provided for @onboardingPurposeTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Para qué usarás MedDue?'**
+  String get onboardingPurposeTitle;
+
+  /// No description provided for @onboardingPurposeSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Adaptaremos la pantalla de inicio y las opciones a tus necesidades.'**
+  String get onboardingPurposeSubtitle;
+
+  /// No description provided for @onboardingPurposePersonalTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Para mí (Uso Personal)'**
+  String get onboardingPurposePersonalTitle;
+
+  /// No description provided for @onboardingPurposePersonalDesc.
+  ///
+  /// In es, this message translates to:
+  /// **'Registrar mis propios medicamentos, recetas y seguir mi adherencia diaria.'**
+  String get onboardingPurposePersonalDesc;
+
+  /// No description provided for @onboardingPurposeCaregiverTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Soy Cuidador / Familiar'**
+  String get onboardingPurposeCaregiverTitle;
+
+  /// No description provided for @onboardingPurposeCaregiverDesc.
+  ///
+  /// In es, this message translates to:
+  /// **'Gestionar las dosis de mis padres, hijos, pacientes u otros familiares a mi cargo.'**
+  String get onboardingPurposeCaregiverDesc;
+
+  /// No description provided for @onboardingPurposeAnimalTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Mascotas y Animales (Veterinaria)'**
+  String get onboardingPurposeAnimalTitle;
+
+  /// No description provided for @onboardingPurposeAnimalDesc.
+  ///
+  /// In es, this message translates to:
+  /// **'Gestionar tratamientos, dosis y recordatorios para mascotas o clínica veterinaria.'**
+  String get onboardingPurposeAnimalDesc;
+
+  /// No description provided for @onboardingStyleTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Qué estilo visual prefieres?'**
+  String get onboardingStyleTitle;
+
+  /// No description provided for @onboardingStyleSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Puedes cambiar esto en cualquier momento desde Opciones.'**
+  String get onboardingStyleSubtitle;
+
+  /// No description provided for @onboardingStyleModernTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Moderna (Recomendada)'**
+  String get onboardingStyleModernTitle;
+
+  /// No description provided for @onboardingStyleModernDesc.
+  ///
+  /// In es, this message translates to:
+  /// **'Diseño visual con tarjetas flotantes, degradados suaves y barra tipo cápsula.'**
+  String get onboardingStyleModernDesc;
+
+  /// No description provided for @onboardingStyleClassicTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Clásica'**
+  String get onboardingStyleClassicTitle;
+
+  /// No description provided for @onboardingStyleClassicDesc.
+  ///
+  /// In es, this message translates to:
+  /// **'Diseño limpio, directo y tradicional enfocado en la máxima simplicidad.'**
+  String get onboardingStyleClassicDesc;
+
+  /// No description provided for @onboardingStyleAccessibleTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Accesible / Simplificada'**
+  String get onboardingStyleAccessibleTitle;
+
+  /// No description provided for @onboardingStyleAccessibleDesc.
+  ///
+  /// In es, this message translates to:
+  /// **'Botones grandes, tipografía de alta visibilidad y alto contraste (ideal para adultos mayores).'**
+  String get onboardingStyleAccessibleDesc;
+
+  /// No description provided for @onboardingReminderTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Cómo prefieres recibir avisos?'**
+  String get onboardingReminderTitle;
+
+  /// No description provided for @onboardingReminderSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Elige la intensidad del aviso para tus dosis de medicamento.'**
+  String get onboardingReminderSubtitle;
+
+  /// No description provided for @onboardingReminderAlarmTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Modo Alarma (Recomendado)'**
+  String get onboardingReminderAlarmTitle;
+
+  /// No description provided for @onboardingReminderAlarmDesc.
+  ///
+  /// In es, this message translates to:
+  /// **'Suena continuamente en bucle como un despertador y enciende la pantalla hasta interactuar.'**
+  String get onboardingReminderAlarmDesc;
+
+  /// No description provided for @onboardingReminderActiveTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Modo Activo'**
+  String get onboardingReminderActiveTitle;
+
+  /// No description provided for @onboardingReminderActiveDesc.
+  ///
+  /// In es, this message translates to:
+  /// **'Notificación interactiva con botones rápidos para Tomar, Omitir o Aplazar.'**
+  String get onboardingReminderActiveDesc;
+
+  /// No description provided for @onboardingReminderInfoTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Modo Informativo'**
+  String get onboardingReminderInfoTitle;
+
+  /// No description provided for @onboardingReminderInfoDesc.
+  ///
+  /// In es, this message translates to:
+  /// **'Aviso discreto que registra automáticamente la toma.'**
+  String get onboardingReminderInfoDesc;
+
+  /// No description provided for @onboardingSummaryTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Todo listo'**
+  String onboardingSummaryTitle(String name);
+
+  /// No description provided for @onboardingSummarySubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Revisa tu configuración antes de empezar.'**
+  String get onboardingSummarySubtitle;
+
+  /// No description provided for @onboardingSummaryValPersonal.
+  ///
+  /// In es, this message translates to:
+  /// **'Uso Personal'**
+  String get onboardingSummaryValPersonal;
+
+  /// No description provided for @onboardingSummaryValCaregiver.
+  ///
+  /// In es, this message translates to:
+  /// **'Modo Cuidador'**
+  String get onboardingSummaryValCaregiver;
+
+  /// No description provided for @onboardingSummaryValAnimals.
+  ///
+  /// In es, this message translates to:
+  /// **'Modo Animales'**
+  String get onboardingSummaryValAnimals;
+
+  /// No description provided for @onboardingSummaryValModern.
+  ///
+  /// In es, this message translates to:
+  /// **'Moderna'**
+  String get onboardingSummaryValModern;
+
+  /// No description provided for @onboardingSummaryValClassic.
+  ///
+  /// In es, this message translates to:
+  /// **'Clásica'**
+  String get onboardingSummaryValClassic;
+
+  /// No description provided for @onboardingSummaryValAccessible.
+  ///
+  /// In es, this message translates to:
+  /// **'Accesible / Simplificada'**
+  String get onboardingSummaryValAccessible;
+
+  /// No description provided for @onboardingSummaryValAlarm.
+  ///
+  /// In es, this message translates to:
+  /// **'Alarma Despertador'**
+  String get onboardingSummaryValAlarm;
+
+  /// No description provided for @onboardingSummaryValActive.
+  ///
+  /// In es, this message translates to:
+  /// **'Modo Activo'**
+  String get onboardingSummaryValActive;
+
+  /// No description provided for @onboardingSummaryValInfo.
+  ///
+  /// In es, this message translates to:
+  /// **'Informativo'**
+  String get onboardingSummaryValInfo;
+
+  /// No description provided for @onboardingDefaultFriend.
+  ///
+  /// In es, this message translates to:
+  /// **'Amigo'**
+  String get onboardingDefaultFriend;
+
+  /// No description provided for @onboardingBtnContinue.
+  ///
+  /// In es, this message translates to:
+  /// **'Continuar'**
+  String get onboardingBtnContinue;
+
+  /// No description provided for @onboardingBtnStart.
+  ///
+  /// In es, this message translates to:
+  /// **'Empezar a usar MedDue'**
+  String get onboardingBtnStart;
+
+  /// No description provided for @onboardingSaveError.
+  ///
+  /// In es, this message translates to:
+  /// **'Error al guardar la configuración: {error}'**
+  String onboardingSaveError(String error);
+
+  /// No description provided for @drawerProActive.
+  ///
+  /// In es, this message translates to:
+  /// **'MedDue Pro Activo'**
+  String get drawerProActive;
+
+  /// No description provided for @drawerGetPro.
+  ///
+  /// In es, this message translates to:
+  /// **'Obtener MedDue Pro'**
+  String get drawerGetPro;
+
+  /// No description provided for @drawerAnnualPlanActive.
+  ///
+  /// In es, this message translates to:
+  /// **'Plan Anual Activo'**
+  String get drawerAnnualPlanActive;
+
+  /// No description provided for @drawerMonthlyPlanActive.
+  ///
+  /// In es, this message translates to:
+  /// **'Plan Mensual Activo'**
+  String get drawerMonthlyPlanActive;
+
+  /// No description provided for @drawerProSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Tratamientos y reportes ilimitados'**
+  String get drawerProSubtitle;
+
+  /// No description provided for @subCloseTooltip.
+  ///
+  /// In es, this message translates to:
+  /// **'Cerrar'**
+  String get subCloseTooltip;
+
+  /// No description provided for @subBadgePro.
+  ///
+  /// In es, this message translates to:
+  /// **'MEDDUE PRO'**
+  String get subBadgePro;
+
+  /// No description provided for @subTitleMemberPro.
+  ///
+  /// In es, this message translates to:
+  /// **'¡Ya eres Miembro Pro!'**
+  String get subTitleMemberPro;
+
+  /// No description provided for @subTitleNoLimits.
+  ///
+  /// In es, this message translates to:
+  /// **'Cuida tu salud y la de tu familia sin límites'**
+  String get subTitleNoLimits;
+
+  /// No description provided for @subSubtitleActiveAnnual.
+  ///
+  /// In es, this message translates to:
+  /// **'Tu suscripción está activa (Plan Anual).\nDisfrutas de todos los beneficios Pro.'**
+  String get subSubtitleActiveAnnual;
+
+  /// No description provided for @subSubtitleActiveMonthly.
+  ///
+  /// In es, this message translates to:
+  /// **'Tu suscripción está activa (Plan Mensual).\nDisfrutas de todos los beneficios Pro.'**
+  String get subSubtitleActiveMonthly;
+
+  /// No description provided for @subSubtitleSourceFeature.
+  ///
+  /// In es, this message translates to:
+  /// **'Para usar {feature}, pásate a MedDue Pro por un precio muy accesible.'**
+  String subSubtitleSourceFeature(String feature);
+
+  /// No description provided for @subSubtitleDefault.
+  ///
+  /// In es, this message translates to:
+  /// **'Desbloquea herramientas avanzadas pensadas para tu tranquilidad y la de tu familia.'**
+  String get subSubtitleDefault;
+
+  /// No description provided for @subCardMedicationsTitle1.
+  ///
+  /// In es, this message translates to:
+  /// **'Medicamentos y'**
+  String get subCardMedicationsTitle1;
+
+  /// No description provided for @subCardMedicationsTitle2.
+  ///
+  /// In es, this message translates to:
+  /// **'Tratamientos ilimitados'**
+  String get subCardMedicationsTitle2;
+
+  /// No description provided for @subCardMedicationsSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Supera el límite de 3 tratamientos del plan gratuito.'**
+  String get subCardMedicationsSubtitle;
+
+  /// No description provided for @subCardMedicationsDialogTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Medicamentos y Tratamientos Ilimitados'**
+  String get subCardMedicationsDialogTitle;
+
+  /// No description provided for @subCardMedicationsDialogDesc.
+  ///
+  /// In es, this message translates to:
+  /// **'En el plan gratuito puedes gestionar hasta 3 tratamientos simultáneos. Con MedDue Pro puedes añadir todos los tratamientos, recetas y recordatorios que necesites sin límite, además de escanear recetas con Visión IA.'**
+  String get subCardMedicationsDialogDesc;
+
+  /// No description provided for @subCardCaregiverTitle1.
+  ///
+  /// In es, this message translates to:
+  /// **'Modo Cuidador &'**
+  String get subCardCaregiverTitle1;
+
+  /// No description provided for @subCardCaregiverTitle2.
+  ///
+  /// In es, this message translates to:
+  /// **'Mascotas ilimitado'**
+  String get subCardCaregiverTitle2;
+
+  /// No description provided for @subCardCaregiverSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Registra pacientes, familiares o animales sin restricción.'**
+  String get subCardCaregiverSubtitle;
+
+  /// No description provided for @subCardCaregiverDialogTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Modo Cuidador y Mascotas Ilimitado'**
+  String get subCardCaregiverDialogTitle;
+
+  /// No description provided for @subCardCaregiverDialogDesc.
+  ///
+  /// In es, this message translates to:
+  /// **'Crea y gestiona múltiples perfiles independientes para familiares, pacientes o mascotas veterinarias, con dosis y calendarios totalmente separados.'**
+  String get subCardCaregiverDialogDesc;
+
+  /// No description provided for @subCardPdfReportsTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Reportes Médicos en PDF'**
+  String get subCardPdfReportsTitle;
+
+  /// No description provided for @subCardPdfReportsSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Exporta tu adherencia y dosis para llevar a tu médico.'**
+  String get subCardPdfReportsSubtitle;
+
+  /// No description provided for @subCardPdfReportsDialogTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Reportes Médicos en PDF'**
+  String get subCardPdfReportsDialogTitle;
+
+  /// No description provided for @subCardPdfReportsDialogDesc.
+  ///
+  /// In es, this message translates to:
+  /// **'Genera documentos clínicos completos con tu porcentaje de adherencia, dosis tomadas y observaciones en PDF para compartir directamente con tu especialista.'**
+  String get subCardPdfReportsDialogDesc;
+
+  /// No description provided for @subCardVoiceAiTitle1.
+  ///
+  /// In es, this message translates to:
+  /// **'Asistente Midi con Voz'**
+  String get subCardVoiceAiTitle1;
+
+  /// No description provided for @subCardVoiceAiTitle2.
+  ///
+  /// In es, this message translates to:
+  /// **'(IA Pro)'**
+  String get subCardVoiceAiTitle2;
+
+  /// No description provided for @subCardVoiceAiSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Habla por mensajes de voz y escucha las respuestas de Midi.'**
+  String get subCardVoiceAiSubtitle;
+
+  /// No description provided for @subCardVoiceAiDialogTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Asistente Midi con Voz (IA Pro)'**
+  String get subCardVoiceAiDialogTitle;
+
+  /// No description provided for @subCardVoiceAiDialogDesc.
+  ///
+  /// In es, this message translates to:
+  /// **'Resuelve dudas sobre tus medicamentos enviando mensajes de voz y escucha las respuestas de Midi, tu asistente con Inteligencia Artificial.'**
+  String get subCardVoiceAiDialogDesc;
+
+  /// No description provided for @subCardHomeWidgetsTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Widgets en Pantalla de Inicio'**
+  String get subCardHomeWidgetsTitle;
+
+  /// No description provided for @subCardHomeWidgetsSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Marca tus dosis directamente desde la pantalla de inicio.'**
+  String get subCardHomeWidgetsSubtitle;
+
+  /// No description provided for @subCardHomeWidgetsDialogTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Widgets en Pantalla de Inicio'**
+  String get subCardHomeWidgetsDialogTitle;
+
+  /// No description provided for @subCardHomeWidgetsDialogDesc.
+  ///
+  /// In es, this message translates to:
+  /// **'Consulta tus próximas dosis del día y registra medicamentos tomados directamente desde los widgets interactivos de tu pantalla de inicio.'**
+  String get subCardHomeWidgetsDialogDesc;
+
+  /// No description provided for @subActiveBannerTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Suscripción Activa'**
+  String get subActiveBannerTitle;
+
+  /// No description provided for @subActiveBannerValidUntil.
+  ///
+  /// In es, this message translates to:
+  /// **'Válida hasta: {date}'**
+  String subActiveBannerValidUntil(String date);
+
+  /// No description provided for @subActiveBannerPermanent.
+  ///
+  /// In es, this message translates to:
+  /// **'Suscripción Activa y Permanente'**
+  String get subActiveBannerPermanent;
+
+  /// No description provided for @subPlanAnnualTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Plan Anual'**
+  String get subPlanAnnualTitle;
+
+  /// No description provided for @subPlanAnnualBadge.
+  ///
+  /// In es, this message translates to:
+  /// **'AHORRA 44%'**
+  String get subPlanAnnualBadge;
+
+  /// No description provided for @subPlanAnnualPrice.
+  ///
+  /// In es, this message translates to:
+  /// **'\$ 39.90'**
+  String get subPlanAnnualPrice;
+
+  /// No description provided for @subPlanAnnualPeriod.
+  ///
+  /// In es, this message translates to:
+  /// **'/ año'**
+  String get subPlanAnnualPeriod;
+
+  /// No description provided for @subPlanAnnualSubtext.
+  ///
+  /// In es, this message translates to:
+  /// **'Equivale a \$ 3.32/mes'**
+  String get subPlanAnnualSubtext;
+
+  /// No description provided for @subPlanMonthlyTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Plan Mensual'**
+  String get subPlanMonthlyTitle;
+
+  /// No description provided for @subPlanMonthlyPrice.
+  ///
+  /// In es, this message translates to:
+  /// **'\$ 5.90'**
+  String get subPlanMonthlyPrice;
+
+  /// No description provided for @subPlanMonthlyPeriod.
+  ///
+  /// In es, this message translates to:
+  /// **'/ mes'**
+  String get subPlanMonthlyPeriod;
+
+  /// No description provided for @subPlanMonthlySubtext.
+  ///
+  /// In es, this message translates to:
+  /// **'Cancela cuando quieras'**
+  String get subPlanMonthlySubtext;
+
+  /// No description provided for @subBtnAnnualCta.
+  ///
+  /// In es, this message translates to:
+  /// **'Suscribirse por \$ 39.90 / año'**
+  String get subBtnAnnualCta;
+
+  /// No description provided for @subBtnMonthlyCta.
+  ///
+  /// In es, this message translates to:
+  /// **'Suscribirse por \$ 5.90 / mes'**
+  String get subBtnMonthlyCta;
+
+  /// No description provided for @subPriceDisclaimer.
+  ///
+  /// In es, this message translates to:
+  /// **'Cancela en cualquier momento sin penalización.'**
+  String get subPriceDisclaimer;
+
+  /// No description provided for @subDialogGotIt.
+  ///
+  /// In es, this message translates to:
+  /// **'Entendido'**
+  String get subDialogGotIt;
+
+  /// No description provided for @subSnackLoginRequired.
+  ///
+  /// In es, this message translates to:
+  /// **'Por favor, inicia sesión para suscribirte.'**
+  String get subSnackLoginRequired;
+
+  /// No description provided for @subSnackWelcomePro.
+  ///
+  /// In es, this message translates to:
+  /// **'🎉 ¡Bienvenido a MedDue Pro! Todas las funciones están desbloqueadas.'**
+  String get subSnackWelcomePro;
+
+  /// No description provided for @subSnackError.
+  ///
+  /// In es, this message translates to:
+  /// **'Error al procesar la suscripción: {error}'**
+  String subSnackError(String error);
+
+  /// No description provided for @subModalCancelTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Volver al Plan Gratuito'**
+  String get subModalCancelTitle;
+
+  /// No description provided for @subModalCancelContent.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Estás seguro de que deseas volver al plan gratuito? Se desactivarán las funciones ilimitadas, escaneo IA, reportes PDF, voz IA y modos avanzados.'**
+  String get subModalCancelContent;
+
+  /// No description provided for @subModalKeepPro.
+  ///
+  /// In es, this message translates to:
+  /// **'Mantener Pro'**
+  String get subModalKeepPro;
+
+  /// No description provided for @subModalConfirmCancel.
+  ///
+  /// In es, this message translates to:
+  /// **'Confirmar'**
+  String get subModalConfirmCancel;
+
+  /// No description provided for @subSnackCanceledSuccess.
+  ///
+  /// In es, this message translates to:
+  /// **'Has vuelto al Plan Gratuito.'**
+  String get subSnackCanceledSuccess;
+
+  /// No description provided for @subSnackCancelError.
+  ///
+  /// In es, this message translates to:
+  /// **'Error al cancelar: {error}'**
+  String subSnackCancelError(String error);
+
+  /// No description provided for @onboardingSummaryUser.
+  ///
+  /// In es, this message translates to:
+  /// **'Usuário'**
+  String get onboardingSummaryUser;
+
+  /// No description provided for @onboardingSummaryPurpose.
+  ///
+  /// In es, this message translates to:
+  /// **'Objetivo'**
+  String get onboardingSummaryPurpose;
+
+  /// No description provided for @onboardingSummaryStyle.
+  ///
+  /// In es, this message translates to:
+  /// **'Estilo Visual'**
+  String get onboardingSummaryStyle;
+
+  /// No description provided for @onboardingSummaryReminders.
+  ///
+  /// In es, this message translates to:
+  /// **'Lembretes'**
+  String get onboardingSummaryReminders;
+
+  /// No description provided for @optionsSectionGeneral.
+  ///
+  /// In es, this message translates to:
+  /// **'General y Personalización'**
+  String get optionsSectionGeneral;
+
+  /// No description provided for @optionsSectionAlerts.
+  ///
+  /// In es, this message translates to:
+  /// **'Alertas y Privacidad'**
+  String get optionsSectionAlerts;
+
+  /// No description provided for @optionsSectionModes.
+  ///
+  /// In es, this message translates to:
+  /// **'Modos Especializados'**
+  String get optionsSectionModes;
+
+  /// No description provided for @optionsSectionGuided.
+  ///
+  /// In es, this message translates to:
+  /// **'Configuración Guiada'**
+  String get optionsSectionGuided;
+
+  /// No description provided for @optionsMidiTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Asistente IA (Midi)'**
+  String get optionsMidiTitle;
+
+  /// No description provided for @optionsMidiSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Voz neuronal, lectura automática, velocidad y estilo de respuesta.'**
+  String get optionsMidiSubtitle;
+
+  /// No description provided for @optionsCaregiverClinicalTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Modo Clínico / Hospitalario'**
+  String get optionsCaregiverClinicalTitle;
+
+  /// No description provided for @optionsCaregiverClinicalSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Alertas, pisos, camas y pacientes del equipo.'**
+  String get optionsCaregiverClinicalSubtitle;
+
+  /// No description provided for @optionsCaregiverFamilyTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Modo Cuidador Familiar'**
+  String get optionsCaregiverFamilyTitle;
+
+  /// No description provided for @optionsCaregiverFamilySubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Alertas y seguimiento de familiares o cuidadores.'**
+  String get optionsCaregiverFamilySubtitle;
+
+  /// No description provided for @optionsAnimalClinicTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Modo Veterinaria'**
+  String get optionsAnimalClinicTitle;
+
+  /// No description provided for @optionsAnimalClinicSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Boxes, microchip y alertas del equipo veterinario.'**
+  String get optionsAnimalClinicSubtitle;
+
+  /// No description provided for @optionsAnimalHomeTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Mascotas en casa'**
+  String get optionsAnimalHomeTitle;
+
+  /// No description provided for @optionsAnimalHomeSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Tratamientos y alertas para tus mascotas.'**
+  String get optionsAnimalHomeSubtitle;
+
+  /// No description provided for @optionsPlanWorkspaceTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Plan y Espacio de Trabajo'**
+  String get optionsPlanWorkspaceTitle;
+
+  /// No description provided for @optionsPlanWorkspaceSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'{planName} · Cambiar plan o gestionar equipo'**
+  String optionsPlanWorkspaceSubtitle(String planName);
+
+  /// No description provided for @languageSectionInterface.
+  ///
+  /// In es, this message translates to:
+  /// **'Idioma de la interfaz'**
+  String get languageSectionInterface;
+
+  /// No description provided for @accessibilityTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Accesibilidad'**
+  String get accessibilityTitle;
+
+  /// No description provided for @accessibilitySeniorEnable.
+  ///
+  /// In es, this message translates to:
+  /// **'Activar todas las ayudas (Modo Adulto Mayor)'**
+  String get accessibilitySeniorEnable;
+
+  /// No description provided for @accessibilitySeniorRestore.
+  ///
+  /// In es, this message translates to:
+  /// **'Restaurar vista estándar'**
+  String get accessibilitySeniorRestore;
+
+  /// No description provided for @accessibilitySeniorEnabledSnack.
+  ///
+  /// In es, this message translates to:
+  /// **'Modo Adulto Mayor completo activado.'**
+  String get accessibilitySeniorEnabledSnack;
+
+  /// No description provided for @accessibilitySeniorRestoredSnack.
+  ///
+  /// In es, this message translates to:
+  /// **'Ajustes de accesibilidad restaurados al modo estándar.'**
+  String get accessibilitySeniorRestoredSnack;
+
+  /// No description provided for @accessibilitySectionReadability.
+  ///
+  /// In es, this message translates to:
+  /// **'Legibilidad y Contraste'**
+  String get accessibilitySectionReadability;
+
+  /// No description provided for @accessibilityLargeTextTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Texto Grande'**
+  String get accessibilityLargeTextTitle;
+
+  /// No description provided for @accessibilityLargeTextDesc.
+  ///
+  /// In es, this message translates to:
+  /// **'Aumenta el tamaño global de las letras para facilitar la lectura sin forzar la vista.'**
+  String get accessibilityLargeTextDesc;
+
+  /// No description provided for @accessibilityHighContrastTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Alto Contraste'**
+  String get accessibilityHighContrastTitle;
+
+  /// No description provided for @accessibilityHighContrastDesc.
+  ///
+  /// In es, this message translates to:
+  /// **'Refuerza el contraste de colores, textos y bordes para máxima claridad visual.'**
+  String get accessibilityHighContrastDesc;
+
+  /// No description provided for @accessibilityCardBorderTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Borde en tarjetas'**
+  String get accessibilityCardBorderTitle;
+
+  /// No description provided for @accessibilityCardBorderDesc.
+  ///
+  /// In es, this message translates to:
+  /// **'Dibuja un contorno definido alrededor de todas las tarjetas y bloques de información.'**
+  String get accessibilityCardBorderDesc;
+
+  /// No description provided for @accessibilitySectionInteraction.
+  ///
+  /// In es, this message translates to:
+  /// **'Interacción y Simplicidad'**
+  String get accessibilitySectionInteraction;
+
+  /// No description provided for @accessibilityLargeButtonsTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Botones Grandes'**
+  String get accessibilityLargeButtonsTitle;
+
+  /// No description provided for @accessibilityLargeButtonsDesc.
+  ///
+  /// In es, this message translates to:
+  /// **'Expande la altura de los botones principales (mín. 56 px) para tocarlos con mayor precisión.'**
+  String get accessibilityLargeButtonsDesc;
+
+  /// No description provided for @accessibilitySimplifiedTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Interfaz Simplificada'**
+  String get accessibilitySimplifiedTitle;
+
+  /// No description provided for @accessibilitySimplifiedDesc.
+  ///
+  /// In es, this message translates to:
+  /// **'Oculta detalles secundarios y deja únicamente lo esencial: tus medicamentos y tus tomas.'**
+  String get accessibilitySimplifiedDesc;
+
+  /// No description provided for @appearanceTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Diseño y Apariencia'**
+  String get appearanceTitle;
+
+  /// No description provided for @appearanceSectionLayout.
+  ///
+  /// In es, this message translates to:
+  /// **'Distribución y Efectos'**
+  String get appearanceSectionLayout;
+
+  /// No description provided for @appearanceScrollFadeTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Difuminado suave al hacer scroll'**
+  String get appearanceScrollFadeTitle;
+
+  /// No description provided for @appearanceScrollFadeDescModern.
+  ///
+  /// In es, this message translates to:
+  /// **'Atenúa suavemente los extremos superior e inferior de las listas para evitar cortes abruptos.'**
+  String get appearanceScrollFadeDescModern;
+
+  /// No description provided for @appearanceScrollFadeDescClassic.
+  ///
+  /// In es, this message translates to:
+  /// **'Atenúa los extremos al desplazarse (este efecto es visible cuando usas el estilo de navegación Moderna).'**
+  String get appearanceScrollFadeDescClassic;
+
+  /// No description provided for @appearanceScrollFadeEnabledSnack.
+  ///
+  /// In es, this message translates to:
+  /// **'Difuminado de scroll activado.'**
+  String get appearanceScrollFadeEnabledSnack;
+
+  /// No description provided for @appearanceScrollFadeDisabledSnack.
+  ///
+  /// In es, this message translates to:
+  /// **'Difuminado de scroll desactivado.'**
+  String get appearanceScrollFadeDisabledSnack;
+
+  /// No description provided for @appearanceThemeSaved.
+  ///
+  /// In es, this message translates to:
+  /// **'Tema guardado.'**
+  String get appearanceThemeSaved;
+
+  /// No description provided for @privacyTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Datos y Privacidad'**
+  String get privacyTitle;
+
+  /// No description provided for @privacySectionScreen.
+  ///
+  /// In es, this message translates to:
+  /// **'Privacidad en Pantalla'**
+  String get privacySectionScreen;
+
+  /// No description provided for @privacySecureScreenTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Protección contra capturas'**
+  String get privacySecureScreenTitle;
+
+  /// No description provided for @privacySecureScreenDesc.
+  ///
+  /// In es, this message translates to:
+  /// **'Bloquea capturas de pantalla y oculta la vista previa de MedDue al cambiar entre aplicaciones.'**
+  String get privacySecureScreenDesc;
+
+  /// No description provided for @privacySecureScreenEnabledSnack.
+  ///
+  /// In es, this message translates to:
+  /// **'Protección de pantalla activada (Anti-captura).'**
+  String get privacySecureScreenEnabledSnack;
+
+  /// No description provided for @privacySecureScreenDisabledSnack.
+  ///
+  /// In es, this message translates to:
+  /// **'Protección de pantalla desactivada.'**
+  String get privacySecureScreenDisabledSnack;
+
+  /// No description provided for @privacySecureScreenFailedSnack.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo cambiar la protección de pantalla en este dispositivo.'**
+  String get privacySecureScreenFailedSnack;
+
+  /// No description provided for @privacyHideMedTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Ocultar fármaco en pantalla bloqueada'**
+  String get privacyHideMedTitle;
+
+  /// No description provided for @privacyHideMedDesc.
+  ///
+  /// In es, this message translates to:
+  /// **'Oculta el nombre específico del medicamento en las notificaciones mientras el teléfono está bloqueado.'**
+  String get privacyHideMedDesc;
+
+  /// No description provided for @privacyHideMedEnabledSnack.
+  ///
+  /// In es, this message translates to:
+  /// **'Nombre de medicamentos oculto en pantalla de bloqueo.'**
+  String get privacyHideMedEnabledSnack;
+
+  /// No description provided for @privacyHideMedDisabledSnack.
+  ///
+  /// In es, this message translates to:
+  /// **'Nombre de medicamentos visible en pantalla de bloqueo.'**
+  String get privacyHideMedDisabledSnack;
+
+  /// No description provided for @privacySectionLegal.
+  ///
+  /// In es, this message translates to:
+  /// **'Documentación Legal y Transparencia'**
+  String get privacySectionLegal;
+
+  /// No description provided for @privacyLegalTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Términos y Política de Privacidad'**
+  String get privacyLegalTitle;
+
+  /// No description provided for @privacyLegalSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Documentos vigentes (v{version}). Conforme a Google Play Health Apps y RGPD.'**
+  String privacyLegalSubtitle(String version);
+
+  /// No description provided for @privacySectionData.
+  ///
+  /// In es, this message translates to:
+  /// **'Gestión y Eliminación de Datos'**
+  String get privacySectionData;
+
+  /// No description provided for @privacyClearHistoryTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Eliminar historial médico'**
+  String get privacyClearHistoryTitle;
+
+  /// No description provided for @privacyClearHistorySubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Borra permanentemente todos tus tratamientos registrados y cancela sus alarmas.'**
+  String get privacyClearHistorySubtitle;
+
+  /// No description provided for @privacyClearChatsTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Eliminar historial de chats con IA'**
+  String get privacyClearChatsTitle;
+
+  /// No description provided for @privacyClearChatsSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Borra todas las conversaciones guardadas con el asistente Midi.'**
+  String get privacyClearChatsSubtitle;
+
+  /// No description provided for @privacyDeleteAccountTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Eliminar mi cuenta y datos personales'**
+  String get privacyDeleteAccountTitle;
+
+  /// No description provided for @privacyDeleteAccountSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Elimina de forma irreversible tu cuenta, perfiles gestionados y toda tu información.'**
+  String get privacyDeleteAccountSubtitle;
+
+  /// No description provided for @privacyHiddenMedTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Medicamento programado'**
+  String get privacyHiddenMedTitle;
+
+  /// No description provided for @privacyHiddenMedBody.
+  ///
+  /// In es, this message translates to:
+  /// **'Es hora de tu dosis programada. Desbloquea para ver los detalles.'**
+  String get privacyHiddenMedBody;
+
+  /// No description provided for @notificationsTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Notificaciones y Alarmas'**
+  String get notificationsTitle;
+
+  /// No description provided for @notificationsDefaultPhoneAlarm.
+  ///
+  /// In es, this message translates to:
+  /// **'Alarma del teléfono (Predeterminada)'**
+  String get notificationsDefaultPhoneAlarm;
+
+  /// No description provided for @notificationsSectionMode.
+  ///
+  /// In es, this message translates to:
+  /// **'Modo de Recordatorio'**
+  String get notificationsSectionMode;
+
+  /// No description provided for @notificationsModeAuto.
+  ///
+  /// In es, this message translates to:
+  /// **'Informativo'**
+  String get notificationsModeAuto;
+
+  /// No description provided for @notificationsModeActive.
+  ///
+  /// In es, this message translates to:
+  /// **'Activo'**
+  String get notificationsModeActive;
+
+  /// No description provided for @notificationsModeAlarm.
+  ///
+  /// In es, this message translates to:
+  /// **'Alarma'**
+  String get notificationsModeAlarm;
+
+  /// No description provided for @notificationsModeUpdatedSnack.
+  ///
+  /// In es, this message translates to:
+  /// **'Modo de recordatorio actualizado.'**
+  String get notificationsModeUpdatedSnack;
+
+  /// No description provided for @notificationsSnoozeTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Duración de aplazamiento'**
+  String get notificationsSnoozeTitle;
+
+  /// No description provided for @notificationsSnoozeSavedSnack.
+  ///
+  /// In es, this message translates to:
+  /// **'Tiempo de aplazamiento guardado ({minutes} min).'**
+  String notificationsSnoozeSavedSnack(String minutes);
+
+  /// No description provided for @notificationsSectionSound.
+  ///
+  /// In es, this message translates to:
+  /// **'Sonido de Alarma'**
+  String get notificationsSectionSound;
+
+  /// No description provided for @notificationsSectionReliability.
+  ///
+  /// In es, this message translates to:
+  /// **'Fiabilidad en Segundo Plano'**
+  String get notificationsSectionReliability;
+
+  /// No description provided for @notificationsTestAlarm.
+  ///
+  /// In es, this message translates to:
+  /// **'Probar Alarma'**
+  String get notificationsTestAlarm;
+
+  /// No description provided for @midiOptionsTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Asistente IA (Midi)'**
+  String get midiOptionsTitle;
+
+  /// No description provided for @midiResponseStyleHeader.
+  ///
+  /// In es, this message translates to:
+  /// **'Estilo de respuesta'**
+  String get midiResponseStyleHeader;
+
+  /// No description provided for @midiResponseStyleDesc.
+  ///
+  /// In es, this message translates to:
+  /// **'Elige qué tan extensas quieres las respuestas de Midi.'**
+  String get midiResponseStyleDesc;
+
+  /// No description provided for @midiStyleConcise.
+  ///
+  /// In es, this message translates to:
+  /// **'Conciso'**
+  String get midiStyleConcise;
+
+  /// No description provided for @midiStyleBalanced.
+  ///
+  /// In es, this message translates to:
+  /// **'Equilibrado'**
+  String get midiStyleBalanced;
+
+  /// No description provided for @midiStyleDetailed.
+  ///
+  /// In es, this message translates to:
+  /// **'Detallado'**
+  String get midiStyleDetailed;
+
+  /// No description provided for @midiVoiceSectionHeader.
+  ///
+  /// In es, this message translates to:
+  /// **'Voz neuronal y lectura'**
+  String get midiVoiceSectionHeader;
+
+  /// No description provided for @midiAutoReadLabel.
+  ///
+  /// In es, this message translates to:
+  /// **'Lectura automática'**
+  String get midiAutoReadLabel;
+
+  /// No description provided for @midiAutoReadVoiceOnly.
+  ///
+  /// In es, this message translates to:
+  /// **'Solo voz'**
+  String get midiAutoReadVoiceOnly;
+
+  /// No description provided for @midiAutoReadAlways.
+  ///
+  /// In es, this message translates to:
+  /// **'Siempre'**
+  String get midiAutoReadAlways;
+
+  /// No description provided for @midiAutoReadOff.
+  ///
+  /// In es, this message translates to:
+  /// **'Off'**
+  String get midiAutoReadOff;
+
+  /// No description provided for @midiSpeedLabel.
+  ///
+  /// In es, this message translates to:
+  /// **'Velocidad de habla'**
+  String get midiSpeedLabel;
+
+  /// No description provided for @midiSpeedCalm.
+  ///
+  /// In es, this message translates to:
+  /// **'Calmado'**
+  String get midiSpeedCalm;
+
+  /// No description provided for @midiSpeedNatural.
+  ///
+  /// In es, this message translates to:
+  /// **'Natural'**
+  String get midiSpeedNatural;
+
+  /// No description provided for @midiSpeedAgile.
+  ///
+  /// In es, this message translates to:
+  /// **'Ágil'**
+  String get midiSpeedAgile;
+
+  /// No description provided for @midiPreferredVoiceHeader.
+  ///
+  /// In es, this message translates to:
+  /// **'Voz neuronal preferida'**
+  String get midiPreferredVoiceHeader;
+
+  /// No description provided for @midiVoiceAutoTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Automática (Recomendada)'**
+  String get midiVoiceAutoTitle;
+
+  /// No description provided for @midiVoiceAutoSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Prioriza la mejor voz neuronal disponible'**
+  String get midiVoiceAutoSubtitle;
+
+  /// No description provided for @midiVoiceAutoBadge.
+  ///
+  /// In es, this message translates to:
+  /// **'Auto'**
+  String get midiVoiceAutoBadge;
+
+  /// No description provided for @midiVoiceEmpty.
+  ///
+  /// In es, this message translates to:
+  /// **'No se detectaron voces adicionales en este dispositivo. Midi usará la voz predeterminada del sistema.'**
+  String get midiVoiceEmpty;
+
+  /// No description provided for @midiVoiceNeuralBadge.
+  ///
+  /// In es, this message translates to:
+  /// **'Neuronal HD'**
+  String get midiVoiceNeuralBadge;
+
+  /// No description provided for @midiVoiceLocalBadge.
+  ///
+  /// In es, this message translates to:
+  /// **'Local'**
+  String get midiVoiceLocalBadge;
+
+  /// No description provided for @caregiverModeTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Modo Cuidador'**
+  String get caregiverModeTitle;
+
+  /// No description provided for @caregiverModeToggleTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Activar Modo Cuidador'**
+  String get caregiverModeToggleTitle;
+
+  /// No description provided for @caregiverModeToggleDesc.
+  ///
+  /// In es, this message translates to:
+  /// **'Habilita la gestión multi-perfil y recordatorios consolidados para familiares o pacientes.'**
+  String get caregiverModeToggleDesc;
+
+  /// No description provided for @caregiverModeActivatedSnack.
+  ///
+  /// In es, this message translates to:
+  /// **'Modo Cuidador activado.'**
+  String get caregiverModeActivatedSnack;
+
+  /// No description provided for @caregiverModeActivatedReplacedSnack.
+  ///
+  /// In es, this message translates to:
+  /// **'Modo Cuidador activado (Modo Animales desactivado).'**
+  String get caregiverModeActivatedReplacedSnack;
+
+  /// No description provided for @caregiverModeDeactivatedSnack.
+  ///
+  /// In es, this message translates to:
+  /// **'Modo Cuidador desactivado.'**
+  String get caregiverModeDeactivatedSnack;
+
+  /// No description provided for @animalModeTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Modo Animales (Veterinaria)'**
+  String get animalModeTitle;
+
+  /// No description provided for @animalModeToggleTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Activar Modo Animales (Veterinaria)'**
+  String get animalModeToggleTitle;
+
+  /// No description provided for @animalModeToggleDesc.
+  ///
+  /// In es, this message translates to:
+  /// **'Adapta la interfaz, recordatorios y fichas para mascotas del hogar o pacientes veterinarios.'**
+  String get animalModeToggleDesc;
+
+  /// No description provided for @animalModeActivatedSnack.
+  ///
+  /// In es, this message translates to:
+  /// **'Modo Animales activado.'**
+  String get animalModeActivatedSnack;
+
+  /// No description provided for @animalModeActivatedReplacedSnack.
+  ///
+  /// In es, this message translates to:
+  /// **'Modo Animales activado (Modo Cuidador desactivado).'**
+  String get animalModeActivatedReplacedSnack;
+
+  /// No description provided for @animalModeDeactivatedSnack.
+  ///
+  /// In es, this message translates to:
+  /// **'Modo Animales desactivado.'**
+  String get animalModeDeactivatedSnack;
+
+  /// No description provided for @emptyHiddenPersonalAnimals.
+  ///
+  /// In es, this message translates to:
+  /// **'Tu perfil personal está oculto. Agrega una mascota para comenzar.'**
+  String get emptyHiddenPersonalAnimals;
+
+  /// No description provided for @emptyHiddenPersonalCaregiver.
+  ///
+  /// In es, this message translates to:
+  /// **'Tu perfil personal está oculto. Agrega un paciente o familiar para comenzar.'**
+  String get emptyHiddenPersonalCaregiver;
+
+  /// No description provided for @alarmNotificationTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Hora de tomar: {med}'**
+  String alarmNotificationTitle(String med);
+
+  /// No description provided for @alarmNotificationTitlePatient.
+  ///
+  /// In es, this message translates to:
+  /// **'Suministrar {med} a {patient}'**
+  String alarmNotificationTitlePatient(String med, String patient);
+
+  /// No description provided for @alarmNotificationBodySelf.
+  ///
+  /// In es, this message translates to:
+  /// **'Por favor, confirma si tomaste tu dosis.'**
+  String get alarmNotificationBodySelf;
+
+  /// No description provided for @alarmNotificationBodyDose.
+  ///
+  /// In es, this message translates to:
+  /// **'Es momento de darle {dose} {unit}.'**
+  String alarmNotificationBodyDose(String dose, String unit);
+
+  /// No description provided for @alarmNotificationBodyAuto.
+  ///
+  /// In es, this message translates to:
+  /// **'Dosis registrada automáticamente. Próxima dosis en {hours} horas.'**
+  String alarmNotificationBodyAuto(String hours);
+
+  /// No description provided for @alarmLocationRoom.
+  ///
+  /// In es, this message translates to:
+  /// **'Se encuentra en la Hab. {room}'**
+  String alarmLocationRoom(String room);
+
+  /// No description provided for @alarmLocationBox.
+  ///
+  /// In es, this message translates to:
+  /// **'Se encuentra en Box/Jaula {box}'**
+  String alarmLocationBox(String box);
+
+  /// No description provided for @alarmLocationRoomShort.
+  ///
+  /// In es, this message translates to:
+  /// **'Hab. {room}'**
+  String alarmLocationRoomShort(String room);
+
+  /// No description provided for @alarmLocationBoxShort.
+  ///
+  /// In es, this message translates to:
+  /// **'Box {box}'**
+  String alarmLocationBoxShort(String box);
+
+  /// No description provided for @alarmLocationCategory.
+  ///
+  /// In es, this message translates to:
+  /// **'Ubicación: {category}'**
+  String alarmLocationCategory(String category);
+
+  /// No description provided for @alarmRingingBadge.
+  ///
+  /// In es, this message translates to:
+  /// **'MEDDUE • HORA DE MEDICAMENTO'**
+  String get alarmRingingBadge;
+
+  /// No description provided for @alarmRingingTestBadge.
+  ///
+  /// In es, this message translates to:
+  /// **'PRUEBA DE MODO ALARMA'**
+  String get alarmRingingTestBadge;
+
+  /// No description provided for @alarmDoseBadge.
+  ///
+  /// In es, this message translates to:
+  /// **'Dosis: {dose} {unit}'**
+  String alarmDoseBadge(String dose, String unit);
+
+  /// No description provided for @alarmActionTake.
+  ///
+  /// In es, this message translates to:
+  /// **'Tomar Dosis'**
+  String get alarmActionTake;
+
+  /// No description provided for @alarmActionSnooze.
+  ///
+  /// In es, this message translates to:
+  /// **'Aplazar ({minutes} min)'**
+  String alarmActionSnooze(String minutes);
+
+  /// No description provided for @alarmActionSkip.
+  ///
+  /// In es, this message translates to:
+  /// **'Omitir'**
+  String get alarmActionSkip;
+
+  /// No description provided for @alarmRevealMedName.
+  ///
+  /// In es, this message translates to:
+  /// **'Mostrar nombre'**
+  String get alarmRevealMedName;
+
+  /// No description provided for @alarmHideMedName.
+  ///
+  /// In es, this message translates to:
+  /// **'Ocultar nombre'**
+  String get alarmHideMedName;
+
+  /// No description provided for @commonDone.
+  ///
+  /// In es, this message translates to:
+  /// **'Hecho'**
+  String get commonDone;
+
+  /// No description provided for @commonNext.
+  ///
+  /// In es, this message translates to:
+  /// **'Siguiente'**
+  String get commonNext;
+
+  /// No description provided for @widgetAllCaughtUp.
+  ///
+  /// In es, this message translates to:
+  /// **'Todo al día'**
+  String get widgetAllCaughtUp;
+
+  /// No description provided for @widgetLoginToSeeDoses.
+  ///
+  /// In es, this message translates to:
+  /// **'Inicia sesión para ver tus dosis'**
+  String get widgetLoginToSeeDoses;
+
+  /// No description provided for @widgetNoPendingToday.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin dosis pendientes hoy'**
+  String get widgetNoPendingToday;
+
+  /// No description provided for @widgetTodaySummary.
+  ///
+  /// In es, this message translates to:
+  /// **'Hoy: {taken}/{total} tomadas'**
+  String widgetTodaySummary(String taken, String total);
+
+  /// No description provided for @widgetTodayShort.
+  ///
+  /// In es, this message translates to:
+  /// **'{taken}/{total} hoy'**
+  String widgetTodayShort(String taken, String total);
+
+  /// No description provided for @widgetScheduledMedication.
+  ///
+  /// In es, this message translates to:
+  /// **'Medicamento programado'**
+  String get widgetScheduledMedication;
+
+  /// No description provided for @widgetDoseTakenTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'¡Dosis marcada como tomada!'**
+  String get widgetDoseTakenTitle;
+
+  /// No description provided for @widgetDoseTakenBody.
+  ///
+  /// In es, this message translates to:
+  /// **'Se ha registrado la toma desde el Widget de MedDue.'**
+  String get widgetDoseTakenBody;
+
+  /// No description provided for @widgetDoseSnoozedTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Dosis aplazada'**
+  String get widgetDoseSnoozedTitle;
+
+  /// No description provided for @widgetDoseSnoozedBody.
+  ///
+  /// In es, this message translates to:
+  /// **'Se ha aplazado la dosis por {minutes} minutos.'**
+  String widgetDoseSnoozedBody(String minutes);
+
+  /// No description provided for @widgetDoseSkippedTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Dosis omitida'**
+  String get widgetDoseSkippedTitle;
+
+  /// No description provided for @widgetDoseSkippedBody.
+  ///
+  /// In es, this message translates to:
+  /// **'Has omitido esta dosis.'**
+  String get widgetDoseSkippedBody;
+
+  /// No description provided for @notificationsCardManagementTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Gestión de tomas'**
+  String get notificationsCardManagementTitle;
+
+  /// No description provided for @notificationsCardManagementSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Selecciona entre aviso discreto, notificación interactiva o despertador.'**
+  String get notificationsCardManagementSubtitle;
+
+  /// No description provided for @notificationsModeAutoSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Toma automática'**
+  String get notificationsModeAutoSubtitle;
+
+  /// No description provided for @notificationsModeActiveSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Con botones'**
+  String get notificationsModeActiveSubtitle;
+
+  /// No description provided for @notificationsModeAlarmSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Pantalla completa'**
+  String get notificationsModeAlarmSubtitle;
+
+  /// No description provided for @notificationsModeAlarmDesc.
+  ///
+  /// In es, this message translates to:
+  /// **'Modo Alarma (Recomendado): Suena en bucle continuo y enciende la pantalla completa como un despertador hasta que confirmes o aplaces la toma.'**
+  String get notificationsModeAlarmDesc;
+
+  /// No description provided for @notificationsModeActiveDesc.
+  ///
+  /// In es, this message translates to:
+  /// **'Modo Activo: Muestra una notificación interactiva con sonido y botones rápidos para marcar la toma como Tomada, Omitida o Aplazada.'**
+  String get notificationsModeActiveDesc;
+
+  /// No description provided for @notificationsModeAutoDesc.
+  ///
+  /// In es, this message translates to:
+  /// **'Modo Informativo: Envía un aviso discreto a la hora programada y registra la toma automáticamente en tu agenda.'**
+  String get notificationsModeAutoDesc;
+
+  /// No description provided for @notificationsSectionSoundSnoozeTest.
+  ///
+  /// In es, this message translates to:
+  /// **'Sonido, Aplazamiento y Prueba'**
+  String get notificationsSectionSoundSnoozeTest;
+
+  /// No description provided for @notificationsLiveSimTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Simulación en Vivo'**
+  String get notificationsLiveSimTitle;
+
+  /// No description provided for @notificationsLiveSimSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Comprueba cómo se verá y sonará la pantalla completa del Modo Alarma en tu teléfono.'**
+  String get notificationsLiveSimSubtitle;
+
+  /// No description provided for @notificationsTestAlarmButton.
+  ///
+  /// In es, this message translates to:
+  /// **'Probar Modo Alarma Ahora'**
+  String get notificationsTestAlarmButton;
+
+  /// No description provided for @notificationsSectionReliabilityPrivacy.
+  ///
+  /// In es, this message translates to:
+  /// **'Fiabilidad del Sistema y Privacidad'**
+  String get notificationsSectionReliabilityPrivacy;
+
+  /// No description provided for @notificationsReliabilityCardTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Fiabilidad de Alarmas y Batería'**
+  String get notificationsReliabilityCardTitle;
+
+  /// No description provided for @notificationsReliabilityCardSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Verifica que Android autorice a MedDue a sonar puntualmente en segundo plano.'**
+  String get notificationsReliabilityCardSubtitle;
+
+  /// No description provided for @notificationsStatusOptimal.
+  ///
+  /// In es, this message translates to:
+  /// **'Óptimo'**
+  String get notificationsStatusOptimal;
+
+  /// No description provided for @notificationsStatusReview.
+  ///
+  /// In es, this message translates to:
+  /// **'Revisar'**
+  String get notificationsStatusReview;
+
+  /// No description provided for @notificationsPermissionsOk.
+  ///
+  /// In es, this message translates to:
+  /// **'Batería, notificaciones y alarmas exactas están correctamente autorizadas.'**
+  String get notificationsPermissionsOk;
+
+  /// No description provided for @notificationsPermissionsMissing.
+  ///
+  /// In es, this message translates to:
+  /// **'Faltan permisos clave o el ahorro de batería está activo, lo que podría retrasar o silenciar alarmas.'**
+  String get notificationsPermissionsMissing;
+
+  /// No description provided for @notificationsOpenOptimizationGuide.
+  ///
+  /// In es, this message translates to:
+  /// **'Abrir Guía de Optimización del Dispositivo'**
+  String get notificationsOpenOptimizationGuide;
+
+  /// No description provided for @notificationsHideMedTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Ocultar fármaco en pantalla bloqueada'**
+  String get notificationsHideMedTitle;
+
+  /// No description provided for @notificationsHideMedSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Oculta el nombre específico del medicamento en las notificaciones mientras el teléfono está bloqueado.'**
+  String get notificationsHideMedSubtitle;
+
+  /// No description provided for @notificationsHideMedOnSnack.
+  ///
+  /// In es, this message translates to:
+  /// **'Nombre de medicamentos oculto en pantalla de bloqueo.'**
+  String get notificationsHideMedOnSnack;
+
+  /// No description provided for @notificationsHideMedOffSnack.
+  ///
+  /// In es, this message translates to:
+  /// **'Nombre de medicamentos visible en pantalla de bloqueo.'**
+  String get notificationsHideMedOffSnack;
+
+  /// No description provided for @notificationsSnoozeCardTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Tiempo de aplazamiento'**
+  String get notificationsSnoozeCardTitle;
+
+  /// No description provided for @notificationsSnoozeCardSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Minutos que esperará la alarma al pulsar \"Posponer\".'**
+  String get notificationsSnoozeCardSubtitle;
+
+  /// No description provided for @notificationsSnoozeCustomOption.
+  ///
+  /// In es, this message translates to:
+  /// **'Personalizado...'**
+  String get notificationsSnoozeCustomOption;
+
+  /// No description provided for @notificationsSnoozeCustomTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Tiempo personalizado'**
+  String get notificationsSnoozeCustomTitle;
+
+  /// No description provided for @notificationsSnoozeCustomPrompt.
+  ///
+  /// In es, this message translates to:
+  /// **'Ingresa el tiempo de aplazamiento en minutos (1 a 120):'**
+  String get notificationsSnoozeCustomPrompt;
+
+  /// No description provided for @notificationsSnoozeCustomHint.
+  ///
+  /// In es, this message translates to:
+  /// **'Ej. 8'**
+  String get notificationsSnoozeCustomHint;
+
+  /// No description provided for @notificationsSnoozeInvalidSnack.
+  ///
+  /// In es, this message translates to:
+  /// **'Ingresa un número válido entre 1 y 120 minutos.'**
+  String get notificationsSnoozeInvalidSnack;
+
+  /// No description provided for @notificationsAlarmSoundTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Tono y Sonido de Alarma'**
+  String get notificationsAlarmSoundTitle;
+
+  /// No description provided for @notificationsAlarmSoundSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Configura el sonido del Modo Alarma con tonos de tu teléfono o personalizados de MedDue.'**
+  String get notificationsAlarmSoundSubtitle;
+
+  /// No description provided for @notificationsAlarmToneCustomBadge.
+  ///
+  /// In es, this message translates to:
+  /// **'Personalizado MedDue'**
+  String get notificationsAlarmToneCustomBadge;
+
+  /// No description provided for @notificationsAlarmTonePhoneBadge.
+  ///
+  /// In es, this message translates to:
+  /// **'Tono del Teléfono'**
+  String get notificationsAlarmTonePhoneBadge;
+
+  /// No description provided for @notificationsStopPreviewTooltip.
+  ///
+  /// In es, this message translates to:
+  /// **'Detener vista previa'**
+  String get notificationsStopPreviewTooltip;
+
+  /// No description provided for @notificationsPlayPreviewTooltip.
+  ///
+  /// In es, this message translates to:
+  /// **'Escuchar tono'**
+  String get notificationsPlayPreviewTooltip;
+
+  /// No description provided for @notificationsChangeToneButton.
+  ///
+  /// In es, this message translates to:
+  /// **'Cambiar Tono de Alarma'**
+  String get notificationsChangeToneButton;
+
+  /// No description provided for @notificationsToneSelectedSnack.
+  ///
+  /// In es, this message translates to:
+  /// **'Tono de alarma seleccionado: {title}'**
+  String notificationsToneSelectedSnack(String title);
+
+  /// No description provided for @notificationsModeReactivateError.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudieron reactivar las alarmas. Intenta de nuevo.'**
+  String get notificationsModeReactivateError;
+
+  /// No description provided for @calendarLoginRequired.
+  ///
+  /// In es, this message translates to:
+  /// **'Inicia sesión para ver el calendario.'**
+  String get calendarLoginRequired;
+
+  /// No description provided for @calendarLoadError.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudieron cargar los datos.'**
+  String get calendarLoadError;
+
+  /// No description provided for @legalPageTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Marco Legal y Privacidad'**
+  String get legalPageTitle;
+
+  /// No description provided for @legalTabTerms.
+  ///
+  /// In es, this message translates to:
+  /// **'Términos de Uso'**
+  String get legalTabTerms;
+
+  /// No description provided for @legalTabPrivacy.
+  ///
+  /// In es, this message translates to:
+  /// **'Política de Privacidad'**
+  String get legalTabPrivacy;
+
+  /// No description provided for @legalVersionBanner.
+  ///
+  /// In es, this message translates to:
+  /// **'Versión {version} • Actualizado: {updated}'**
+  String legalVersionBanner(String version, String updated);
+
+  /// No description provided for @legalAcceptButton.
+  ///
+  /// In es, this message translates to:
+  /// **'Entendido y Acepto los Términos'**
+  String get legalAcceptButton;
+
+  /// No description provided for @tutorialHubTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Tutoriales y Guías'**
+  String get tutorialHubTitle;
+
+  /// No description provided for @tutorialGuidePrevious.
+  ///
+  /// In es, this message translates to:
+  /// **'Anterior'**
+  String get tutorialGuidePrevious;
+
+  /// No description provided for @tutorialGuideGotIt.
+  ///
+  /// In es, this message translates to:
+  /// **'¡Entendido!'**
+  String get tutorialGuideGotIt;
+
+  /// No description provided for @pdfReportTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Reporte de Adherencia'**
+  String get pdfReportTitle;
+
+  /// No description provided for @pdfReportPeriod.
+  ///
+  /// In es, this message translates to:
+  /// **'Periodo del Reporte: {interval}'**
+  String pdfReportPeriod(String interval);
+
+  /// No description provided for @pdfAdherenceRate.
+  ///
+  /// In es, this message translates to:
+  /// **'Tasa de Adherencia'**
+  String get pdfAdherenceRate;
+
+  /// No description provided for @pdfDosesTaken.
+  ///
+  /// In es, this message translates to:
+  /// **'Dosis Tomadas: {count}'**
+  String pdfDosesTaken(String count);
+
+  /// No description provided for @pdfDosesSkipped.
+  ///
+  /// In es, this message translates to:
+  /// **'Dosis Omitidas: {count}'**
+  String pdfDosesSkipped(String count);
+
+  /// No description provided for @pdfDosesNotified.
+  ///
+  /// In es, this message translates to:
+  /// **'Dosis Notificadas: {count}'**
+  String pdfDosesNotified(String count);
+
+  /// No description provided for @pdfDosesSnoozed.
+  ///
+  /// In es, this message translates to:
+  /// **'Dosis Aplazadas: {count}'**
+  String pdfDosesSnoozed(String count);
+
+  /// No description provided for @pdfBreakdownTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Desglose por Tratamiento'**
+  String get pdfBreakdownTitle;
+
+  /// No description provided for @pdfColMedication.
+  ///
+  /// In es, this message translates to:
+  /// **'Medicamento'**
+  String get pdfColMedication;
+
+  /// No description provided for @pdfColCompliance.
+  ///
+  /// In es, this message translates to:
+  /// **'Cumplimiento'**
+  String get pdfColCompliance;
+
+  /// No description provided for @pdfColTaken.
+  ///
+  /// In es, this message translates to:
+  /// **'Tomadas'**
+  String get pdfColTaken;
+
+  /// No description provided for @pdfColScheduled.
+  ///
+  /// In es, this message translates to:
+  /// **'Programadas'**
+  String get pdfColScheduled;
+
+  /// No description provided for @pdfIntervalWeek.
+  ///
+  /// In es, this message translates to:
+  /// **'SEMANA'**
+  String get pdfIntervalWeek;
+
+  /// No description provided for @pdfIntervalMonth.
+  ///
+  /// In es, this message translates to:
+  /// **'MES'**
+  String get pdfIntervalMonth;
+
+  /// No description provided for @pdfIntervalYear.
+  ///
+  /// In es, this message translates to:
+  /// **'AÑO'**
+  String get pdfIntervalYear;
+
+  /// No description provided for @pdfIntervalAll.
+  ///
+  /// In es, this message translates to:
+  /// **'HISTORIAL COMPLETO'**
+  String get pdfIntervalAll;
+
+  /// No description provided for @alarmToneSheetTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Tono de Alarma'**
+  String get alarmToneSheetTitle;
+
+  /// No description provided for @alarmToneSheetSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Elige cómo sonará tu teléfono en el Modo Alarma'**
+  String get alarmToneSheetSubtitle;
+
+  /// No description provided for @alarmToneTabCustom.
+  ///
+  /// In es, this message translates to:
+  /// **'Personalizados ({count})'**
+  String alarmToneTabCustom(String count);
+
+  /// No description provided for @alarmToneTabPhone.
+  ///
+  /// In es, this message translates to:
+  /// **'Del Teléfono'**
+  String get alarmToneTabPhone;
+
+  /// No description provided for @alarmToneDoneButton.
+  ///
+  /// In es, this message translates to:
+  /// **'Listo'**
+  String get alarmToneDoneButton;
+
+  /// No description provided for @alarmToneBadgeSystem.
+  ///
+  /// In es, this message translates to:
+  /// **'Sistema'**
+  String get alarmToneBadgeSystem;
+
+  /// No description provided for @alarmToneBadgeDevice.
+  ///
+  /// In es, this message translates to:
+  /// **'Dispositivo'**
+  String get alarmToneBadgeDevice;
+
+  /// No description provided for @alarmToneDefaultSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Tono oficial de la alarma de tu reloj del sistema'**
+  String get alarmToneDefaultSubtitle;
+
+  /// No description provided for @alarmToneRingtoneTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Tono de llamada del teléfono'**
+  String get alarmToneRingtoneTitle;
+
+  /// No description provided for @alarmToneRingtoneSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Tono asignado a las llamadas entrantes'**
+  String get alarmToneRingtoneSubtitle;
+
+  /// No description provided for @alarmToneSystemPickerTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Elegir en selector del teléfono...'**
+  String get alarmToneSystemPickerTitle;
+
+  /// No description provided for @alarmToneSystemPickerSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Explora todos los tonos y sonidos almacenados en tu dispositivo'**
+  String get alarmToneSystemPickerSubtitle;
+
+  /// No description provided for @alarmToneDetectedHeader.
+  ///
+  /// In es, this message translates to:
+  /// **'TONOS DETECTADOS EN TU DISPOSITIVO'**
+  String get alarmToneDetectedHeader;
+
+  /// No description provided for @alarmToneInstalledSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Tono instalado en el teléfono'**
+  String get alarmToneInstalledSubtitle;
+
+  /// No description provided for @alarmToneStopTooltip.
+  ///
+  /// In es, this message translates to:
+  /// **'Detener'**
+  String get alarmToneStopTooltip;
+
+  /// No description provided for @alarmTonePlayTooltip.
+  ///
+  /// In es, this message translates to:
+  /// **'Probar'**
+  String get alarmTonePlayTooltip;
+
+  /// No description provided for @subSegmentPersonal.
+  ///
+  /// In es, this message translates to:
+  /// **'Personal'**
+  String get subSegmentPersonal;
+
+  /// No description provided for @subSegmentEnterprise.
+  ///
+  /// In es, this message translates to:
+  /// **'Empresas'**
+  String get subSegmentEnterprise;
+
+  /// No description provided for @subBillingAnnual.
+  ///
+  /// In es, this message translates to:
+  /// **'Anual'**
+  String get subBillingAnnual;
+
+  /// No description provided for @subBillingMonthly.
+  ///
+  /// In es, this message translates to:
+  /// **'Mensual'**
+  String get subBillingMonthly;
+
+  /// No description provided for @subPeriodYear.
+  ///
+  /// In es, this message translates to:
+  /// **'año'**
+  String get subPeriodYear;
+
+  /// No description provided for @subPeriodMonth.
+  ///
+  /// In es, this message translates to:
+  /// **'mes'**
+  String get subPeriodMonth;
+
+  /// No description provided for @subContinueButton.
+  ///
+  /// In es, this message translates to:
+  /// **'Continuar · {price} / {period}'**
+  String subContinueButton(String price, String period);
+
+  /// No description provided for @qrJoinWithCodeTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Únete con un código QR'**
+  String get qrJoinWithCodeTitle;
+
+  /// No description provided for @qrScanCodeButton.
+  ///
+  /// In es, this message translates to:
+  /// **'Escanear código QR'**
+  String get qrScanCodeButton;
+
+  /// No description provided for @qrCodeCopiedSnack.
+  ///
+  /// In es, this message translates to:
+  /// **'Código {code} copiado al portapapeles'**
+  String qrCodeCopiedSnack(String code);
+
+  /// No description provided for @qrLinkCopiedSnack.
+  ///
+  /// In es, this message translates to:
+  /// **'Enlace de invitación copiado al portapapeles'**
+  String get qrLinkCopiedSnack;
+
+  /// No description provided for @qrShareCopiedSnack.
+  ///
+  /// In es, this message translates to:
+  /// **'Enlace de invitación copiado para compartir'**
+  String get qrShareCopiedSnack;
+
+  /// No description provided for @onbNameTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Cómo te gustaría que te llamemos?'**
+  String get onbNameTitle;
+
+  /// No description provided for @onbNameSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Personalizaremos tus recordatorios, reportes y los saludos de tu asistente.'**
+  String get onbNameSubtitle;
+
+  /// No description provided for @onbNameLabel.
+  ///
+  /// In es, this message translates to:
+  /// **'Nombre o apodo'**
+  String get onbNameLabel;
+
+  /// No description provided for @onbNameGoogleHint.
+  ///
+  /// In es, this message translates to:
+  /// **'Si iniciaste con Google, precargamos tu nombre automáticamente.'**
+  String get onbNameGoogleHint;
+
+  /// No description provided for @onbProfileGreeting.
+  ///
+  /// In es, this message translates to:
+  /// **'Hola, {name}'**
+  String onbProfileGreeting(String name);
+
+  /// No description provided for @onbProfileEmpty.
+  ///
+  /// In es, this message translates to:
+  /// **'Tu perfil en MedDue'**
+  String get onbProfileEmpty;
+
+  /// No description provided for @onbContinue.
+  ///
+  /// In es, this message translates to:
+  /// **'Continuar'**
+  String get onbContinue;
+
+  /// No description provided for @onbSaveChanges.
+  ///
+  /// In es, this message translates to:
+  /// **'Guardar cambios'**
+  String get onbSaveChanges;
+
+  /// No description provided for @onbStartUsing.
+  ///
+  /// In es, this message translates to:
+  /// **'Comenzar a usar MedDue'**
+  String get onbStartUsing;
+
+  /// No description provided for @chatQuickWhenEndsTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Cuándo termina?'**
+  String get chatQuickWhenEndsTitle;
+
+  /// No description provided for @chatQuickWhenEndsSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Fechas y días restantes'**
+  String get chatQuickWhenEndsSubtitle;
+
+  /// No description provided for @chatPromptMyMeds.
+  ///
+  /// In es, this message translates to:
+  /// **'Háblame de mis medicamentos activos'**
+  String get chatPromptMyMeds;
+
+  /// No description provided for @chatPromptWhenEnds.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Cuándo va a terminar mi tratamiento y cuántos días me faltan?'**
+  String get chatPromptWhenEnds;
+
+  /// No description provided for @chatPromptReminders.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Cuáles son mis próximos recordatorios para hoy?'**
+  String get chatPromptReminders;
+
+  /// No description provided for @chatPromptProgress.
+  ///
+  /// In es, this message translates to:
+  /// **'Muéstrame mi reporte de progreso y estadísticas de adherencia'**
+  String get chatPromptProgress;
+
+  /// No description provided for @tutorialFreePlanBadge.
+  ///
+  /// In es, this message translates to:
+  /// **'Plan Gratuito'**
+  String get tutorialFreePlanBadge;
+
+  /// No description provided for @tutorialGuidesCompleted.
+  ///
+  /// In es, this message translates to:
+  /// **'{completed} de {total} guías completadas'**
+  String tutorialGuidesCompleted(String completed, String total);
+
+  /// No description provided for @tutorialHeroTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Aprende a sacar el máximo provecho de MedDue'**
+  String get tutorialHeroTitle;
+
+  /// No description provided for @tutorialStartTourButton.
+  ///
+  /// In es, this message translates to:
+  /// **'Iniciar recorrido en pantalla'**
+  String get tutorialStartTourButton;
+
+  /// No description provided for @tutorialGuidesByFeature.
+  ///
+  /// In es, this message translates to:
+  /// **'Guías por funcionalidad'**
+  String get tutorialGuidesByFeature;
+
+  /// No description provided for @tutorialBadgeCompleted.
+  ///
+  /// In es, this message translates to:
+  /// **'Completado'**
+  String get tutorialBadgeCompleted;
+
+  /// No description provided for @tutorialBadgeActiveInPlan.
+  ///
+  /// In es, this message translates to:
+  /// **'Activo en tu plan'**
+  String get tutorialBadgeActiveInPlan;
+
+  /// No description provided for @tutorialStepsCount.
+  ///
+  /// In es, this message translates to:
+  /// **'{count} pasos'**
+  String tutorialStepsCount(String count);
+
+  /// No description provided for @subActiveBadge.
+  ///
+  /// In es, this message translates to:
+  /// **'ACTIVA'**
+  String get subActiveBadge;
+
+  /// No description provided for @subValidUntil.
+  ///
+  /// In es, this message translates to:
+  /// **'Válida hasta el {date}'**
+  String subValidUntil(String date);
+
+  /// No description provided for @subActiveSubscription.
+  ///
+  /// In es, this message translates to:
+  /// **'Suscripción activa'**
+  String get subActiveSubscription;
+
+  /// No description provided for @subSharedAccess.
+  ///
+  /// In es, this message translates to:
+  /// **'Acceso compartido'**
+  String get subSharedAccess;
+
+  /// No description provided for @subPlanAnnual.
+  ///
+  /// In es, this message translates to:
+  /// **'Plan anual'**
+  String get subPlanAnnual;
+
+  /// No description provided for @subPlanMonthly.
+  ///
+  /// In es, this message translates to:
+  /// **'Plan mensual'**
+  String get subPlanMonthly;
+
+  /// No description provided for @subCatalogHeroPersonalTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Tu salud, sin límites'**
+  String get subCatalogHeroPersonalTitle;
+
+  /// No description provided for @subCatalogHeroEnterpriseTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Para equipos de salud'**
+  String get subCatalogHeroEnterpriseTitle;
+
+  /// No description provided for @subCatalogHeroPersonalSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Planes personales y familiares con todo incluido.'**
+  String get subCatalogHeroPersonalSubtitle;
+
+  /// No description provided for @subCatalogHeroEnterpriseSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Veterinarias, clínicas y hospitales con acceso por QR.'**
+  String get subCatalogHeroEnterpriseSubtitle;
+
+  /// No description provided for @subUnlockFeatureSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Desbloquea {feature}.'**
+  String subUnlockFeatureSubtitle(String feature);
+
+  /// No description provided for @subChooseYourPlan.
+  ///
+  /// In es, this message translates to:
+  /// **'Elige tu plan'**
+  String get subChooseYourPlan;
+
+  /// No description provided for @subSingleUser.
+  ///
+  /// In es, this message translates to:
+  /// **'1 usuario'**
+  String get subSingleUser;
+
+  /// No description provided for @subUpToUsers.
+  ///
+  /// In es, this message translates to:
+  /// **'Hasta {count} usuarios'**
+  String subUpToUsers(String count);
+
+  /// No description provided for @subPopularBadge.
+  ///
+  /// In es, this message translates to:
+  /// **'Popular'**
+  String get subPopularBadge;
+
+  /// No description provided for @subPerMonthShort.
+  ///
+  /// In es, this message translates to:
+  /// **'/ mes'**
+  String get subPerMonthShort;
+
+  /// No description provided for @subPerMonthEq.
+  ///
+  /// In es, this message translates to:
+  /// **'{price}/mes'**
+  String subPerMonthEq(String price);
+
+  /// No description provided for @subWhatsIncluded.
+  ///
+  /// In es, this message translates to:
+  /// **'Qué incluye {planName}'**
+  String subWhatsIncluded(String planName);
+
+  /// No description provided for @subPricingDisclaimer.
+  ///
+  /// In es, this message translates to:
+  /// **'Precios en COP · Cancela cuando quieras'**
+  String get subPricingDisclaimer;
+
+  /// No description provided for @subChangeOrUpgradeButton.
+  ///
+  /// In es, this message translates to:
+  /// **'Cambiar o mejorar de plan'**
+  String get subChangeOrUpgradeButton;
+
+  /// No description provided for @subBackToFreeButton.
+  ///
+  /// In es, this message translates to:
+  /// **'Volver al plan gratuito'**
+  String get subBackToFreeButton;
+
+  /// No description provided for @subMultiUserAccessTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Acceso Multiusuario (QR y Correo)'**
+  String get subMultiUserAccessTitle;
+
+  /// No description provided for @subSeatsUsed.
+  ///
+  /// In es, this message translates to:
+  /// **'{used} de {total} cupos utilizados'**
+  String subSeatsUsed(String used, String total);
+
+  /// No description provided for @subGroupMemberLabel.
+  ///
+  /// In es, this message translates to:
+  /// **'Miembro del grupo'**
+  String get subGroupMemberLabel;
+
+  /// No description provided for @subSharedMemberInfo.
+  ///
+  /// In es, this message translates to:
+  /// **'Tu acceso Pro es compartido por el titular de este plan. Puedes salir en cualquier momento y volver al plan gratuito.'**
+  String get subSharedMemberInfo;
+
+  /// No description provided for @subLeaveGroupButton.
+  ///
+  /// In es, this message translates to:
+  /// **'Salir del grupo'**
+  String get subLeaveGroupButton;
+
+  /// No description provided for @subLeaveFamilyButton.
+  ///
+  /// In es, this message translates to:
+  /// **'Salir de la familia'**
+  String get subLeaveFamilyButton;
+
+  /// No description provided for @subOrgHintVet.
+  ///
+  /// In es, this message translates to:
+  /// **'Nombre de tu veterinaria (opcional)'**
+  String get subOrgHintVet;
+
+  /// No description provided for @subOrgHintClinic.
+  ///
+  /// In es, this message translates to:
+  /// **'Nombre de tu clínica (opcional)'**
+  String get subOrgHintClinic;
+
+  /// No description provided for @subOrgHintHospital.
+  ///
+  /// In es, this message translates to:
+  /// **'Nombre del hospital (opcional)'**
+  String get subOrgHintHospital;
+
+  /// No description provided for @subOrgHintFamily.
+  ///
+  /// In es, this message translates to:
+  /// **'Nombre de tu familia (opcional)'**
+  String get subOrgHintFamily;
+
+  /// No description provided for @subLoginToSubscribe.
+  ///
+  /// In es, this message translates to:
+  /// **'Por favor, inicia sesión para suscribirte.'**
+  String get subLoginToSubscribe;
+
+  /// No description provided for @subActivatedMultiUser.
+  ///
+  /// In es, this message translates to:
+  /// **'¡{planName} activado! Tu espacio de trabajo ya está listo para compartir.'**
+  String subActivatedMultiUser(String planName);
+
+  /// No description provided for @subActivatedSingle.
+  ///
+  /// In es, this message translates to:
+  /// **'¡Bienvenido a {planName}! Tu espacio de trabajo está listo.'**
+  String subActivatedSingle(String planName);
+
+  /// No description provided for @subCancelDialogTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Volver al Plan Gratuito'**
+  String get subCancelDialogTitle;
+
+  /// No description provided for @subCancelDialogBody.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Estás seguro de que deseas volver al plan gratuito? Las funciones ilimitadas, reportes PDF, voz de IA y el acceso compartido se desactivarán.'**
+  String get subCancelDialogBody;
+
+  /// No description provided for @subKeepProButton.
+  ///
+  /// In es, this message translates to:
+  /// **'Mantener Pro'**
+  String get subKeepProButton;
+
+  /// No description provided for @subReturnedToFreeSnack.
+  ///
+  /// In es, this message translates to:
+  /// **'Has vuelto al Plan Gratuito.'**
+  String get subReturnedToFreeSnack;
+
+  /// No description provided for @subLeaveDialogGroupTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Salir del grupo?'**
+  String get subLeaveDialogGroupTitle;
+
+  /// No description provided for @subLeaveDialogFamilyTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Salir de la familia?'**
+  String get subLeaveDialogFamilyTitle;
+
+  /// No description provided for @subLeaveDialogBody.
+  ///
+  /// In es, this message translates to:
+  /// **'Tu cuenta volverá al plan gratuito. Podrás unirte nuevamente en cualquier momento usando un nuevo código o enlace de invitación.'**
+  String get subLeaveDialogBody;
+
+  /// No description provided for @subLeaveAction.
+  ///
+  /// In es, this message translates to:
+  /// **'Salir'**
+  String get subLeaveAction;
+
+  /// No description provided for @subLeftGroupSnack.
+  ///
+  /// In es, this message translates to:
+  /// **'Has salido del grupo. Tu cuenta volvió al Plan Gratuito.'**
+  String get subLeftGroupSnack;
+
+  /// No description provided for @subLeftFamilySnack.
+  ///
+  /// In es, this message translates to:
+  /// **'Has salido de la familia. Tu cuenta volvió al Plan Gratuito.'**
+  String get subLeftFamilySnack;
+
+  /// No description provided for @planFeatPersonal1.
+  ///
+  /// In es, this message translates to:
+  /// **'Tratamientos y medicamentos ilimitados'**
+  String get planFeatPersonal1;
+
+  /// No description provided for @planFeatPersonal2.
+  ///
+  /// In es, this message translates to:
+  /// **'Asistente Midi con voz e IA Pro'**
+  String get planFeatPersonal2;
+
+  /// No description provided for @planFeatPersonal3.
+  ///
+  /// In es, this message translates to:
+  /// **'Reportes clínicos de adherencia en PDF'**
+  String get planFeatPersonal3;
+
+  /// No description provided for @planFeatPersonal4.
+  ///
+  /// In es, this message translates to:
+  /// **'Modo Mascota en casa (uso individual)'**
+  String get planFeatPersonal4;
+
+  /// No description provided for @planFeatPersonal5.
+  ///
+  /// In es, this message translates to:
+  /// **'Widgets interactivos en pantalla de inicio'**
+  String get planFeatPersonal5;
+
+  /// No description provided for @planFeatFamily1.
+  ///
+  /// In es, this message translates to:
+  /// **'Hasta 5 usuarios vinculados por QR, enlace o correo'**
+  String get planFeatFamily1;
+
+  /// No description provided for @planFeatFamily2.
+  ///
+  /// In es, this message translates to:
+  /// **'Modo Cuidador Familiar y Mascotas en casa con alertas si olvidan una dosis'**
+  String get planFeatFamily2;
+
+  /// No description provided for @planFeatFamily3.
+  ///
+  /// In es, this message translates to:
+  /// **'Calendarios, dosis y alertas sincronizadas'**
+  String get planFeatFamily3;
+
+  /// No description provided for @planFeatFamily4.
+  ///
+  /// In es, this message translates to:
+  /// **'Reportes médicos en PDF e IA Midi con voz'**
+  String get planFeatFamily4;
+
+  /// No description provided for @planFeatVet1.
+  ///
+  /// In es, this message translates to:
+  /// **'Hasta 10 veterinarios/auxiliares vía QR o correo'**
+  String get planFeatVet1;
+
+  /// No description provided for @planFeatVet2.
+  ///
+  /// In es, this message translates to:
+  /// **'Modo Animales avanzado multi-especie ilimitado'**
+  String get planFeatVet2;
+
+  /// No description provided for @planFeatVet3.
+  ///
+  /// In es, this message translates to:
+  /// **'Protocolos y alertas farmacológicas con IA'**
+  String get planFeatVet3;
+
+  /// No description provided for @planFeatVet4.
+  ///
+  /// In es, this message translates to:
+  /// **'Exportación PDF de seguimiento para tutores'**
+  String get planFeatVet4;
+
+  /// No description provided for @planFeatClinic1.
+  ///
+  /// In es, this message translates to:
+  /// **'Hasta 15 profesionales conectados con QR o correo'**
+  String get planFeatClinic1;
+
+  /// No description provided for @planFeatClinic2.
+  ///
+  /// In es, this message translates to:
+  /// **'Gestión multi-paciente con perfiles y alertas'**
+  String get planFeatClinic2;
+
+  /// No description provided for @planFeatClinic3.
+  ///
+  /// In es, this message translates to:
+  /// **'Asistente clínico Midi IA Pro con voz'**
+  String get planFeatClinic3;
+
+  /// No description provided for @planFeatClinic4.
+  ///
+  /// In es, this message translates to:
+  /// **'Reportes PDF estructurados de adherencia'**
+  String get planFeatClinic4;
+
+  /// No description provided for @planFeatHospital1.
+  ///
+  /// In es, this message translates to:
+  /// **'Hasta 50 usuarios con código QR y gestión de roles'**
+  String get planFeatHospital1;
+
+  /// No description provided for @planFeatHospital2.
+  ///
+  /// In es, this message translates to:
+  /// **'Panel de equipo centralizado y revocación rápida'**
+  String get planFeatHospital2;
+
+  /// No description provided for @planFeatHospital3.
+  ///
+  /// In es, this message translates to:
+  /// **'Tratamientos, pacientes y reportes PDF sin límite'**
+  String get planFeatHospital3;
+
+  /// No description provided for @planFeatHospital4.
+  ///
+  /// In es, this message translates to:
+  /// **'Soporte prioritario y acompañamiento institucional'**
+  String get planFeatHospital4;
+
+  /// No description provided for @reportsOverallTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Tu adherencia general'**
+  String get reportsOverallTitle;
+
+  /// No description provided for @reportsSuggestionEmptyTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin tomas en este período'**
+  String get reportsSuggestionEmptyTitle;
+
+  /// No description provided for @reportsSuggestionEmptyBody.
+  ///
+  /// In es, this message translates to:
+  /// **'No hay dosis programadas para el rango de fechas seleccionado.'**
+  String get reportsSuggestionEmptyBody;
+
+  /// No description provided for @reportsSuggestionExcellentTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Excelente adherencia'**
+  String get reportsSuggestionExcellentTitle;
+
+  /// No description provided for @reportsSuggestionExcellentBody.
+  ///
+  /// In es, this message translates to:
+  /// **'Mantienes una constancia óptima en tus tomas. ¡Sigue así!'**
+  String get reportsSuggestionExcellentBody;
+
+  /// No description provided for @reportsSuggestionGoodTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Buen progreso'**
+  String get reportsSuggestionGoodTitle;
+
+  /// No description provided for @reportsSuggestionGoodBody.
+  ///
+  /// In es, this message translates to:
+  /// **'Vas por buen camino. Asocia tus tomas a hábitos diarios para no olvidar ninguna.'**
+  String get reportsSuggestionGoodBody;
+
+  /// No description provided for @reportsSuggestionWatchTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Atención con los horarios'**
+  String get reportsSuggestionWatchTitle;
+
+  /// No description provided for @reportsSuggestionWatchSnoozeBody.
+  ///
+  /// In es, this message translates to:
+  /// **'Has aplazado varias dosis. Evalúa ajustar los horarios en tu receta.'**
+  String get reportsSuggestionWatchSnoozeBody;
+
+  /// No description provided for @reportsSuggestionWatchReminderBody.
+  ///
+  /// In es, this message translates to:
+  /// **'Activa recordatorios 15 minutos antes de cada toma para tener tu medicamento listo.'**
+  String get reportsSuggestionWatchReminderBody;
+
+  /// No description provided for @reportsSuggestionMissedTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Dosis omitidas frecuentes'**
+  String get reportsSuggestionMissedTitle;
+
+  /// No description provided for @reportsSuggestionMissedBody.
+  ///
+  /// In es, this message translates to:
+  /// **'Has omitido varias tomas. Sube el volumen de tus alarmas para no perder efectividad.'**
+  String get reportsSuggestionMissedBody;
+
+  /// No description provided for @reportsSuggestionLowTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Baja adherencia'**
+  String get reportsSuggestionLowTitle;
+
+  /// No description provided for @reportsSuggestionLowBody.
+  ///
+  /// In es, this message translates to:
+  /// **'La mayoría de las dosis no se han registrado. Consulta a tu médico si tienes dificultades con el tratamiento.'**
+  String get reportsSuggestionLowBody;
+
+  /// No description provided for @drawerSectionHomePet.
+  ///
+  /// In es, this message translates to:
+  /// **'MASCOTA EN CASA'**
+  String get drawerSectionHomePet;
+
+  /// No description provided for @drawerMyPetTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Mi Mascota'**
+  String get drawerMyPetTitle;
+
+  /// No description provided for @drawerMyPetSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Activa o configura tu mascota en casa'**
+  String get drawerMyPetSubtitle;
+
+  /// No description provided for @drawerSectionMyFamily.
+  ///
+  /// In es, this message translates to:
+  /// **'MI FAMILIA'**
+  String get drawerSectionMyFamily;
+
+  /// No description provided for @drawerSectionMyClinic.
+  ///
+  /// In es, this message translates to:
+  /// **'MI CLÍNICA'**
+  String get drawerSectionMyClinic;
+
+  /// No description provided for @drawerSectionMyHospital.
+  ///
+  /// In es, this message translates to:
+  /// **'MI HOSPITAL'**
+  String get drawerSectionMyHospital;
+
+  /// No description provided for @drawerFamilyAccessTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Familia y Acceso (QR / Enlace)'**
+  String get drawerFamilyAccessTitle;
+
+  /// No description provided for @drawerFamilyAccessSubMember.
+  ///
+  /// In es, this message translates to:
+  /// **'Ver grupo familiar y salir'**
+  String get drawerFamilyAccessSubMember;
+
+  /// No description provided for @drawerFamilyAccessSubOwner.
+  ///
+  /// In es, this message translates to:
+  /// **'Invita familiares o edita alertas'**
+  String get drawerFamilyAccessSubOwner;
+
+  /// No description provided for @drawerManageFamilyTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Gestionar Familiares'**
+  String get drawerManageFamilyTitle;
+
+  /// No description provided for @drawerManageFamilySubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Pacientes, cuidadores y vínculos'**
+  String get drawerManageFamilySubtitle;
+
+  /// No description provided for @drawerHomePetsTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Mascotas en casa'**
+  String get drawerHomePetsTitle;
+
+  /// No description provided for @drawerHomePetsSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Cambiar a fichas de mascotas'**
+  String get drawerHomePetsSubtitle;
+
+  /// No description provided for @drawerFamilyAlertsTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Alertas de Familia'**
+  String get drawerFamilyAlertsTitle;
+
+  /// No description provided for @drawerFamilyAlertsSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Seguimiento si olvidan una dosis'**
+  String get drawerFamilyAlertsSubtitle;
+
+  /// No description provided for @drawerMedicalTeamTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Equipo Médico (QR / Enlace)'**
+  String get drawerMedicalTeamTitle;
+
+  /// No description provided for @drawerMedicalTeamSubMember.
+  ///
+  /// In es, this message translates to:
+  /// **'Ver equipo compartido y salir'**
+  String get drawerMedicalTeamSubMember;
+
+  /// No description provided for @drawerMedicalTeamSubOwner.
+  ///
+  /// In es, this message translates to:
+  /// **'Invita médicos o enfermeros/as'**
+  String get drawerMedicalTeamSubOwner;
+
+  /// No description provided for @drawerClinicalAlertsTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Alertas y Ajustes Clínicos'**
+  String get drawerClinicalAlertsTitle;
+
+  /// No description provided for @drawerClinicalAlertsSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Avisos de dosis pendientes y pisos'**
+  String get drawerClinicalAlertsSubtitle;
+
+  /// No description provided for @drawerVetPatientsTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Pacientes Veterinarios'**
+  String get drawerVetPatientsTitle;
+
+  /// No description provided for @drawerVetAlertsTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Alertas y Ajustes Veterinarios'**
+  String get drawerVetAlertsTitle;
+
+  /// No description provided for @drawerVetAlertsSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Avisos de dosis pendientes y boxes'**
+  String get drawerVetAlertsSubtitle;
+
+  /// No description provided for @drawerTutorialGuidedSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Recorrido guiado, modos y funciones Pro'**
+  String get drawerTutorialGuidedSubtitle;
+
+  /// No description provided for @animalGuideTooltip.
+  ///
+  /// In es, this message translates to:
+  /// **'Guía de Modo Animales'**
+  String get animalGuideTooltip;
+
+  /// No description provided for @animalOverviewTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Qué incluye el Modo Animales?'**
+  String get animalOverviewTitle;
+
+  /// No description provided for @animalOverviewSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Pensado tanto para tutores de mascotas en casa como para clínicas veterinarias.'**
+  String get animalOverviewSubtitle;
+
+  /// No description provided for @animalBullet1Title.
+  ///
+  /// In es, this message translates to:
+  /// **'Fichas adaptadas por especie, raza y peso'**
+  String get animalBullet1Title;
+
+  /// No description provided for @animalBullet1Subtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Registra perros, gatos, aves, exóticos y lleva el control exacto de sus dosis por peso.'**
+  String get animalBullet1Subtitle;
+
+  /// No description provided for @animalBullet2Title.
+  ///
+  /// In es, this message translates to:
+  /// **'Tema visual verde veterinario'**
+  String get animalBullet2Title;
+
+  /// No description provided for @animalBullet2Subtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'La interfaz se transforma con iconografía y acentos verdes para distinguirla al instante.'**
+  String get animalBullet2Subtitle;
+
+  /// No description provided for @animalBullet3Title.
+  ///
+  /// In es, this message translates to:
+  /// **'Modo Hogar o Clínica Veterinaria'**
+  String get animalBullet3Title;
+
+  /// No description provided for @animalBullet3Subtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Elige entre una vista simple para tu mascota o gestión multi-animal con jaulas y boxes.'**
+  String get animalBullet3Subtitle;
+
+  /// No description provided for @animalActivateButton.
+  ///
+  /// In es, this message translates to:
+  /// **'Activar Modo Animales'**
+  String get animalActivateButton;
+
+  /// No description provided for @animalSectionType.
+  ///
+  /// In es, this message translates to:
+  /// **'Modalidad de Cuidado Animal'**
+  String get animalSectionType;
+
+  /// No description provided for @animalTypeHomeTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Mascota Individual / Hogar'**
+  String get animalTypeHomeTitle;
+
+  /// No description provided for @animalTypeHomeSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Para tutores de mascotas en tratamiento doméstico (ficha simplificada con especie, raza y peso).'**
+  String get animalTypeHomeSubtitle;
+
+  /// No description provided for @animalTypeClinicTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Clínica Veterinaria / Multi-Animales'**
+  String get animalTypeClinicTitle;
+
+  /// No description provided for @animalTypeClinicSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Para veterinarias, hospitalización o refugios con múltiples animales, jaulas/boxes y microchip.'**
+  String get animalTypeClinicSubtitle;
+
+  /// No description provided for @animalVetPlanBadge.
+  ///
+  /// In es, this message translates to:
+  /// **'Plan Veterinarias'**
+  String get animalVetPlanBadge;
+
+  /// No description provided for @animalSectionAlerts.
+  ///
+  /// In es, this message translates to:
+  /// **'Notificaciones y Alertas Veterinarias'**
+  String get animalSectionAlerts;
+
+  /// No description provided for @animalAlertDosesTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Alertas de medicamentos de animales'**
+  String get animalAlertDosesTitle;
+
+  /// No description provided for @animalAlertDosesDesc.
+  ///
+  /// In es, this message translates to:
+  /// **'Recibir alarmas y recordatorios programados para las tomas de tus mascotas o pacientes veterinarios.'**
+  String get animalAlertDosesDesc;
+
+  /// No description provided for @animalIncludeLocationTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Incluir jaula, box o especie en la alerta'**
+  String get animalIncludeLocationTitle;
+
+  /// No description provided for @animalIncludeLocationDesc.
+  ///
+  /// In es, this message translates to:
+  /// **'Muestra la ubicación (jaula, canil, box) o la especie del animal directamente en la notificación.'**
+  String get animalIncludeLocationDesc;
+
+  /// No description provided for @animalMissedDoseTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Avisarme si no se administró la dosis'**
+  String get animalMissedDoseTitle;
+
+  /// No description provided for @animalMissedDoseDesc.
+  ///
+  /// In es, this message translates to:
+  /// **'Si nadie marca la toma de una mascota o paciente a tiempo, recibirás una alerta para confirmar o aplicarla.'**
+  String get animalMissedDoseDesc;
+
+  /// No description provided for @animalNotifyAfterLabel.
+  ///
+  /// In es, this message translates to:
+  /// **'Avisarme después de:'**
+  String get animalNotifyAfterLabel;
+
+  /// No description provided for @animalSectionRecords.
+  ///
+  /// In es, this message translates to:
+  /// **'Fichas de Mascotas y Pacientes'**
+  String get animalSectionRecords;
+
+  /// No description provided for @animalHidePersonalTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Ocultar \"Mi Perfil\" (solo mascotas/pacientes)'**
+  String get animalHidePersonalTitle;
+
+  /// No description provided for @animalHidePersonalDesc.
+  ///
+  /// In es, this message translates to:
+  /// **'Desactivado por defecto para mantener siempre tus recetas personales accesibles. Actívalo si prefieres usar la app exclusivamente en modo veterinario.'**
+  String get animalHidePersonalDesc;
+
+  /// No description provided for @animalYourPetRecordTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Ficha de tu Mascota'**
+  String get animalYourPetRecordTitle;
+
+  /// No description provided for @animalManageRecordsTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Gestionar Mascotas y Pacientes'**
+  String get animalManageRecordsTitle;
+
+  /// No description provided for @animalPetsConfiguredCount.
+  ///
+  /// In es, this message translates to:
+  /// **'{count} mascota(s) configurada(s) en tu cuenta.'**
+  String animalPetsConfiguredCount(String count);
+
+  /// No description provided for @animalCreatePetPrompt.
+  ///
+  /// In es, this message translates to:
+  /// **'Crea la ficha de tu mascota para registrar sus medicamentos.'**
+  String get animalCreatePetPrompt;
+
+  /// No description provided for @animalVetCountOne.
+  ///
+  /// In es, this message translates to:
+  /// **'1 animal registrado en tu directorio veterinario.'**
+  String get animalVetCountOne;
+
+  /// No description provided for @animalVetCountMany.
+  ///
+  /// In es, this message translates to:
+  /// **'{count} animales registrados en tu directorio veterinario.'**
+  String animalVetCountMany(String count);
+
+  /// No description provided for @caregiverGuideTooltip.
+  ///
+  /// In es, this message translates to:
+  /// **'Guía de Modo Cuidador'**
+  String get caregiverGuideTooltip;
+
+  /// No description provided for @caregiverOverviewTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Qué incluye el Modo Cuidador?'**
+  String get caregiverOverviewTitle;
+
+  /// No description provided for @caregiverOverviewSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Diseñado para familiares y profesionales de enfermería o geriatría.'**
+  String get caregiverOverviewSubtitle;
+
+  /// No description provided for @caregiverBullet1Title.
+  ///
+  /// In es, this message translates to:
+  /// **'Selector rápido de paciente en Inicio'**
+  String get caregiverBullet1Title;
+
+  /// No description provided for @caregiverBullet1Subtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Cambia entre los tratamientos de cada familiar o paciente con un solo toque.'**
+  String get caregiverBullet1Subtitle;
+
+  /// No description provided for @caregiverBullet2Title.
+  ///
+  /// In es, this message translates to:
+  /// **'Alarmas identificadas por paciente'**
+  String get caregiverBullet2Title;
+
+  /// No description provided for @caregiverBullet2Subtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Cada recordatorio indica claramente a quién corresponde la dosis y su habitación.'**
+  String get caregiverBullet2Subtitle;
+
+  /// No description provided for @caregiverBullet3Title.
+  ///
+  /// In es, this message translates to:
+  /// **'Perfiles locales o vinculados por invitación'**
+  String get caregiverBullet3Title;
+
+  /// No description provided for @caregiverBullet3Subtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Crea fichas en tu teléfono o sincroniza en tiempo real con la cuenta del paciente.'**
+  String get caregiverBullet3Subtitle;
+
+  /// No description provided for @caregiverActivateButton.
+  ///
+  /// In es, this message translates to:
+  /// **'Activar Modo Cuidador'**
+  String get caregiverActivateButton;
+
+  /// No description provided for @caregiverSectionType.
+  ///
+  /// In es, this message translates to:
+  /// **'Modalidad de Cuidado'**
+  String get caregiverSectionType;
+
+  /// No description provided for @caregiverTypeFamilyTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Cuidador Familiar'**
+  String get caregiverTypeFamilyTitle;
+
+  /// No description provided for @caregiverTypeFamilySubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Ideal para organizar las tomas de padres, hijos, abuelos u otros familiares en casa.'**
+  String get caregiverTypeFamilySubtitle;
+
+  /// No description provided for @caregiverTypeClinicalTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Cuidador Clínico / Hospitalario'**
+  String get caregiverTypeClinicalTitle;
+
+  /// No description provided for @caregiverTypeClinicalSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Habilita campos clínicos adicionales como piso, número de habitación/cama y grupo sanguíneo.'**
+  String get caregiverTypeClinicalSubtitle;
+
+  /// No description provided for @caregiverClinicPlanBadge.
+  ///
+  /// In es, this message translates to:
+  /// **'Clínicas / Hospitales'**
+  String get caregiverClinicPlanBadge;
+
+  /// No description provided for @caregiverSectionAlerts.
+  ///
+  /// In es, this message translates to:
+  /// **'Alertas y Notificaciones de Pacientes'**
+  String get caregiverSectionAlerts;
+
+  /// No description provided for @caregiverAlertDosesTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Recibir alertas de tomas de pacientes'**
+  String get caregiverAlertDosesTitle;
+
+  /// No description provided for @caregiverAlertDosesDesc.
+  ///
+  /// In es, this message translates to:
+  /// **'Activa las alarmas y notificaciones programadas para los tratamientos de todos tus pacientes gestionados.'**
+  String get caregiverAlertDosesDesc;
+
+  /// No description provided for @caregiverIncludeLocationTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Mostrar habitación y ubicación en avisos'**
+  String get caregiverIncludeLocationTitle;
+
+  /// No description provided for @caregiverIncludeLocationDesc.
+  ///
+  /// In es, this message translates to:
+  /// **'Incluye el número de habitación, cama o piso del paciente directamente en el texto de la alerta.'**
+  String get caregiverIncludeLocationDesc;
+
+  /// No description provided for @caregiverMissedDoseTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Avisarme si no toma su dosis'**
+  String get caregiverMissedDoseTitle;
+
+  /// No description provided for @caregiverMissedDoseDesc.
+  ///
+  /// In es, this message translates to:
+  /// **'Si tu familiar no marca su toma a tiempo, te enviaremos una notificación para que puedas marcarla o recordarle.'**
+  String get caregiverMissedDoseDesc;
+
+  /// No description provided for @caregiverSectionDirectory.
+  ///
+  /// In es, this message translates to:
+  /// **'Directorio de Pacientes'**
+  String get caregiverSectionDirectory;
+
+  /// No description provided for @caregiverHidePersonalTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Ocultar \"Mi Perfil\" (solo pacientes)'**
+  String get caregiverHidePersonalTitle;
+
+  /// No description provided for @caregiverHidePersonalDesc.
+  ///
+  /// In es, this message translates to:
+  /// **'Desactivado por defecto para mantener siempre tus recetas personales accesibles. Actívalo si prefieres usar la app solo para pacientes.'**
+  String get caregiverHidePersonalDesc;
+
+  /// No description provided for @caregiverPatientsCountOne.
+  ///
+  /// In es, this message translates to:
+  /// **'1 paciente registrado en tu directorio.'**
+  String get caregiverPatientsCountOne;
+
+  /// No description provided for @caregiverPatientsCountMany.
+  ///
+  /// In es, this message translates to:
+  /// **'{count} pacientes registrados en tu directorio.'**
+  String caregiverPatientsCountMany(String count);
+
+  /// No description provided for @drawerSectionMyVet.
+  ///
+  /// In es, this message translates to:
+  /// **'MI VETERINARIA'**
+  String get drawerSectionMyVet;
+
+  /// No description provided for @drawerVetTeamTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Equipo Veterinario (QR / Enlace)'**
+  String get drawerVetTeamTitle;
+
+  /// No description provided for @drawerVetTeamSubMember.
+  ///
+  /// In es, this message translates to:
+  /// **'Ver plan compartido y salir'**
+  String get drawerVetTeamSubMember;
+
+  /// No description provided for @drawerVetTeamSubOwner.
+  ///
+  /// In es, this message translates to:
+  /// **'Invita veterinarios o auxiliares'**
+  String get drawerVetTeamSubOwner;
 }
 
 class _AppLocalizationsDelegate

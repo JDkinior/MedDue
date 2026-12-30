@@ -22,6 +22,7 @@ import 'package:meditime/services/alarm_sound_service.dart';
 import 'package:meditime/services/system_settings_service.dart';
 import 'package:meditime/firebase_options.dart';
 
+import 'package:meditime/core/l10n_helper.dart';
 import 'package:meditime/core/navigator_key.dart';
 import 'package:meditime/screens/medication/detalle_receta_page.dart';
 import 'package:meditime/screens/alarm/alarm_ringing_page.dart';
@@ -428,6 +429,10 @@ class NotificationService {
     }
 
     final hideOnLockScreen = await PreferenceService().getHideMedicineNameOnLockScreen();
+    final langCode = await PreferenceService().getLanguageCode(reload: false);
+    final l10n = resolveAppLocalizations(langCode);
+    final displayTitle = hideOnLockScreen ? l10n.privacyHiddenMedTitle : title;
+    final displayBody = hideOnLockScreen ? l10n.privacyHiddenMedBody : body;
 
     AndroidNotificationDetails androidDetails = AndroidNotificationDetails(
       'meditime_dosis_channel',
@@ -437,20 +442,20 @@ class NotificationService {
       priority: Priority.high,
       enableVibration: true,
       playSound: true,
-      fullScreenIntent: true,
-      category: AndroidNotificationCategory.alarm,
+      fullScreenIntent: false,
+      category: AndroidNotificationCategory.reminder,
       visibility: hideOnLockScreen ? NotificationVisibility.private : NotificationVisibility.public,
-      autoCancel: false,
+      autoCancel: true,
       ongoing: false,
-      ticker: 'Hora de tomar medicamento',
+      ticker: displayTitle,
       showWhen: true,
       when: DateTime.now().millisecondsSinceEpoch,
       usesChronometer: false,
       channelShowBadge: true,
       onlyAlertOnce: false,
       styleInformation: BigTextStyleInformation(
-        body,
-        contentTitle: title,
+        displayBody,
+        contentTitle: displayTitle,
         htmlFormatBigText: false,
         htmlFormatContentTitle: false,
         summaryText: 'MedDue',
@@ -466,7 +471,7 @@ class NotificationService {
       presentAlert: true,
       presentBadge: true,
       presentSound: true,
-      interruptionLevel: InterruptionLevel.critical,
+      interruptionLevel: InterruptionLevel.timeSensitive,
       categoryIdentifier: 'MEDITIME_ALARM',
       threadIdentifier: 'meditime_thread',
     );
@@ -478,8 +483,8 @@ class NotificationService {
 
     await _notificationsPlugin.show(
       id,
-      title,
-      body,
+      displayTitle,
+      displayBody,
       notificationDetails,
       payload: payload,
     );
@@ -502,6 +507,7 @@ class NotificationService {
           final chId = n.channelId ?? '';
           if ((chId.startsWith('meditime_alarm') ||
                   chId == 'meditime_active_dosis_channel' ||
+                  chId == 'meditime_dosis_channel' ||
                   chId == 'meditime_snooze_channel') &&
               n.id != null) {
             await _notificationsPlugin.cancel(n.id!);
@@ -593,7 +599,37 @@ class NotificationService {
     return channelId;
   }
 
-  /// Actualiza o registra el canal de alarma cuando el usuario cambia el tono en ajustes.
+  /// Clears tracked overdue follow-up IDs (call when alert settings change).
+  static void clearOverdueFollowUpTracking() {
+    _triggeredOverdueFollowUps.clear();
+  }
+
+  /// Cancels any queued missed-dose check alarms for the supplied profiles.
+  static Future<void> cancelAllMissedDoseCheckAlarms({
+    List<CaregiverProfile>? profiles,
+  }) async {
+    try {
+      final prefs = PreferenceService();
+      final caches = await prefs.getAllTreatmentScheduleCaches();
+      final profileIds = profiles?.map((p) => p.id).toSet();
+      for (final cache in caches) {
+        final pid = cache['profileId'] as String?;
+        if (pid == null || pid.isEmpty) continue;
+        if (profileIds != null && profileIds.isNotEmpty && !profileIds.contains(pid)) {
+          continue;
+        }
+        final notifId = cache['currentNotificationId'] as int?;
+        if (notifId != null) {
+          final missedCheckAlarmId = (notifId ^ 0x4D495353) & 0x7FFFFFFF;
+          await AndroidAlarmManager.cancel(missedCheckAlarmId);
+        }
+      }
+      _triggeredOverdueFollowUps.clear();
+    } catch (_) {}
+  }
+
+  /// Actualiza o registra el canal de alarma cuando el usuario cambia el tono en ajustes,
+  /// eliminando el canal dinámico anterior para evitar acumulación ilimitada en Android.
   static Future<void> updateAlarmChannelSound({
     required String type,
     String? uri,
@@ -605,12 +641,28 @@ class NotificationService {
             AndroidFlutterLocalNotificationsPlugin
           >();
       if (androidImplementation != null) {
+        final prefs = PreferenceService();
+        final newChannelId = getAlarmChannelId(
+          type: type,
+          uri: uri,
+          resourceName: resourceName,
+        );
+        final previousChannelId = await prefs.getLastAlarmChannelId(reload: false);
         await ensureAlarmChannel(
           androidImplementation: androidImplementation,
           type: type,
           uri: uri,
           resourceName: resourceName,
         );
+        if (previousChannelId != null &&
+            previousChannelId.isNotEmpty &&
+            previousChannelId != newChannelId &&
+            previousChannelId.startsWith('meditime_alarm_phone_')) {
+          try {
+            await androidImplementation.deleteNotificationChannel(previousChannelId);
+          } catch (_) {}
+        }
+        await prefs.saveLastAlarmChannelId(newChannelId);
       }
     } catch (e) {
       debugPrint("Error actualizando canal de alarma: $e");
@@ -715,24 +767,37 @@ class NotificationService {
     debugPrint('🚨 PAYLOAD: $payload');
 
     int snoozeMinutes = 10;
+    bool hideOnLockScreen = false;
+    String langCode = 'system';
+    String soundType = 'system_alarm';
+    String? soundUri;
+    String? soundResource;
+
     try {
-      snoozeMinutes = await PreferenceService().getSnoozeDuration();
+      final pref = PreferenceService();
+      snoozeMinutes = await pref.getSnoozeDuration();
+      hideOnLockScreen = await pref.getHideMedicineNameOnLockScreen(reload: false);
+      langCode = await pref.getLanguageCode(reload: false);
+      soundType = await pref.getAlarmSoundType(reload: false);
+      soundUri = await pref.getAlarmSoundUri(reload: false);
+      soundResource = await pref.getAlarmSoundResource(reload: false);
     } catch (e) {
-      debugPrint("Error leyendo duración de aplazamiento: $e");
+      debugPrint("Error leyendo preferencias de alarma: $e");
     }
 
-    final String snoozeLabel = 'Aplazar $snoozeMinutes min';
+    final l10n = resolveAppLocalizations(langCode);
+    final String snoozeLabel = l10n.alarmActionSnooze('$snoozeMinutes');
 
     final List<AndroidNotificationAction> actions = <AndroidNotificationAction>[
       AndroidNotificationAction(
         'TOMAR_ACTION',
-        'Tomar',
+        l10n.actionTake,
         showsUserInterface: false,
         cancelNotification: true,
       ),
       AndroidNotificationAction(
         'OMITIR_ACTION',
-        'Omitir',
+        l10n.actionSkip,
         showsUserInterface: false,
         cancelNotification: true,
       ),
@@ -743,19 +808,6 @@ class NotificationService {
         cancelNotification: true,
       ),
     ];
-
-    bool hideOnLockScreen = false;
-    String soundType = 'system_alarm';
-    String? soundUri;
-    String? soundResource;
-
-    try {
-      final pref = PreferenceService();
-      hideOnLockScreen = await pref.getHideMedicineNameOnLockScreen(reload: false);
-      soundType = await pref.getAlarmSoundType(reload: false);
-      soundUri = await pref.getAlarmSoundUri(reload: false);
-      soundResource = await pref.getAlarmSoundResource(reload: false);
-    } catch (_) {}
 
     final androidImplementation = _notificationsPlugin
         .resolvePlatformSpecificImplementation<
@@ -780,6 +832,9 @@ class NotificationService {
       );
     }
 
+    final displayTitle = hideOnLockScreen ? l10n.privacyHiddenMedTitle : title;
+    final displayBody = hideOnLockScreen ? l10n.privacyHiddenMedBody : body;
+
     final AndroidNotificationDetails androidDetails = AndroidNotificationDetails(
       channelId,
       'MedDue Alarma Despertador',
@@ -797,7 +852,7 @@ class NotificationService {
       visibility: hideOnLockScreen ? NotificationVisibility.private : NotificationVisibility.public,
       autoCancel: false,
       ongoing: true,
-      ticker: '¡ALARMA: Hora de tomar tu medicamento!',
+      ticker: displayTitle,
       showWhen: true,
       when: DateTime.now().millisecondsSinceEpoch,
       usesChronometer: false,
@@ -805,8 +860,8 @@ class NotificationService {
       onlyAlertOnce: false,
       timeoutAfter: 300000, // 5 minutos: auto-cancelar notificación si no hay interacción
       styleInformation: BigTextStyleInformation(
-        body,
-        contentTitle: title,
+        displayBody,
+        contentTitle: displayTitle,
         htmlFormatBigText: false,
         htmlFormatContentTitle: false,
         summaryText: 'MedDue Alarma',
@@ -836,13 +891,13 @@ class NotificationService {
 
     await _notificationsPlugin.show(
       id,
-      title,
-      body,
+      displayTitle,
+      displayBody,
       notificationDetails,
       payload: payload,
     );
 
-    debugPrint("Notificación MODO ALARMA mostrada en canal $channelId - ID: $id, Título: $title");
+    debugPrint("Notificación MODO ALARMA mostrada en canal $channelId - ID: $id, Título: $displayTitle");
   }
 
   /// Muestra una notificación activa con botones de acción (Tomar, Omitir, Aplazar).
@@ -859,25 +914,31 @@ class NotificationService {
     debugPrint('🔔 ID: $id');
     debugPrint('🔔 PAYLOAD: $payload');
     int snoozeMinutes = 15;
+    bool hideOnLockScreen = false;
+    String langCode = 'system';
     try {
-      snoozeMinutes = await PreferenceService().getSnoozeDuration();
+      final prefs = PreferenceService();
+      snoozeMinutes = await prefs.getSnoozeDuration();
+      hideOnLockScreen = await prefs.getHideMedicineNameOnLockScreen(reload: false);
+      langCode = await prefs.getLanguageCode(reload: false);
     } catch (e) {
-      debugPrint("Error leyendo duración de aplazamiento: $e");
+      debugPrint("Error leyendo preferencias de notificación activa: $e");
     }
 
-    final String snoozeLabel = 'Aplazar $snoozeMinutes min';
+    final l10n = resolveAppLocalizations(langCode);
+    final String snoozeLabel = l10n.alarmActionSnooze('$snoozeMinutes');
 
     // Definimos las acciones con el texto dinámico
     final List<AndroidNotificationAction> actions = <AndroidNotificationAction>[
       AndroidNotificationAction(
         'TOMAR_ACTION',
-        'Tomar',
+        l10n.actionTake,
         showsUserInterface: false, // Procesar en segundo plano sin abrir la app
         cancelNotification: true, // CRÍTICO: Cancelar inmediatamente para evitar sonido persistente
       ),
       AndroidNotificationAction(
         'OMITIR_ACTION',
-        'Omitir',
+        l10n.actionSkip,
         showsUserInterface: false, // Procesar en segundo plano sin abrir la app
         cancelNotification: true, // CRÍTICO: Cancelar inmediatamente para evitar sonido persistente
       ),
@@ -889,10 +950,8 @@ class NotificationService {
       ),
     ];
 
-    bool hideOnLockScreen = false;
-    try {
-      hideOnLockScreen = await PreferenceService().getHideMedicineNameOnLockScreen(reload: false);
-    } catch (_) {}
+    final displayTitle = hideOnLockScreen ? l10n.privacyHiddenMedTitle : title;
+    final displayBody = hideOnLockScreen ? l10n.privacyHiddenMedBody : body;
 
     final AndroidNotificationDetails
     androidDetails = AndroidNotificationDetails(
@@ -910,7 +969,7 @@ class NotificationService {
       visibility: hideOnLockScreen ? NotificationVisibility.private : NotificationVisibility.public,
       autoCancel: false,
       ongoing: true,
-      ticker: 'Acción requerida: Hora de tomar medicamento',
+      ticker: displayTitle,
       showWhen: true,
       when: DateTime.now().millisecondsSinceEpoch,
       usesChronometer: false,
@@ -918,8 +977,8 @@ class NotificationService {
       onlyAlertOnce: false,
       timeoutAfter: null,
       styleInformation: BigTextStyleInformation(
-        body,
-        contentTitle: title,
+        displayBody,
+        contentTitle: displayTitle,
         htmlFormatBigText: false,
         htmlFormatContentTitle: false,
         summaryText: 'MedDue Dosis',
@@ -937,12 +996,12 @@ class NotificationService {
     );
     await _notificationsPlugin.show(
       id,
-      title,
-      body,
+      displayTitle,
+      displayBody,
       notificationDetails,
       payload: payload,
     );
-    debugPrint("Notificación ACTIVA mostrada - ID: $id, Título: $title");
+    debugPrint("Notificación ACTIVA mostrada - ID: $id, Título: $displayTitle");
   }
 
   /// Reprograma la siguiente dosis pendiente de un tratamiento.
@@ -1149,6 +1208,77 @@ class NotificationService {
     }
   }
 
+  /// Parses an `active_notification` or `alarm_mode` payload without confusing
+  /// `profileId` with `nombreMedicamento`.
+  static ({
+    String? userId,
+    String? docId,
+    String? profileId,
+    String? nombreMedicamento,
+    int? dosisPorToma,
+    String? presentacion,
+    String? pacienteNombre,
+    String? habitacion,
+  }) parseNotificationPayload(
+    String payload, {
+    Map<String, dynamic>? cachedParams,
+  }) {
+    final parts = payload.split('|');
+    final isAlarmMode = payload.startsWith('alarm_mode');
+    final userId = parts.length >= 2 && parts[1].isNotEmpty ? parts[1] : null;
+    final docId = parts.length >= 3 && parts[2].isNotEmpty ? parts[2] : null;
+
+    if (isAlarmMode) {
+      return (
+        userId: userId,
+        docId: docId,
+        profileId: (parts.length >= 11 && parts[10].isNotEmpty)
+            ? parts[10]
+            : cachedParams?['profileId'] as String?,
+        nombreMedicamento: (parts.length >= 5 && parts[4].isNotEmpty)
+            ? parts[4]
+            : (cachedParams?['nombreMedicamento'] as String? ?? 'Medicamento'),
+        dosisPorToma: parts.length >= 6
+            ? (int.tryParse(parts[5]) ?? cachedParams?['dosisPorToma'] as int? ?? 1)
+            : (cachedParams?['dosisPorToma'] as int? ?? 1),
+        presentacion: (parts.length >= 7 && parts[6].isNotEmpty)
+            ? parts[6]
+            : (cachedParams?['presentacion'] as String? ?? 'dosis'),
+        pacienteNombre: (parts.length >= 8 && parts[7].isNotEmpty)
+            ? parts[7]
+            : cachedParams?['pacienteNombre'] as String?,
+        habitacion: (parts.length >= 9 && parts[8].isNotEmpty)
+            ? parts[8]
+            : cachedParams?['habitacion'] as String?,
+      );
+    }
+
+    // active_notification|userId|docId|doseTime|profileId[|encodedMedName]
+    final profileId = (parts.length >= 5 && parts[4].isNotEmpty)
+        ? parts[4]
+        : cachedParams?['profileId'] as String?;
+    String? decodedMedName;
+    if (parts.length >= 6 && parts[5].isNotEmpty) {
+      try {
+        decodedMedName = Uri.decodeComponent(parts[5]);
+      } catch (_) {
+        decodedMedName = parts[5];
+      }
+    }
+    return (
+      userId: userId,
+      docId: docId,
+      profileId: profileId,
+      nombreMedicamento: (decodedMedName != null && decodedMedName.isNotEmpty)
+          ? decodedMedName
+          : (cachedParams?['nombreMedicamento'] as String? ?? 'Medicamento'),
+      dosisPorToma: cachedParams?['dosisPorToma'] as int? ?? 1,
+      presentacion: cachedParams?['presentacion'] as String? ?? 'dosis',
+      pacienteNombre: cachedParams?['pacienteNombre'] as String?,
+      habitacion: cachedParams?['habitacion'] as String?,
+    );
+  }
+
   /// Aplaza una notificación por un número determinado de minutos.
   ///
   /// Utiliza un ID de alarma dedicado (`getSnoozeAlarmIdForDoc`) con `AndroidAlarmManager`
@@ -1181,24 +1311,13 @@ class NotificationService {
       try {
         final prefs = PreferenceService();
         final cachedParams = await prefs.getTreatmentScheduleCache(userId, docId);
-        final String nombreMed = parts.length >= 5 && parts[4].isNotEmpty
-            ? parts[4]
-            : (cachedParams?['nombreMedicamento'] as String? ?? 'Medicamento');
-        final int dosisPorToma = parts.length >= 6
-            ? (int.tryParse(parts[5]) ?? 1)
-            : (cachedParams?['dosisPorToma'] as int? ?? 1);
-        final String presentacion = parts.length >= 7 && parts[6].isNotEmpty
-            ? parts[6]
-            : (cachedParams?['presentacion'] as String? ?? 'dosis');
-        final String? pacienteNombre = parts.length >= 8 && parts[7].isNotEmpty
-            ? parts[7]
-            : (cachedParams?['pacienteNombre'] as String?);
-        final String? habitacion = parts.length >= 9 && parts[8].isNotEmpty
-            ? parts[8]
-            : (cachedParams?['habitacion'] as String?);
-        final String? profileId = payload.startsWith('alarm_mode')
-            ? (parts.length >= 11 && parts[10].isNotEmpty ? parts[10] : null)
-            : (parts.length >= 5 && parts[4].isNotEmpty ? parts[4] : null);
+        final parsed = parseNotificationPayload(payload, cachedParams: cachedParams);
+        final String nombreMed = parsed.nombreMedicamento ?? 'Medicamento';
+        final int dosisPorToma = parsed.dosisPorToma ?? 1;
+        final String presentacion = parsed.presentacion ?? 'dosis';
+        final String? pacienteNombre = parsed.pacienteNombre;
+        final String? habitacion = parsed.habitacion;
+        final String? profileId = parsed.profileId;
 
         final snoozeParams = <String, dynamic>{
           if (cachedParams != null) ...cachedParams,
@@ -2200,8 +2319,8 @@ class NotificationService {
     if (profile != null) {
       if (profile.isAnimal) {
         final isAnimalActive = await pref.getAnimalModeActive();
-        final notifyPatientDoses = await pref.getCaregiverNotifyPatientDoses(reload: false);
-        if (!isAnimalActive || !notifyPatientDoses) {
+        final notifyAnimalDoses = await pref.getAnimalNotifyDoses(reload: false);
+        if (!isAnimalActive || !notifyAnimalDoses) {
           debugPrint("RESCHEDULE OMITIDO: Alarma de mascota '${tratamiento.nombreMedicamento}' cancelada porque Modo Animales está desactivado.");
           await AndroidAlarmManager.cancel(tratamiento.prescriptionAlarmId);
           await pref.removeAnimalAlarmId(tratamiento.prescriptionAlarmId);

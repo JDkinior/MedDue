@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:meditime/services/auth_service.dart';
@@ -12,6 +13,7 @@ import 'package:meditime/screens/shared/guia_optimizacion_page.dart';
 import 'package:meditime/widgets/modern_app_bar.dart';
 import 'package:meditime/widgets/modern_content_fade.dart';
 import 'package:meditime/widgets/settings/settings_widgets.dart';
+import 'package:meditime/l10n/generated/app_localizations.dart';
 import 'package:meditime/core/app_icons.dart';
 
 class NotificacionesOpcionesPage extends StatefulWidget {
@@ -30,6 +32,7 @@ class _NotificacionesOpcionesPageState extends State<NotificacionesOpcionesPage>
   bool _notificationsEnabled = true;
   bool _canUseFullScreen = true;
   String? _activePreviewId;
+  Timer? _previewResetTimer;
 
   @override
   void initState() {
@@ -40,6 +43,7 @@ class _NotificacionesOpcionesPageState extends State<NotificacionesOpcionesPage>
 
   @override
   void dispose() {
+    _previewResetTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     AlarmSoundService.stopPreview();
     super.dispose();
@@ -78,6 +82,7 @@ class _NotificacionesOpcionesPageState extends State<NotificacionesOpcionesPage>
     String? resourceName,
     String? soundType,
   }) async {
+    _previewResetTimer?.cancel();
     if (_activePreviewId == id) {
       await AlarmSoundService.stopPreview();
       if (mounted) setState(() => _activePreviewId = null);
@@ -88,6 +93,11 @@ class _NotificacionesOpcionesPageState extends State<NotificacionesOpcionesPage>
         resourceName: resourceName,
         soundType: soundType,
       );
+      _previewResetTimer = Timer(const Duration(seconds: 5), () {
+        if (mounted && _activePreviewId == id) {
+          setState(() => _activePreviewId = null);
+        }
+      });
     }
   }
 
@@ -128,7 +138,10 @@ class _NotificacionesOpcionesPageState extends State<NotificacionesOpcionesPage>
           ..hideCurrentSnackBar()
           ..showSnackBar(
             SnackBar(
-              content: const Text('Modo de recordatorio actualizado.'),
+              content: Text(
+                AppLocalizations.of(context)?.notificationsModeUpdatedSnack ??
+                    'Modo de recordatorio actualizado.',
+              ),
               backgroundColor: AppTheme.successColor,
               duration: const Duration(seconds: 2),
             ),
@@ -140,10 +153,13 @@ class _NotificacionesOpcionesPageState extends State<NotificacionesOpcionesPage>
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
           ..showSnackBar(
-            const SnackBar(
-              content: Text('No se pudieron reactivar las alarmas. Intenta de nuevo.'),
+            SnackBar(
+              content: Text(
+                AppLocalizations.of(context)?.notificationsModeReactivateError ??
+                    'No se pudieron reactivar las alarmas. Intenta de nuevo.',
+              ),
               backgroundColor: AppTheme.errorColor,
-              duration: Duration(seconds: 2),
+              duration: const Duration(seconds: 2),
             ),
           );
       }
@@ -167,7 +183,10 @@ class _NotificacionesOpcionesPageState extends State<NotificacionesOpcionesPage>
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: Text('Tiempo de aplazamiento guardado ($newDuration min).'),
+          content: Text(
+            AppLocalizations.of(context)?.notificationsSnoozeSavedSnack('$newDuration') ??
+                'Tiempo de aplazamiento guardado ($newDuration min).',
+          ),
           backgroundColor: AppTheme.successColor,
           duration: const Duration(seconds: 2),
         ),
@@ -176,15 +195,17 @@ class _NotificacionesOpcionesPageState extends State<NotificacionesOpcionesPage>
 
   void _showCustomSnoozeDialog(BuildContext context) {
     final controller = TextEditingController();
-    showDialog(
+    final l10n = AppLocalizations.of(context);
+    final palette = AppTheme.of(context);
+    showDialog<void>(
       context: context,
       builder: (BuildContext dialogContext) {
         return AlertDialog(
-          backgroundColor: Theme.of(context).cardColor,
+          backgroundColor: palette.cardColor,
           title: Text(
-            'Tiempo personalizado',
+            l10n?.notificationsSnoozeCustomTitle ?? 'Tiempo personalizado',
             style: TextStyle(
-              color: AppTheme.primaryTextColor,
+              color: palette.primaryTextColor,
               fontWeight: FontWeight.bold,
               fontSize: 16,
             ),
@@ -194,27 +215,28 @@ class _NotificacionesOpcionesPageState extends State<NotificacionesOpcionesPage>
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Ingresa el tiempo de aplazamiento en minutos (1 a 120):',
-                style: TextStyle(color: AppTheme.secondaryTextColor, fontSize: 13),
+                l10n?.notificationsSnoozeCustomPrompt ??
+                    'Ingresa el tiempo de aplazamiento en minutos (1 a 120):',
+                style: TextStyle(color: palette.secondaryTextColor, fontSize: 13),
               ),
               const SizedBox(height: 12),
               TextField(
                 controller: controller,
                 keyboardType: TextInputType.number,
                 autofocus: true,
-                style: TextStyle(color: AppTheme.primaryTextColor),
+                style: TextStyle(color: palette.primaryTextColor),
                 decoration: InputDecoration(
-                  hintText: 'Ej. 8',
+                  hintText: l10n?.notificationsSnoozeCustomHint ?? 'Ej. 8',
                   hintStyle: TextStyle(
-                    color: AppTheme.secondaryTextColor.withValues(alpha: 0.5),
+                    color: palette.secondaryTextColor.withValues(alpha: 0.5),
                   ),
                   suffixText: 'min',
-                  suffixStyle: TextStyle(color: AppTheme.secondaryTextColor),
+                  suffixStyle: TextStyle(color: palette.secondaryTextColor),
                   enabledBorder: UnderlineInputBorder(
-                    borderSide: BorderSide(color: AppTheme.borderColor),
+                    borderSide: BorderSide(color: palette.borderColor),
                   ),
                   focusedBorder: UnderlineInputBorder(
-                    borderSide: BorderSide(color: AppTheme.primaryColor),
+                    borderSide: BorderSide(color: palette.primaryColor),
                   ),
                 ),
               ),
@@ -223,7 +245,7 @@ class _NotificacionesOpcionesPageState extends State<NotificacionesOpcionesPage>
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Cancelar'),
+              child: Text(l10n?.commonCancel ?? 'Cancelar'),
             ),
             TextButton(
               onPressed: () {
@@ -236,19 +258,22 @@ class _NotificacionesOpcionesPageState extends State<NotificacionesOpcionesPage>
                   ScaffoldMessenger.of(context)
                     ..hideCurrentSnackBar()
                     ..showSnackBar(
-                      const SnackBar(
-                        content: Text('Ingresa un número válido entre 1 y 120 minutos.'),
+                      SnackBar(
+                        content: Text(
+                          l10n?.notificationsSnoozeInvalidSnack ??
+                              'Ingresa un número válido entre 1 y 120 minutos.',
+                        ),
                         backgroundColor: AppTheme.errorColor,
                       ),
                     );
                 }
               },
-              child: const Text('Guardar'),
+              child: Text(l10n?.commonSave ?? 'Guardar'),
             ),
           ],
         );
       },
-    );
+    ).whenComplete(controller.dispose);
   }
 
   Future<void> _openAlarmTest(BuildContext context) async {
@@ -272,20 +297,27 @@ class _NotificacionesOpcionesPageState extends State<NotificacionesOpcionesPage>
     );
   }
 
-  String _getModeDetailedDescription(DoseReminderMode mode) {
+  String _getModeDetailedDescription(
+    DoseReminderMode mode,
+    AppLocalizations? l10n,
+  ) {
     switch (mode) {
       case DoseReminderMode.alarm:
-        return 'Modo Alarma (Recomendado): Suena en bucle continuo y enciende la pantalla completa como un despertador hasta que confirmes o aplaces la toma.';
+        return l10n?.notificationsModeAlarmDesc ??
+            'Modo Alarma (Recomendado): Suena en bucle continuo y enciende la pantalla completa como un despertador hasta que confirmes o aplaces la toma.';
       case DoseReminderMode.active:
-        return 'Modo Activo: Muestra una notificación interactiva con sonido y botones rápidos para marcar la toma como Tomada, Omitida o Aplazada.';
+        return l10n?.notificationsModeActiveDesc ??
+            'Modo Activo: Muestra una notificación interactiva con sonido y botones rápidos para marcar la toma como Tomada, Omitida o Aplazada.';
       case DoseReminderMode.automatic:
-        return 'Modo Informativo: Envía un aviso discreto a la hora programada y registra la toma automáticamente en tu agenda.';
+        return l10n?.notificationsModeAutoDesc ??
+            'Modo Informativo: Envía un aviso discreto a la hora programada y registra la toma automáticamente en tu agenda.';
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final palette = AppTheme.of(context);
+    final l10n = AppLocalizations.of(context);
     final preferenceNotifier = context.watch<PreferenceNotifier>();
     final currentMode = preferenceNotifier.reminderMode;
 
@@ -293,7 +325,7 @@ class _NotificacionesOpcionesPageState extends State<NotificacionesOpcionesPage>
       backgroundColor: palette.backgroundColor,
       appBar: ModernAppBar(
         child: AppBar(
-          title: const Text('Notificaciones y Alarmas'),
+          title: Text(l10n?.notificationsTitle ?? 'Notificaciones y Alarmas'),
           centerTitle: true,
           elevation: 0,
           backgroundColor: Colors.transparent,
@@ -306,22 +338,23 @@ class _NotificacionesOpcionesPageState extends State<NotificacionesOpcionesPage>
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
                 children: [
-                  const SettingsSectionHeader(
-                    title: 'Modo de Recordatorio',
+                  SettingsSectionHeader(
+                    title: l10n?.notificationsSectionMode ?? 'Modo de Recordatorio',
                     topPadding: 0,
                   ),
 
                   SettingsCardWrapper(
-                    title: 'Gestión de tomas',
-                    subtitle: 'Selecciona entre aviso discreto, notificación interactiva o despertador.',
+                    title: l10n?.notificationsCardManagementTitle ?? 'Gestión de tomas',
+                    subtitle: l10n?.notificationsCardManagementSubtitle ??
+                        'Selecciona entre aviso discreto, notificación interactiva o despertador.',
                     child: Column(
                       children: [
                         Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             SettingsVisualOptionCard(
-                              title: 'Informativo',
-                              subtitle: 'Toma automática',
+                              title: l10n?.notificationsModeAuto ?? 'Informativo',
+                              subtitle: l10n?.notificationsModeAutoSubtitle ?? 'Toma automática',
                               preview: _buildAutoModePreview(
                                 isSelected: currentMode == DoseReminderMode.automatic,
                               ),
@@ -333,8 +366,8 @@ class _NotificacionesOpcionesPageState extends State<NotificacionesOpcionesPage>
                             ),
                             const SizedBox(width: 8),
                             SettingsVisualOptionCard(
-                              title: 'Modo Activo',
-                              subtitle: 'Con botones',
+                              title: l10n?.notificationsModeActive ?? 'Modo Activo',
+                              subtitle: l10n?.notificationsModeActiveSubtitle ?? 'Con botones',
                               preview: _buildActiveModePreview(
                                 isSelected: currentMode == DoseReminderMode.active,
                               ),
@@ -346,8 +379,8 @@ class _NotificacionesOpcionesPageState extends State<NotificacionesOpcionesPage>
                             ),
                             const SizedBox(width: 8),
                             SettingsVisualOptionCard(
-                              title: 'Modo Alarma',
-                              subtitle: 'Pantalla completa',
+                              title: l10n?.notificationsModeAlarm ?? 'Modo Alarma',
+                              subtitle: l10n?.notificationsModeAlarmSubtitle ?? 'Pantalla completa',
                               preview: _buildAlarmModePreview(
                                 isSelected: currentMode == DoseReminderMode.alarm,
                               ),
@@ -366,9 +399,7 @@ class _NotificacionesOpcionesPageState extends State<NotificacionesOpcionesPage>
                           decoration: BoxDecoration(
                             color: palette.surfaceColor,
                             borderRadius: BorderRadius.circular(12),
-                            border: Border.all(
-                              color: palette.borderColor.withValues(alpha: 0.7),
-                            ),
+                            border: AppTheme.cardBorderOf(context),
                           ),
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -387,7 +418,7 @@ color: currentMode == DoseReminderMode.alarm
                               const SizedBox(width: 10),
                               Expanded(
                                 child: Text(
-                                  _getModeDetailedDescription(currentMode),
+                                  _getModeDetailedDescription(currentMode, l10n),
                                   style: TextStyle(
                                     fontSize: 12,
                                     color: palette.secondaryTextColor,
@@ -402,8 +433,9 @@ color: currentMode == DoseReminderMode.alarm
                     ),
                   ),
 
-                  const SettingsSectionHeader(
-                    title: 'Sonido, Aplazamiento y Prueba',
+                  SettingsSectionHeader(
+                    title: l10n?.notificationsSectionSoundSnoozeTest ??
+                        'Sonido, Aplazamiento y Prueba',
                     topPadding: 8,
                   ),
 
@@ -412,17 +444,17 @@ color: currentMode == DoseReminderMode.alarm
                   _buildSnoozeCard(context, preferenceNotifier),
 
                   SettingsCardWrapper(
-                    title: 'Simulación en Vivo',
-                    subtitle:
+                    title: l10n?.notificationsLiveSimTitle ?? 'Simulación en Vivo',
+                    subtitle: l10n?.notificationsLiveSimSubtitle ??
                         'Comprueba cómo se verá y sonará la pantalla completa del Modo Alarma en tu teléfono.',
                     child: SizedBox(
                       width: double.infinity,
                       child: ElevatedButton.icon(
                         onPressed: () => _openAlarmTest(context),
                         icon: const AppIcon(icon: HugeIcons.strokeRoundedAlarmClockCheck, size: 20),
-                        label: const Text(
-                          'Probar Modo Alarma Ahora',
-                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                        label: Text(
+                          l10n?.notificationsTestAlarmButton ?? 'Probar Modo Alarma Ahora',
+                          style: const TextStyle(fontWeight: FontWeight.bold),
                         ),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: palette.primaryColor,
@@ -436,14 +468,16 @@ color: currentMode == DoseReminderMode.alarm
                     ),
                   ),
 
-                  const SettingsSectionHeader(
-                    title: 'Fiabilidad del Sistema y Privacidad',
+                  SettingsSectionHeader(
+                    title: l10n?.notificationsSectionReliabilityPrivacy ??
+                        'Fiabilidad del Sistema y Privacidad',
                     topPadding: 8,
                   ),
 
                   SettingsCardWrapper(
-                    title: 'Fiabilidad de Alarmas y Batería',
-                    subtitle:
+                    title: l10n?.notificationsReliabilityCardTitle ??
+                        'Fiabilidad de Alarmas y Batería',
+                    subtitle: l10n?.notificationsReliabilityCardSubtitle ??
                         'Verifica que Android autorice a MedDue a sonar puntualmente en segundo plano.',
                     trailingHeader: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -454,7 +488,9 @@ color: currentMode == DoseReminderMode.alarm
                         borderRadius: BorderRadius.circular(20),
                       ),
                       child: Text(
-                        _allSystemPermissionsOk ? 'Óptimo' : 'Revisar',
+                        _allSystemPermissionsOk
+                            ? (l10n?.notificationsStatusOptimal ?? 'Óptimo')
+                            : (l10n?.notificationsStatusReview ?? 'Revisar'),
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.bold,
@@ -495,8 +531,10 @@ size: 24,
                               Expanded(
                                 child: Text(
                                   _allSystemPermissionsOk
-                                      ? 'Batería, notificaciones y alarmas exactas están correctamente autorizadas.'
-                                      : 'Faltan permisos clave o el ahorro de batería está activo, lo que podría retrasar o silenciar alarmas.',
+                                      ? (l10n?.notificationsPermissionsOk ??
+                                          'Batería, notificaciones y alarmas exactas están correctamente autorizadas.')
+                                      : (l10n?.notificationsPermissionsMissing ??
+                                          'Faltan permisos clave o el ahorro de batería está activo, lo que podría retrasar o silenciar alarmas.'),
                                   style: TextStyle(
                                     fontSize: 12.5,
                                     fontWeight: FontWeight.w600,
@@ -523,13 +561,14 @@ size: 24,
                               _checkSystemSettings();
                             },
                             icon: const AppIcon(icon: HugeIcons.strokeRoundedSettings02, size: 18),
-                            label: const Text(
-                              'Abrir Guía de Optimización del Dispositivo',
-                              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                            label: Text(
+                              l10n?.notificationsOpenOptimizationGuide ??
+                                  'Abrir Guía de Optimización del Dispositivo',
+                              style: const TextStyle(fontWeight: FontWeight.bold),
                             ),
                             style: OutlinedButton.styleFrom(
-                              foregroundColor: AppTheme.primaryColor,
-                              side: BorderSide(color: AppTheme.primaryColor),
+                              foregroundColor: palette.primaryColor,
+                              side: BorderSide(color: palette.primaryColor),
                               padding: const EdgeInsets.symmetric(vertical: 12),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(12),
@@ -542,8 +581,9 @@ size: 24,
                   ),
 
                   SettingsSwitchTileCard(
-                    title: 'Ocultar fármaco en pantalla bloqueada',
-                    description:
+                    title: l10n?.notificationsHideMedTitle ??
+                        'Ocultar fármaco en pantalla bloqueada',
+                    description: l10n?.notificationsHideMedSubtitle ??
                         'Oculta el nombre específico del medicamento en las notificaciones mientras el teléfono está bloqueado.',
                     value: preferenceNotifier.hideMedicineNameOnLockScreen,
                     icon: HugeIcons.strokeRoundedEyeOff,
@@ -557,10 +597,12 @@ size: 24,
                             SnackBar(
                               content: Text(
                                 value
-                                    ? 'Nombre de medicamentos oculto en pantalla de bloqueo.'
-                                    : 'Nombre de medicamentos visible en pantalla de bloqueo.',
+                                    ? (l10n?.notificationsHideMedOnSnack ??
+                                        'Nombre de medicamentos oculto en pantalla de bloqueo.')
+                                    : (l10n?.notificationsHideMedOffSnack ??
+                                        'Nombre de medicamentos visible en pantalla de bloqueo.'),
                               ),
-                              backgroundColor: AppTheme.primaryColor,
+                              backgroundColor: palette.primaryColor,
                               duration: const Duration(seconds: 2),
                             ),
                           );
@@ -574,6 +616,8 @@ size: 24,
   }
 
   Widget _buildSnoozeCard(BuildContext context, PreferenceNotifier preferenceNotifier) {
+    final l10n = AppLocalizations.of(context);
+    final palette = AppTheme.of(context);
     final currentSnooze = preferenceNotifier.snoozeDuration;
     final List<int> displayOptions = List<int>.from(_snoozeOptions);
     if (!displayOptions.contains(currentSnooze)) {
@@ -587,35 +631,36 @@ size: 24,
           value: val,
           child: Text('$val min'),
         ),
-      const DropdownMenuItem<int>(
+      DropdownMenuItem<int>(
         value: -1,
-        child: Text('Personalizado...'),
+        child: Text(l10n?.notificationsSnoozeCustomOption ?? 'Personalizado...'),
       ),
     ];
 
     return SettingsActionTileCard(
-      title: 'Tiempo de aplazamiento',
-      subtitle: 'Minutos que esperará la alarma al pulsar "Posponer".',
+      title: l10n?.notificationsSnoozeCardTitle ?? 'Tiempo de aplazamiento',
+      subtitle: l10n?.notificationsSnoozeCardSubtitle ??
+          'Minutos que esperará la alarma al pulsar "Posponer".',
       icon: HugeIcons.strokeRoundedNotificationSnooze01,
-      iconColor: AppTheme.primaryColor,
+      iconColor: palette.primaryColor,
       trailing: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
         decoration: BoxDecoration(
-          color: AppTheme.surfaceColor,
+          color: palette.surfaceColor,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: AppTheme.borderColor),
+          border: AppTheme.cardBorderOf(context) ?? Border.all(color: palette.borderColor),
         ),
         child: DropdownButtonHideUnderline(
           child: DropdownButton<int>(
             value: currentSnooze,
-            dropdownColor: Theme.of(context).cardColor,
+            dropdownColor: palette.cardColor,
             borderRadius: BorderRadius.circular(16),
             style: TextStyle(
-              color: AppTheme.primaryColor,
+              color: palette.primaryColor,
               fontWeight: FontWeight.bold,
               fontSize: 13.5,
             ),
-            icon: AppIcon(icon: HugeIcons.strokeRoundedArrowDown01, color: AppTheme.primaryColor),
+            icon: AppIcon(icon: HugeIcons.strokeRoundedArrowDown01, color: palette.primaryColor),
             items: dropdownItems,
             onChanged: (int? newValue) {
               if (newValue == -1) {
@@ -779,6 +824,8 @@ color: isSelected ? AppTheme.primaryColor : Colors.grey.shade500,
     BuildContext context,
     PreferenceNotifier preferenceNotifier,
   ) {
+    final l10n = AppLocalizations.of(context);
+    final palette = AppTheme.of(context);
     final soundTitle = preferenceNotifier.alarmSoundTitle;
     final soundType = preferenceNotifier.alarmSoundType;
     final soundUri = preferenceNotifier.alarmSoundUri;
@@ -788,8 +835,8 @@ color: isSelected ? AppTheme.primaryColor : Colors.grey.shade500,
     final isPreviewPlaying = _activePreviewId == 'current_selected_tone';
 
     return SettingsCardWrapper(
-      title: 'Tono y Sonido de Alarma',
-      subtitle:
+      title: l10n?.notificationsAlarmSoundTitle ?? 'Tono y Sonido de Alarma',
+      subtitle: l10n?.notificationsAlarmSoundSubtitle ??
           'Configura el sonido del Modo Alarma con tonos de tu teléfono o personalizados de MedDue.',
       child: Column(
         children: [
@@ -801,11 +848,9 @@ color: isSelected ? AppTheme.primaryColor : Colors.grey.shade500,
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                 decoration: BoxDecoration(
-                  color: AppTheme.surfaceColor,
+                  color: palette.surfaceColor,
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: AppTheme.borderColor.withValues(alpha: 0.7),
-                  ),
+                  border: AppTheme.cardBorderOf(context),
                 ),
                 child: Row(
                   children: [
@@ -813,12 +858,12 @@ color: isSelected ? AppTheme.primaryColor : Colors.grey.shade500,
                       width: 44,
                       height: 44,
                       decoration: BoxDecoration(
-                        color: AppTheme.primaryColor.withValues(alpha: 0.12),
+                        color: palette.primaryColor.withValues(alpha: 0.12),
                         shape: BoxShape.circle,
                       ),
                       child: AppIcon(
 icon: isCustom ? HugeIcons.strokeRoundedMusicNote01 : HugeIcons.strokeRoundedNotification01,
-color: AppTheme.primaryColor,
+color: palette.primaryColor,
 size: 22,
 ),
                     ),
@@ -832,7 +877,7 @@ size: 22,
                             style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.bold,
-                              color: AppTheme.primaryTextColor,
+                              color: palette.primaryTextColor,
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -852,7 +897,11 @@ size: 22,
                                   borderRadius: BorderRadius.circular(6),
                                 ),
                                 child: Text(
-                                  isCustom ? 'Personalizado MedDue' : 'Tono del Teléfono',
+                                  isCustom
+                                      ? (l10n?.notificationsAlarmToneCustomBadge ??
+                                          'Personalizado MedDue')
+                                      : (l10n?.notificationsAlarmTonePhoneBadge ??
+                                          'Tono del Teléfono'),
                                   style: TextStyle(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w600,
@@ -866,12 +915,16 @@ size: 22,
                       ),
                     ),
                     IconButton(
-                      tooltip: isPreviewPlaying ? 'Detener vista previa' : 'Escuchar tono',
+                      tooltip: isPreviewPlaying
+                          ? (l10n?.notificationsStopPreviewTooltip ??
+                              'Detener vista previa')
+                          : (l10n?.notificationsPlayPreviewTooltip ??
+                              'Escuchar tono'),
                       icon: AppIcon(
 icon: isPreviewPlaying
                             ? HugeIcons.strokeRoundedStopCircle
                             : HugeIcons.strokeRoundedPlayCircle,
-color: AppTheme.primaryColor,
+color: palette.primaryColor,
 size: 34,
 ),
                       onPressed: () {
@@ -894,13 +947,13 @@ size: 34,
             child: OutlinedButton.icon(
               onPressed: () => _openAlarmSoundModal(context),
               icon: const AppIcon(icon: HugeIcons.strokeRoundedSlidersHorizontal, size: 18),
-              label: const Text(
-                'Cambiar Tono de Alarma',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+              label: Text(
+                l10n?.notificationsChangeToneButton ?? 'Cambiar Tono de Alarma',
+                style: const TextStyle(fontWeight: FontWeight.bold),
               ),
               style: OutlinedButton.styleFrom(
-                foregroundColor: AppTheme.primaryColor,
-                side: BorderSide(color: AppTheme.primaryColor),
+                foregroundColor: palette.primaryColor,
+                side: BorderSide(color: palette.primaryColor),
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
@@ -1013,13 +1066,17 @@ class _AlarmToneSelectorSheetState extends State<_AlarmToneSelectorSheet> {
         uri: uri,
       );
       if (mounted) {
+        final l10n = AppLocalizations.of(context);
         Navigator.pop(context);
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
           ..showSnackBar(
             SnackBar(
-              content: Text('Tono de alarma seleccionado: $title'),
-              backgroundColor: AppTheme.primaryColor,
+              content: Text(
+                l10n?.notificationsToneSelectedSnack(title) ??
+                    'Tono de alarma seleccionado: $title',
+              ),
+              backgroundColor: AppTheme.of(context).primaryColor,
               duration: const Duration(seconds: 2),
             ),
           );
@@ -1030,20 +1087,20 @@ class _AlarmToneSelectorSheetState extends State<_AlarmToneSelectorSheet> {
   @override
   Widget build(BuildContext context) {
     final preferenceNotifier = context.watch<PreferenceNotifier>();
+    final l10n = AppLocalizations.of(context);
+    final palette = AppTheme.of(context);
     final currentSoundType = preferenceNotifier.alarmSoundType;
     final currentResource = preferenceNotifier.alarmSoundResource;
     final currentUri = preferenceNotifier.alarmSoundUri;
 
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final sheetBg = Theme.of(context).cardColor;
+    final isDark = palette.isDark;
+    final sheetBg = palette.cardColor;
 
     return Container(
       decoration: BoxDecoration(
         color: sheetBg,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-        border: preferenceNotifier.showCardBorder || preferenceNotifier.highContrast
-            ? Border.all(color: AppTheme.borderColor)
-            : null,
+        border: AppTheme.cardBorderOf(context),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.15),
@@ -1080,19 +1137,20 @@ class _AlarmToneSelectorSheetState extends State<_AlarmToneSelectorSheet> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Tono de Alarma',
+                            l10n?.alarmToneSheetTitle ?? 'Tono de Alarma',
                             style: TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.bold,
-                              color: AppTheme.primaryTextColor,
+                              color: palette.primaryTextColor,
                             ),
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            'Elige cómo sonará tu teléfono en el Modo Alarma',
+                            l10n?.alarmToneSheetSubtitle ??
+                                'Elige cómo sonará tu teléfono en el Modo Alarma',
                             style: TextStyle(
                               fontSize: 12,
-                              color: AppTheme.secondaryTextColor,
+                              color: palette.secondaryTextColor,
                             ),
                           ),
                         ],
@@ -1115,11 +1173,9 @@ class _AlarmToneSelectorSheetState extends State<_AlarmToneSelectorSheet> {
                 child: Container(
                   padding: const EdgeInsets.all(4),
                   decoration: BoxDecoration(
-                    color: AppTheme.surfaceColor,
+                    color: palette.surfaceColor,
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                      color: AppTheme.borderColor.withValues(alpha: 0.6),
-                    ),
+                    border: AppTheme.cardBorderOf(context),
                   ),
                   child: Row(
                     children: [
@@ -1137,7 +1193,7 @@ class _AlarmToneSelectorSheetState extends State<_AlarmToneSelectorSheet> {
                             padding: const EdgeInsets.symmetric(vertical: 8),
                             decoration: BoxDecoration(
                               color: _tabIndex == 0
-                                  ? AppTheme.primaryColor
+                                  ? palette.primaryColor
                                   : Colors.transparent,
                               borderRadius: BorderRadius.circular(10),
                             ),
@@ -1149,17 +1205,24 @@ icon: HugeIcons.strokeRoundedSparkles,
 size: 16,
 color: _tabIndex == 0
                                       ? Colors.white
-                                      : AppTheme.secondaryTextColor,
+                                      : palette.secondaryTextColor,
 ),
                                 const SizedBox(width: 6),
-                                Text(
-                                  'Personalizados (4)',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.bold,
-                                    color: _tabIndex == 0
-                                        ? Colors.white
-                                        : AppTheme.secondaryTextColor,
+                                Flexible(
+                                  child: Text(
+                                    l10n?.alarmToneTabCustom(
+                                          '${AlarmSoundOption.customTones.length}',
+                                        ) ??
+                                        'Personalizados (${AlarmSoundOption.customTones.length})',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.bold,
+                                      color: _tabIndex == 0
+                                          ? Colors.white
+                                          : palette.secondaryTextColor,
+                                    ),
                                   ),
                                 ),
                               ],
@@ -1182,7 +1245,7 @@ color: _tabIndex == 0
                             padding: const EdgeInsets.symmetric(vertical: 8),
                             decoration: BoxDecoration(
                               color: _tabIndex == 1
-                                  ? AppTheme.primaryColor
+                                  ? palette.primaryColor
                                   : Colors.transparent,
                               borderRadius: BorderRadius.circular(10),
                             ),
@@ -1194,17 +1257,21 @@ icon: HugeIcons.strokeRoundedSmartPhone01,
 size: 16,
 color: _tabIndex == 1
                                       ? Colors.white
-                                      : AppTheme.secondaryTextColor,
+                                      : palette.secondaryTextColor,
 ),
                                 const SizedBox(width: 6),
-                                Text(
-                                  'Del Teléfono',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.bold,
-                                    color: _tabIndex == 1
-                                        ? Colors.white
-                                        : AppTheme.secondaryTextColor,
+                                Flexible(
+                                  child: Text(
+                                    l10n?.alarmToneTabPhone ?? 'Del Teléfono',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.bold,
+                                      color: _tabIndex == 1
+                                          ? Colors.white
+                                          : palette.secondaryTextColor,
+                                    ),
                                   ),
                                 ),
                               ],
@@ -1225,10 +1292,14 @@ color: _tabIndex == 1
                       ? _buildCustomTonesList(
                           currentSoundType: currentSoundType,
                           currentResource: currentResource,
+                          l10n: l10n,
+                          palette: palette,
                         )
                       : _buildPhoneTonesList(
                           currentSoundType: currentSoundType,
                           currentUri: currentUri,
+                          l10n: l10n,
+                          palette: palette,
                         ),
                 ),
               ),
@@ -1243,16 +1314,16 @@ color: _tabIndex == 1
                       Navigator.pop(context);
                     },
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppTheme.primaryColor,
+                      backgroundColor: palette.primaryColor,
                       foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(vertical: 14),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14),
                       ),
                     ),
-                    child: const Text(
-                      'Listo',
-                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                    child: Text(
+                      l10n?.alarmToneDoneButton ?? 'Listo',
+                      style: const TextStyle(fontWeight: FontWeight.bold),
                     ),
                   ),
                 ),
@@ -1267,6 +1338,8 @@ color: _tabIndex == 1
   List<Widget> _buildCustomTonesList({
     required String currentSoundType,
     required String? currentResource,
+    required AppLocalizations? l10n,
+    required AppThemePalette palette,
   }) {
     return AlarmSoundOption.customTones.map((tone) {
       final isSelected =
@@ -1281,6 +1354,8 @@ color: _tabIndex == 1
         icon: HugeIcons.strokeRoundedMusicNote01,
         isSelected: isSelected,
         isPlaying: isPlaying,
+        l10n: l10n,
+        palette: palette,
         onTap: () {
           _selectTone(
             type: 'custom',
@@ -1302,24 +1377,31 @@ color: _tabIndex == 1
   List<Widget> _buildPhoneTonesList({
     required String currentSoundType,
     required String? currentUri,
+    required AppLocalizations? l10n,
+    required AppThemePalette palette,
   }) {
     final List<Widget> items = [];
 
+    final defaultAlarmTitle = l10n?.notificationsDefaultPhoneAlarm ??
+        'Alarma del teléfono (Predeterminada)';
     final isAlarmDefaultSelected = currentSoundType == 'system_alarm';
     final isAlarmDefaultPlaying = _previewId == 'system_alarm';
     items.add(
       _buildToneItemTile(
-        title: 'Alarma del teléfono (Predeterminada)',
-        subtitle: 'Tono oficial de la alarma de tu reloj del sistema',
-        badgeText: 'Sistema',
+        title: defaultAlarmTitle,
+        subtitle: l10n?.alarmToneDefaultSubtitle ??
+            'Tono oficial de la alarma de tu reloj del sistema',
+        badgeText: l10n?.alarmToneBadgeSystem ?? 'Sistema',
         badgeColor: Colors.teal,
         icon: HugeIcons.strokeRoundedAlarmClock,
         isSelected: isAlarmDefaultSelected,
         isPlaying: isAlarmDefaultPlaying,
+        l10n: l10n,
+        palette: palette,
         onTap: () {
           _selectTone(
             type: 'system_alarm',
-            title: 'Alarma del teléfono (Predeterminada)',
+            title: defaultAlarmTitle,
             uri: 'content://settings/system/alarm_alert',
           );
         },
@@ -1333,21 +1415,26 @@ color: _tabIndex == 1
       ),
     );
 
+    final ringtoneTitle = l10n?.alarmToneRingtoneTitle ??
+        'Tono de llamada del teléfono';
     final isRingtoneDefaultSelected = currentSoundType == 'system_ringtone';
     final isRingtoneDefaultPlaying = _previewId == 'system_ringtone';
     items.add(
       _buildToneItemTile(
-        title: 'Tono de llamada del teléfono',
-        subtitle: 'Tono asignado a las llamadas entrantes',
-        badgeText: 'Sistema',
+        title: ringtoneTitle,
+        subtitle: l10n?.alarmToneRingtoneSubtitle ??
+            'Tono asignado a las llamadas entrantes',
+        badgeText: l10n?.alarmToneBadgeSystem ?? 'Sistema',
         badgeColor: Colors.teal,
         icon: HugeIcons.strokeRoundedNotification01,
         isSelected: isRingtoneDefaultSelected,
         isPlaying: isRingtoneDefaultPlaying,
+        l10n: l10n,
+        palette: palette,
         onTap: () {
           _selectTone(
             type: 'system_ringtone',
-            title: 'Tono de llamada del teléfono',
+            title: ringtoneTitle,
             uri: 'content://settings/system/ringtone',
           );
         },
@@ -1370,17 +1457,17 @@ color: _tabIndex == 1
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             decoration: BoxDecoration(
-              color: AppTheme.primaryColor.withValues(alpha: 0.08),
+              color: palette.primaryColor.withValues(alpha: 0.08),
               borderRadius: BorderRadius.circular(14),
               border: Border.all(
-                color: AppTheme.primaryColor.withValues(alpha: 0.3),
+                color: palette.primaryColor.withValues(alpha: 0.3),
               ),
             ),
             child: Row(
               children: [
                 AppIcon(
 icon: HugeIcons.strokeRoundedFolder01,
-color: AppTheme.primaryColor,
+color: palette.primaryColor,
 size: 22,
 ),
                 const SizedBox(width: 12),
@@ -1389,19 +1476,21 @@ size: 22,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Elegir en selector del teléfono...',
+                        l10n?.alarmToneSystemPickerTitle ??
+                            'Elegir en selector del teléfono...',
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.bold,
-                          color: AppTheme.primaryColor,
+                          color: palette.primaryColor,
                         ),
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        'Explora todos los tonos y sonidos almacenados en tu dispositivo',
+                        l10n?.alarmToneSystemPickerSubtitle ??
+                            'Explora todos los tonos y sonidos almacenados en tu dispositivo',
                         style: TextStyle(
                           fontSize: 11,
-                          color: AppTheme.secondaryTextColor,
+                          color: palette.secondaryTextColor,
                         ),
                       ),
                     ],
@@ -1409,7 +1498,7 @@ size: 22,
                 ),
                 AppIcon(
 icon: HugeIcons.strokeRoundedArrowRight01,
-color: AppTheme.primaryColor,
+color: palette.primaryColor,
 size: 14,
 ),
               ],
@@ -1437,19 +1526,20 @@ size: 14,
         Padding(
           padding: const EdgeInsets.only(top: 8, bottom: 6),
           child: Text(
-            'TONOS DETECTADOS EN TU DISPOSITIVO',
+            l10n?.alarmToneDetectedHeader ??
+                'TONOS DETECTADOS EN TU DISPOSITIVO',
             style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.bold,
               letterSpacing: 0.5,
-              color: AppTheme.secondaryTextColor,
+              color: palette.secondaryTextColor,
             ),
           ),
         ),
       );
 
       for (var r in _phoneRingtones) {
-        final title = r['title'] ?? 'Tono del sistema';
+        final title = r['title'] ?? (l10n?.alarmToneBadgeSystem ?? 'Tono del sistema');
         final uri = r['uri'] ?? '';
         final isSelected = currentSoundType == 'phone_tone' && currentUri == uri;
         final isPlaying = _previewId == uri;
@@ -1457,12 +1547,15 @@ size: 14,
         items.add(
           _buildToneItemTile(
             title: title,
-            subtitle: 'Tono instalado en el teléfono',
-            badgeText: 'Dispositivo',
+            subtitle: l10n?.alarmToneInstalledSubtitle ??
+                'Tono instalado en el teléfono',
+            badgeText: l10n?.alarmToneBadgeDevice ?? 'Dispositivo',
             badgeColor: Colors.blueGrey,
             icon: HugeIcons.strokeRoundedMusicNote01,
             isSelected: isSelected,
             isPlaying: isPlaying,
+            l10n: l10n,
+            palette: palette,
             onTap: () {
               _selectTone(
                 type: 'phone_tone',
@@ -1493,6 +1586,8 @@ size: 14,
     required AppIconData icon,
     required bool isSelected,
     required bool isPlaying,
+    required AppLocalizations? l10n,
+    required AppThemePalette palette,
     required VoidCallback onTap,
     required VoidCallback onPlayToggle,
   }) {
@@ -1500,13 +1595,13 @@ size: 14,
       margin: const EdgeInsets.only(bottom: 8),
       decoration: BoxDecoration(
         color: isSelected
-            ? AppTheme.primaryColor.withValues(alpha: 0.06)
-            : AppTheme.surfaceColor,
+            ? palette.primaryColor.withValues(alpha: 0.06)
+            : palette.surfaceColor,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: isSelected
-              ? AppTheme.primaryColor
-              : AppTheme.borderColor.withValues(alpha: 0.6),
+              ? palette.primaryColor
+              : palette.borderColor.withValues(alpha: 0.6),
           width: isSelected ? 1.5 : 1,
         ),
       ),
@@ -1518,13 +1613,13 @@ size: 14,
           height: 38,
           decoration: BoxDecoration(
             color: isSelected
-                ? AppTheme.primaryColor.withValues(alpha: 0.15)
-                : AppTheme.borderColor.withValues(alpha: 0.2),
+                ? palette.primaryColor.withValues(alpha: 0.15)
+                : palette.borderColor.withValues(alpha: 0.2),
             shape: BoxShape.circle,
           ),
           child: AppIcon(
 icon: icon,
-color: isSelected ? AppTheme.primaryColor : AppTheme.secondaryTextColor,
+color: isSelected ? palette.primaryColor : palette.secondaryTextColor,
 size: 20,
 ),
         ),
@@ -1533,7 +1628,7 @@ size: 20,
           style: TextStyle(
             fontSize: 13,
             fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
-            color: isSelected ? AppTheme.primaryColor : AppTheme.primaryTextColor,
+            color: isSelected ? palette.primaryColor : palette.primaryTextColor,
           ),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
@@ -1561,7 +1656,7 @@ size: 20,
                 subtitle,
                 style: TextStyle(
                   fontSize: 11,
-                  color: AppTheme.secondaryTextColor,
+                  color: palette.secondaryTextColor,
                 ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -1577,10 +1672,12 @@ size: 20,
 icon: isPlaying
                     ? HugeIcons.strokeRoundedStopCircle
                     : HugeIcons.strokeRoundedPlayCircle,
-color: isPlaying ? AppTheme.primaryColor : AppTheme.secondaryTextColor,
+color: isPlaying ? palette.primaryColor : palette.secondaryTextColor,
 size: 26,
 ),
-              tooltip: isPlaying ? 'Detener' : 'Probar',
+              tooltip: isPlaying
+                  ? (l10n?.alarmToneStopTooltip ?? 'Detener')
+                  : (l10n?.alarmTonePlayTooltip ?? 'Probar'),
               onPressed: onPlayToggle,
             ),
             Container(
@@ -1588,9 +1685,9 @@ size: 26,
               height: 20,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: isSelected ? AppTheme.primaryColor : Colors.transparent,
+                color: isSelected ? palette.primaryColor : Colors.transparent,
                 border: Border.all(
-                  color: isSelected ? AppTheme.primaryColor : Colors.grey.shade400,
+                  color: isSelected ? palette.primaryColor : Colors.grey.shade400,
                   width: isSelected ? 0 : 2,
                 ),
               ),

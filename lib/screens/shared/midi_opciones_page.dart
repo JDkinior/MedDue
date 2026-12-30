@@ -6,6 +6,7 @@ import 'package:meditime/notifiers/preference_notifier.dart';
 import 'package:meditime/services/neural_voice_selector.dart';
 import 'package:meditime/services/voice_service.dart';
 import 'package:meditime/theme/app_theme.dart';
+import 'package:meditime/l10n/generated/app_localizations.dart';
 import 'package:meditime/widgets/modern_app_bar.dart';
 import 'package:meditime/widgets/modern_content_fade.dart';
 import 'package:meditime/widgets/settings/settings_widgets.dart';
@@ -22,24 +23,28 @@ class _MidiOpcionesPageState extends State<MidiOpcionesPage> {
   final VoiceService _voiceService = VoiceService();
   List<MidiVoiceProfile> _voices = const <MidiVoiceProfile>[];
   bool _loadingVoices = true;
-  bool _didConfigure = false;
+  String? _lastLoadedLanguageCode;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (!_didConfigure) {
-      _didConfigure = true;
-      _initAndLoadVoices();
+    final lang = Provider.of<PreferenceNotifier>(context).languageCode;
+    final effectiveLang = lang == 'system'
+        ? (Localizations.maybeLocaleOf(context)?.languageCode ?? 'es')
+        : lang;
+    if (_lastLoadedLanguageCode != effectiveLang) {
+      _lastLoadedLanguageCode = effectiveLang;
+      Future.microtask(() => _initAndLoadVoices(effectiveLang));
     }
   }
 
-  Future<void> _initAndLoadVoices() async {
+  Future<void> _initAndLoadVoices(String effectiveLang) async {
+    if (!mounted) return;
+    if (!_loadingVoices) {
+      setState(() => _loadingVoices = true);
+    }
     try {
       final pref = context.read<PreferenceNotifier>();
-      final lang = pref.languageCode;
-      final effectiveLang = lang == 'system'
-          ? Localizations.localeOf(context).languageCode
-          : lang;
       await _voiceService.configure(
         languageCode: effectiveLang,
         preferredVoiceName: pref.midiVoiceName,
@@ -79,6 +84,7 @@ class _MidiOpcionesPageState extends State<MidiOpcionesPage> {
 
   Future<void> _selectSpeed(PreferenceNotifier pref, double speed) async {
     HapticFeedback.lightImpact();
+    await _voiceService.stopSpeaking();
     await pref.setMidiVoiceSpeed(speed);
     await _voiceService.configure(speedMultiplier: speed);
   }
@@ -88,6 +94,7 @@ class _MidiOpcionesPageState extends State<MidiOpcionesPage> {
     MidiVoiceProfile? voice,
   ) async {
     HapticFeedback.lightImpact();
+    await _voiceService.stopSpeaking();
     await pref.setMidiVoice(voice?.name, voice?.locale);
     await _voiceService.configure(
       preferredVoiceName: voice?.name,
@@ -108,6 +115,7 @@ class _MidiOpcionesPageState extends State<MidiOpcionesPage> {
   @override
   Widget build(BuildContext context) {
     final palette = AppTheme.of(context);
+    final l10n = AppLocalizations.of(context);
     final pref = context.watch<PreferenceNotifier>();
     final responseStyle = pref.midiResponseStyle;
     final autoReadMode = pref.midiVoiceAutoRead;
@@ -118,7 +126,7 @@ class _MidiOpcionesPageState extends State<MidiOpcionesPage> {
       backgroundColor: palette.backgroundColor,
       appBar: ModernAppBar(
         child: AppBar(
-          title: const Text('Asistente IA (Midi)'),
+          title: Text(l10n?.midiOptionsTitle ?? 'Asistente IA (Midi)'),
           centerTitle: true,
           elevation: 0,
           backgroundColor: Colors.transparent,
@@ -129,8 +137,8 @@ class _MidiOpcionesPageState extends State<MidiOpcionesPage> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
           children: [
-            const SettingsSectionHeader(
-              title: 'Estilo de respuesta',
+            SettingsSectionHeader(
+              title: l10n?.midiResponseStyleHeader ?? 'Estilo de respuesta',
               topPadding: 0,
             ),
             Container(
@@ -138,15 +146,14 @@ class _MidiOpcionesPageState extends State<MidiOpcionesPage> {
               decoration: BoxDecoration(
                 color: palette.cardColor,
                 borderRadius: BorderRadius.circular(18),
-                border: Border.all(
-                  color: palette.borderColor.withValues(alpha: 0.6),
-                ),
+                border: AppTheme.cardBorderOf(context),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Elige qué tan extensas quieres las respuestas de Midi.',
+                    l10n?.midiResponseStyleDesc ??
+                        'Elige qué tan extensas quieres las respuestas de Midi.',
                     style: TextStyle(
                       fontSize: 13,
                       color: palette.secondaryTextColor,
@@ -184,8 +191,8 @@ class _MidiOpcionesPageState extends State<MidiOpcionesPage> {
               ),
             ),
 
-            const SettingsSectionHeader(
-              title: 'Voz neuronal y lectura',
+            SettingsSectionHeader(
+              title: l10n?.midiVoiceSectionHeader ?? 'Voz neuronal y lectura',
               topPadding: 18,
             ),
             Container(
@@ -193,15 +200,13 @@ class _MidiOpcionesPageState extends State<MidiOpcionesPage> {
               decoration: BoxDecoration(
                 color: palette.cardColor,
                 borderRadius: BorderRadius.circular(18),
-                border: Border.all(
-                  color: palette.borderColor.withValues(alpha: 0.6),
-                ),
+                border: AppTheme.cardBorderOf(context),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Lectura automática',
+                    l10n?.midiAutoReadLabel ?? 'Lectura automática',
                     style: TextStyle(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w700,
@@ -214,26 +219,24 @@ class _MidiOpcionesPageState extends State<MidiOpcionesPage> {
                     decoration: BoxDecoration(
                       color: palette.backgroundColor,
                       borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: palette.borderColor.withValues(alpha: 0.6),
-                      ),
+                      border: AppTheme.cardBorderOf(context),
                     ),
                     child: Row(
                       children: [
                         _SegmentedOption(
-                          label: 'Solo voz',
+                          label: l10n?.midiAutoReadVoiceOnly ?? 'Solo voz',
                           isSelected: autoReadMode == 'voice_only',
                           palette: palette,
                           onTap: () => _selectAutoRead(pref, 'voice_only'),
                         ),
                         _SegmentedOption(
-                          label: 'Siempre',
+                          label: l10n?.midiAutoReadAlways ?? 'Siempre',
                           isSelected: autoReadMode == 'always',
                           palette: palette,
                           onTap: () => _selectAutoRead(pref, 'always'),
                         ),
                         _SegmentedOption(
-                          label: 'Off',
+                          label: l10n?.midiAutoReadOff ?? 'Off',
                           isSelected: autoReadMode == 'off',
                           palette: palette,
                           onTap: () => _selectAutoRead(pref, 'off'),
@@ -282,15 +285,17 @@ class _MidiOpcionesPageState extends State<MidiOpcionesPage> {
               ),
             ),
 
-            const SettingsSectionHeader(
-              title: 'Voz neuronal preferida',
+            SettingsSectionHeader(
+              title: l10n?.midiPreferredVoiceHeader ?? 'Voz neuronal preferida',
               topPadding: 18,
             ),
             _VoiceTile(
-              title: 'Automática (Recomendada)',
-              subtitle: 'Prioriza la mejor voz neuronal disponible',
-              badgeText: 'Auto',
-              isSelected: selectedVoiceName == null,
+              title: l10n?.midiVoiceAutoTitle ?? 'Automática (Recomendada)',
+              subtitle: l10n?.midiVoiceAutoSubtitle ?? 'Prioriza la mejor voz neuronal disponible',
+              badgeText: l10n?.midiVoiceAutoBadge ?? 'Auto',
+              isSelected: selectedVoiceName == null ||
+                  (!_loadingVoices &&
+                      !_voices.any((v) => v.name == selectedVoiceName)),
               palette: palette,
               onTap: () => _selectVoice(pref, null),
             ),
@@ -316,12 +321,11 @@ class _MidiOpcionesPageState extends State<MidiOpcionesPage> {
                 decoration: BoxDecoration(
                   color: palette.cardColor,
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: palette.borderColor.withValues(alpha: 0.6),
-                  ),
+                  border: AppTheme.cardBorderOf(context),
                 ),
                 child: Text(
-                  'No se detectaron voces adicionales en este dispositivo. Midi usará la voz predeterminada del sistema.',
+                  l10n?.midiVoiceEmpty ??
+                      'No se detectaron voces adicionales en este dispositivo. Midi usará la voz predeterminada del sistema.',
                   style: TextStyle(
                     fontSize: 12.5,
                     color: palette.secondaryTextColor,
@@ -437,12 +441,9 @@ class _OptionChip extends StatelessWidget {
                 ? palette.primaryColor.withValues(alpha: 0.12)
                 : palette.backgroundColor,
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: isSelected
-                  ? palette.primaryColor
-                  : palette.borderColor.withValues(alpha: 0.6),
-              width: isSelected ? 1.5 : 1,
-            ),
+            border: isSelected
+                ? Border.all(color: palette.primaryColor, width: 1.5)
+                : AppTheme.cardBorderOf(context),
           ),
           child: Column(
             children: [
@@ -515,12 +516,9 @@ class _VoiceTile extends StatelessWidget {
               ? palette.primaryColor.withValues(alpha: 0.10)
               : palette.cardColor,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: isSelected
-                ? palette.primaryColor
-                : palette.borderColor.withValues(alpha: 0.6),
-            width: isSelected ? 1.5 : 1,
-          ),
+          border: isSelected
+              ? Border.all(color: palette.primaryColor, width: 1.5)
+              : AppTheme.cardBorderOf(context),
         ),
         child: Row(
           children: [

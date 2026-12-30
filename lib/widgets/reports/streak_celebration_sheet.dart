@@ -158,14 +158,16 @@ class _StreakCelebrationSheetState extends State<StreakCelebrationSheet>
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final palette = AppTheme.of(context);
+    final isDark = palette.isDark;
     PreferenceNotifier? pref;
     try {
       pref = context.watch<PreferenceNotifier>();
     } catch (_) {}
-    final isModern = pref?.interfaceStyle == 'modern' || pref == null;
-    final highContrast = pref?.highContrast ?? false;
+    final isModern = pref?.interfaceStyle == 'modern';
+    final highContrast = palette.highContrast;
     final useGlass = isModern && !highContrast;
+    final borderColor = AppTheme.sheetBorderColorOf(context, useGlass: useGlass);
     final racha = widget.racha;
     final weekDays = _calculateWeekDays();
     final nextMilestone = _calculateNextMilestone(racha);
@@ -179,15 +181,13 @@ class _StreakCelebrationSheetState extends State<StreakCelebrationSheet>
       decoration: BoxDecoration(
         color: useGlass
             ? (isDark
-                ? Theme.of(context).cardColor.withValues(alpha: 0.78)
+                ? palette.cardColor.withValues(alpha: 0.78)
                 : Colors.white.withValues(alpha: 0.85))
-            : Theme.of(context).cardColor,
+            : palette.cardColor,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
         border: Border.all(
-          color: (useGlass
-              ? (isDark ? Colors.white : Colors.black).withValues(alpha: isDark ? 0.12 : 0.08)
-              : ((pref?.showCardBorder ?? false) || highContrast ? AppTheme.borderColor : Colors.transparent)),
-          width: 1.0,
+          color: borderColor,
+          width: highContrast ? 1.5 : 1.0,
         ),
         boxShadow: [
           BoxShadow(

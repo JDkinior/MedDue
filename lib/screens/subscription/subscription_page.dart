@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:meditime/core/app_icons.dart';
+import 'package:meditime/l10n/generated/app_localizations.dart';
 import 'package:meditime/models/subscription_plan.dart';
 import 'package:meditime/notifiers/caregiver_notifier.dart';
 import 'package:meditime/notifiers/preference_notifier.dart';
@@ -225,6 +226,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
     bool isDark,
     bool isAlreadyPremium,
   ) {
+    final l10n = AppLocalizations.of(context);
     final plans = SubscriptionPlans.bySegment(_selectedSegment);
     final selectedPlan = _selectedPlan;
     final textPrimary = isDark ? Colors.white : const Color(0xFF0F172A);
@@ -262,8 +264,8 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
         // Título limpio
         Text(
           _selectedSegment == PlanSegment.enterprise
-              ? 'Para equipos de salud'
-              : 'Tu salud, sin límites',
+              ? (l10n?.subCatalogHeroEnterpriseTitle ?? 'Para equipos de salud')
+              : (l10n?.subCatalogHeroPersonalTitle ?? 'Tu salud, sin límites'),
           textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: 28,
@@ -277,10 +279,13 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
 
         Text(
           widget.sourceFeature != null && !isAlreadyPremium
-              ? 'Desbloquea ${widget.sourceFeature}.'
+              ? (l10n?.subUnlockFeatureSubtitle(widget.sourceFeature!) ??
+                  'Desbloquea ${widget.sourceFeature}.')
               : (_selectedSegment == PlanSegment.enterprise
-                  ? 'Veterinarias, clínicas y hospitales con acceso por QR.'
-                  : 'Planes personales y familiares con todo incluido.'),
+                  ? (l10n?.subCatalogHeroEnterpriseSubtitle ??
+                      'Veterinarias, clínicas y hospitales con acceso por QR.')
+                  : (l10n?.subCatalogHeroPersonalSubtitle ??
+                      'Planes personales y familiares con todo incluido.')),
           textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: 14,
@@ -302,7 +307,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
           runSpacing: 8,
           children: [
             Text(
-              'Elige tu plan',
+              l10n?.subChooseYourPlan ?? 'Elige tu plan',
               style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w700,
@@ -393,8 +398,14 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
       ),
       child: Row(
         children: [
-          buildTab(PlanSegment.personalFamily, 'Personal'),
-          buildTab(PlanSegment.enterprise, 'Empresas'),
+          buildTab(
+            PlanSegment.personalFamily,
+            AppLocalizations.of(context)?.subSegmentPersonal ?? 'Personal',
+          ),
+          buildTab(
+            PlanSegment.enterprise,
+            AppLocalizations.of(context)?.subSegmentEnterprise ?? 'Empresas',
+          ),
         ],
       ),
     );
@@ -411,7 +422,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
         GestureDetector(
           onTap: () => _selectTier('monthly'),
           child: Text(
-            'Mensual',
+            AppLocalizations.of(context)?.subBillingMonthly ?? 'Mensual',
             style: TextStyle(
               fontSize: 12.5,
               fontWeight: !isAnnual ? FontWeight.w700 : FontWeight.w500,
@@ -426,7 +437,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
         GestureDetector(
           onTap: () => _selectTier('annual'),
           child: Text(
-            'Anual (-${selectedPlan.savingsPercent}%)',
+            '${AppLocalizations.of(context)?.subBillingAnnual ?? 'Anual'} (-${selectedPlan.savingsPercent}%)',
             style: TextStyle(
               fontSize: 12.5,
               fontWeight: isAnnual ? FontWeight.w700 : FontWeight.w500,
@@ -454,9 +465,12 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
     final textSecondary =
         isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
 
+    final l10n = AppLocalizations.of(context);
     final shortName = plan.name.replaceFirst('MedDue ', '');
-    final capacity =
-        plan.isMultiUser ? 'Hasta ${plan.maxSeats} usuarios' : '1 usuario';
+    final capacity = plan.isMultiUser
+        ? (l10n?.subUpToUsers('${plan.maxSeats}') ??
+            'Hasta ${plan.maxSeats} usuarios')
+        : (l10n?.subSingleUser ?? '1 usuario');
 
     return GestureDetector(
       onTap: () => _selectPlan(plan),
@@ -497,7 +511,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                       ),
                       if (plan.id == SubscriptionPlans.proFamily.id)
                         Text(
-                          'Popular',
+                          l10n?.subPopularBadge ?? 'Popular',
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w700,
@@ -532,8 +546,11 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                 ),
                 Text(
                   _selectedTier == 'annual'
-                      ? plan.monthlyEquivalentFormatted()
-                      : '/ mes',
+                      ? (l10n?.subPerMonthEq(
+                            plan.monthlyEquivalentFormatted().replaceFirst('/mes', ''),
+                          ) ??
+                          plan.monthlyEquivalentFormatted())
+                      : (l10n?.subPerMonthShort ?? '/ mes'),
                   style: TextStyle(
                     fontSize: 11.2,
                     color: textSecondary,
@@ -547,7 +564,51 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
     );
   }
 
+  List<String> _localizedFeaturesFor(
+    SubscriptionPlan plan,
+    AppLocalizations? l10n,
+  ) {
+    if (l10n == null) return plan.features;
+    return switch (plan.id) {
+      'pro_personal' => [
+          l10n.planFeatPersonal1,
+          l10n.planFeatPersonal2,
+          l10n.planFeatPersonal3,
+          l10n.planFeatPersonal4,
+          l10n.planFeatPersonal5,
+        ],
+      'pro_family' => [
+          l10n.planFeatFamily1,
+          l10n.planFeatFamily2,
+          l10n.planFeatFamily3,
+          l10n.planFeatFamily4,
+        ],
+      'vet_clinic' => [
+          l10n.planFeatVet1,
+          l10n.planFeatVet2,
+          l10n.planFeatVet3,
+          l10n.planFeatVet4,
+        ],
+      'clinic_pro' => [
+          l10n.planFeatClinic1,
+          l10n.planFeatClinic2,
+          l10n.planFeatClinic3,
+          l10n.planFeatClinic4,
+        ],
+      'hospital_enterprise' => [
+          l10n.planFeatHospital1,
+          l10n.planFeatHospital2,
+          l10n.planFeatHospital3,
+          l10n.planFeatHospital4,
+        ],
+      _ => plan.features,
+    };
+  }
+
   Widget _buildIncludedBenefitsSection(SubscriptionPlan plan, bool isDark) {
+    final l10n = AppLocalizations.of(context);
+    final shortName = plan.name.replaceFirst('MedDue ', '');
+    final localizedFeatures = _localizedFeaturesFor(plan, l10n);
     final textPrimary = isDark ? Colors.white : const Color(0xFF0F172A);
     final textSecondary =
         isDark ? const Color(0xFFCBD5E1) : const Color(0xFF334155);
@@ -570,7 +631,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Qué incluye ${plan.name.replaceFirst('MedDue ', '')}',
+              l10n?.subWhatsIncluded(shortName) ?? 'Qué incluye $shortName',
               style: TextStyle(
                 fontSize: 13.5,
                 fontWeight: FontWeight.w700,
@@ -578,7 +639,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
               ),
             ),
             const SizedBox(height: 12),
-            ...plan.features.map(
+            ...localizedFeatures.map(
               (feature) => Padding(
                 padding: const EdgeInsets.only(bottom: 9),
                 child: Row(
@@ -614,11 +675,13 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
   }
 
   Widget _buildOrganizationField(SubscriptionPlan plan, bool isDark) {
+    final l10n = AppLocalizations.of(context);
     final hint = switch (plan.id) {
-      'vet_clinic' => 'Nombre de tu veterinaria (opcional)',
-      'clinic_pro' => 'Nombre de tu clínica (opcional)',
-      'hospital_enterprise' => 'Nombre del hospital (opcional)',
-      _ => 'Nombre de tu familia (opcional)',
+      'vet_clinic' => l10n?.subOrgHintVet ?? 'Nombre de tu veterinaria (opcional)',
+      'clinic_pro' => l10n?.subOrgHintClinic ?? 'Nombre de tu clínica (opcional)',
+      'hospital_enterprise' =>
+        l10n?.subOrgHintHospital ?? 'Nombre del hospital (opcional)',
+      _ => l10n?.subOrgHintFamily ?? 'Nombre de tu familia (opcional)',
     };
 
     return TextField(
@@ -663,9 +726,12 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
   // Sticky Footer minimalista
   // ---------------------------------------------------------------------------
   Widget _buildStickyFooter(BuildContext context, bool isDark) {
+    final l10n = AppLocalizations.of(context);
     final plan = _selectedPlan;
     final priceText = plan.formattedPrice(_selectedTier);
-    final periodText = _selectedTier == 'annual' ? 'año' : 'mes';
+    final periodText = _selectedTier == 'annual'
+        ? (l10n?.subPeriodYear ?? 'año')
+        : (l10n?.subPeriodMonth ?? 'mes');
     final btnBg = isDark ? Colors.white : const Color(0xFF0F172A);
     final btnFg = isDark ? const Color(0xFF0F172A) : Colors.white;
 
@@ -688,9 +754,11 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          SizedBox(
-            width: double.infinity,
-            height: 52,
+          ConstrainedBox(
+            constraints: BoxConstraints(
+              minWidth: double.infinity,
+              minHeight: AppTheme.largeButtonsOf(context) ? 60 : 52,
+            ),
             child: ElevatedButton(
               onPressed: () => _handleSubscribe(context),
               style: ElevatedButton.styleFrom(
@@ -702,7 +770,8 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                 ),
               ),
               child: Text(
-                'Continuar · $priceText / $periodText',
+                l10n?.subContinueButton(priceText, periodText) ??
+                    'Continuar · $priceText / $periodText',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
@@ -716,7 +785,8 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
           ),
           const SizedBox(height: 8),
           Text(
-            'Precios en COP · Cancela cuando quieras',
+            l10n?.subPricingDisclaimer ??
+                'Precios en COP · Cancela cuando quieras',
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 11.2,
@@ -738,11 +808,14 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
     SubscriptionNotifier subNotifier,
     bool isDark,
   ) {
+    final l10n = AppLocalizations.of(context);
     final plan = subNotifier.activePlan;
     final expires = subNotifier.subscriptionExpiresAt;
+    final formattedDate =
+        expires != null ? '${expires.day}/${expires.month}/${expires.year}' : '';
     final expiresText = expires != null
-        ? 'Válida hasta el ${expires.day}/${expires.month}/${expires.year}'
-        : 'Suscripción activa';
+        ? (l10n?.subValidUntil(formattedDate) ?? 'Válida hasta el $formattedDate')
+        : (l10n?.subActiveSubscription ?? 'Suscripción activa');
     final usedSeats = 1 + subNotifier.members.length;
     final textPrimary = isDark ? Colors.white : const Color(0xFF0F172A);
     final textSecondary =
@@ -784,9 +857,9 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                       color: Colors.white.withValues(alpha: 0.2),
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: const Text(
-                      'ACTIVA',
-                      style: TextStyle(
+                    child: Text(
+                      l10n?.subActiveBadge ?? 'ACTIVA',
+                      style: const TextStyle(
                         color: Colors.white,
                         fontSize: 10.5,
                         fontWeight: FontWeight.w800,
@@ -825,8 +898,8 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
               const SizedBox(height: 10),
               Text(
                 subNotifier.isSharedMember
-                    ? 'Acceso compartido · $expiresText'
-                    : '${subNotifier.subscriptionTier == 'annual' ? 'Plan anual' : 'Plan mensual'} · $expiresText',
+                    ? '${l10n?.subSharedAccess ?? 'Acceso compartido'} · $expiresText'
+                    : '${subNotifier.subscriptionTier == 'annual' ? (l10n?.subPlanAnnual ?? 'Plan anual') : (l10n?.subPlanMonthly ?? 'Plan mensual')} · $expiresText',
                 style: TextStyle(
                   color: Colors.white.withValues(alpha: 0.88),
                   fontSize: 12.5,
@@ -873,7 +946,8 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Acceso Multiusuario (QR y Correo)',
+                          l10n?.subMultiUserAccessTitle ??
+                              'Acceso Multiusuario (QR y Correo)',
                           style: TextStyle(
                             fontSize: 14.5,
                             fontWeight: FontWeight.w700,
@@ -882,7 +956,11 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          '$usedSeats de ${subNotifier.maxSeats} cupos utilizados',
+                          l10n?.subSeatsUsed(
+                                '$usedSeats',
+                                '${subNotifier.maxSeats}',
+                              ) ??
+                              '$usedSeats de ${subNotifier.maxSeats} cupos utilizados',
                           style: TextStyle(
                             fontSize: 12.2,
                             color: textSecondary,
@@ -951,7 +1029,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                             ),
                           ),
                           Text(
-                            'Miembro del grupo',
+                            l10n?.subGroupMemberLabel ?? 'Miembro del grupo',
                             style: TextStyle(
                               fontSize: 12,
                               color: textSecondary,
@@ -965,7 +1043,8 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                 ),
                 const SizedBox(height: 10),
                 Text(
-                  'Tu acceso Pro es compartido por el titular de este plan. Puedes salir en cualquier momento y volver al plan gratuito.',
+                  l10n?.subSharedMemberInfo ??
+                      'Tu acceso Pro es compartido por el titular de este plan. Puedes salir en cualquier momento y volver al plan gratuito.',
                   style: TextStyle(
                     fontSize: 12.2,
                     height: 1.35,
@@ -982,8 +1061,8 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                   ),
                   label: Text(
                     plan.segment == PlanSegment.enterprise
-                        ? 'Salir del grupo'
-                        : 'Salir de la familia',
+                        ? (l10n?.subLeaveGroupButton ?? 'Salir del grupo')
+                        : (l10n?.subLeaveFamilyButton ?? 'Salir de la familia'),
                     style: TextStyle(
                       color: AppTheme.errorColor,
                       fontWeight: FontWeight.w700,
@@ -1023,7 +1102,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
               ),
             ),
             child: Text(
-              'Cambiar o mejorar de plan',
+              l10n?.subChangeOrUpgradeButton ?? 'Cambiar o mejorar de plan',
               style: TextStyle(
                 color: textPrimary,
                 fontWeight: FontWeight.w700,
@@ -1034,7 +1113,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
           TextButton(
             onPressed: () => _handleCancel(context),
             child: Text(
-              'Volver al plan gratuito',
+              l10n?.subBackToFreeButton ?? 'Volver al plan gratuito',
               style: TextStyle(
                 color: textSecondary,
                 fontWeight: FontWeight.w600,
@@ -1050,11 +1129,15 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
   // Acciones
   // ---------------------------------------------------------------------------
   Future<void> _handleSubscribe(BuildContext context) async {
+    final l10n = AppLocalizations.of(context);
     final user = context.read<AuthService>().currentUser;
     if (user == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Por favor, inicia sesión para suscribirte.'),
+        SnackBar(
+          content: Text(
+            l10n?.subLoginToSubscribe ??
+                'Por favor, inicia sesión para suscribirte.',
+          ),
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -1097,8 +1180,10 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
         SnackBar(
           content: Text(
             plan.isMultiUser
-                ? '¡${plan.name} activado! Tu espacio de trabajo ya está listo para compartir.'
-                : '¡Bienvenido a ${plan.name}! Tu espacio de trabajo está listo.',
+                ? (l10n?.subActivatedMultiUser(plan.name) ??
+                    '¡${plan.name} activado! Tu espacio de trabajo ya está listo para compartir.')
+                : (l10n?.subActivatedSingle(plan.name) ??
+                    '¡Bienvenido a ${plan.name}! Tu espacio de trabajo está listo.'),
           ),
           backgroundColor: const Color(0xFF059669),
           behavior: SnackBarBehavior.floating,
@@ -1129,6 +1214,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
     final user = context.read<AuthService>().currentUser;
     if (user == null) return;
 
+    final l10n = AppLocalizations.of(context);
     final subService = context.read<SubscriptionService>();
     final caregiverNotifier = context.read<CaregiverNotifier>();
     final prefNotifier = context.read<PreferenceNotifier>();
@@ -1141,14 +1227,19 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text('¿Salir $groupLabel?'),
-        content: const Text(
-          'Tu cuenta volverá al plan gratuito. Podrás unirte nuevamente en cualquier momento usando un nuevo código o enlace de invitación.',
+        title: Text(
+          isEnterprise
+              ? (l10n?.subLeaveDialogGroupTitle ?? '¿Salir del grupo?')
+              : (l10n?.subLeaveDialogFamilyTitle ?? '¿Salir de la familia?'),
+        ),
+        content: Text(
+          l10n?.subLeaveDialogBody ??
+              'Tu cuenta volverá al plan gratuito. Podrás unirte nuevamente en cualquier momento usando un nuevo código o enlace de invitación.',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancelar'),
+            child: Text(l10n?.commonCancel ?? 'Cancelar'),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
@@ -1156,7 +1247,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
               foregroundColor: Colors.white,
             ),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Salir'),
+            child: Text(l10n?.subLeaveAction ?? 'Salir'),
           ),
         ],
       ),
@@ -1178,7 +1269,13 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
       if (mounted) {
         scaffoldMessenger.showSnackBar(
           SnackBar(
-            content: Text('Has salido $groupLabel. Tu cuenta volvió al Plan Gratuito.'),
+            content: Text(
+              isEnterprise
+                  ? (l10n?.subLeftGroupSnack ??
+                      'Has salido del grupo. Tu cuenta volvió al Plan Gratuito.')
+                  : (l10n?.subLeftFamilySnack ??
+                      'Has salido de la familia. Tu cuenta volvió al Plan Gratuito.'),
+            ),
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -1200,6 +1297,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
     final user = context.read<AuthService>().currentUser;
     if (user == null) return;
 
+    final l10n = AppLocalizations.of(context);
     final subNotifier = context.read<SubscriptionNotifier>();
     final subService = context.read<SubscriptionService>();
     final caregiverNotifier = context.read<CaregiverNotifier>();
@@ -1209,14 +1307,15 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Volver al Plan Gratuito'),
-        content: const Text(
-          '¿Estás seguro de que deseas volver al plan gratuito? Las funciones ilimitadas, reportes PDF, voz de IA y el acceso compartido se desactivarán.',
+        title: Text(l10n?.subCancelDialogTitle ?? 'Volver al Plan Gratuito'),
+        content: Text(
+          l10n?.subCancelDialogBody ??
+              '¿Estás seguro de que deseas volver al plan gratuito? Las funciones ilimitadas, reportes PDF, voz de IA y el acceso compartido se desactivarán.',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Mantener Pro'),
+            child: Text(l10n?.subKeepProButton ?? 'Mantener Pro'),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
@@ -1224,7 +1323,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
               foregroundColor: Colors.white,
             ),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Confirmar'),
+            child: Text(l10n?.commonConfirm ?? 'Confirmar'),
           ),
         ],
       ),
@@ -1243,8 +1342,10 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
 
       if (mounted) {
         scaffoldMessenger.showSnackBar(
-          const SnackBar(
-            content: Text('Has vuelto al Plan Gratuito.'),
+          SnackBar(
+            content: Text(
+              l10n?.subReturnedToFreeSnack ?? 'Has vuelto al Plan Gratuito.',
+            ),
             behavior: SnackBarBehavior.floating,
           ),
         );

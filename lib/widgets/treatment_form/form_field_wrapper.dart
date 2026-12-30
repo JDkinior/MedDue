@@ -50,6 +50,58 @@ class FormFieldWrapper extends StatelessWidget {
 
 /// Input decoration consistente para todos los campos
 class AppInputDecoration {
+  static InputDecoration standardFor(BuildContext context) {
+    final palette = AppTheme.of(context);
+    final showBorder = palette.showCardBorder || palette.highContrast;
+    final idleBorderSide = showBorder
+        ? BorderSide(
+            color: palette.borderColor,
+            width: palette.highContrast ? 1.8 : 1.2,
+          )
+        : const BorderSide(
+            color: Colors.transparent,
+            width: 2,
+          );
+    return InputDecoration(
+      fillColor: palette.cardColor,
+      filled: true,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(20),
+        borderSide: idleBorderSide,
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(20),
+        borderSide: idleBorderSide,
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(20),
+        borderSide: BorderSide(
+          color: palette.primaryColor,
+          width: 2,
+        ),
+      ),
+      disabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(20),
+        borderSide: BorderSide(
+          color: palette.borderColor,
+          width: 1,
+        ),
+      ),
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: 20,
+        vertical: 18,
+      ),
+    );
+  }
+
+  static InputDecoration withHintFor(BuildContext context, String hint) =>
+      standardFor(context).copyWith(
+        hintText: hint,
+        hintStyle: TextStyle(
+          color: AppTheme.of(context).secondaryTextColor.withValues(alpha: 0.6),
+        ),
+      );
+
   static InputDecoration get standard => InputDecoration(
     fillColor: AppTheme.cardColor,
     filled: true,

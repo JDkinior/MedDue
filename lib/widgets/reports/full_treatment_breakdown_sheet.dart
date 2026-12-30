@@ -257,10 +257,8 @@ class _FullTreatmentBreakdownSheetState
                     topRight: Radius.circular(28),
                   ),
                   border: Border.all(
-                    color: (useGlass
-                        ? (isDark ? Colors.white : Colors.black).withValues(alpha: isDark ? 0.12 : 0.08)
-                        : (showBorder ? AppTheme.borderColor : Colors.transparent)),
-                    width: 1.0,
+                    color: AppTheme.sheetBorderColorOf(context, useGlass: useGlass),
+                    width: highContrast ? 1.5 : 1.0,
                   ),
                   boxShadow: [
                     BoxShadow(

@@ -9,6 +9,9 @@ import 'package:meditime/notifiers/profile_notifier.dart';
 import 'package:meditime/services/preference_service.dart';
 import 'package:meditime/notifiers/preference_notifier.dart';
 import 'package:meditime/notifiers/caregiver_notifier.dart';
+import 'package:meditime/notifiers/subscription_notifier.dart';
+import 'package:meditime/services/gemini_service.dart';
+import 'package:meditime/services/subscription_service.dart';
 import 'package:meditime/screens/medication/agregar_receta_page.dart';
 import 'package:meditime/core/subscription_guard.dart';
 import 'package:meditime/models/caregiver_profile.dart';
@@ -303,10 +306,15 @@ size: 18,
     final profileNotifier = context.read<ProfileNotifier>();
     final caregiverNotifier = context.read<CaregiverNotifier>();
     final preferenceNotifier = context.read<PreferenceNotifier>();
+    final subscriptionNotifier = context.read<SubscriptionNotifier>();
+    final subscriptionService = context.read<SubscriptionService>();
+    final geminiService = context.read<GeminiService>();
 
     final result = await authService.signOut(profileNotifier: profileNotifier);
     caregiverNotifier.reset();
     preferenceNotifier.resetSessionModes();
+    subscriptionNotifier.listenToUser(null, subscriptionService);
+    geminiService.clearHistory();
 
     if (result.isFailure && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -751,7 +759,7 @@ size: 18,
                   ),
                 ],
               ),
-              if (isModern)
+              if (isModern && preferenceNotifier.enableScrollFade)
                 Positioned(
                   left: 0,
                   right: 0,
@@ -775,6 +783,94 @@ size: 18,
                       ),
                     ),
                   ),
+                ),
+              if (useToolbarInterval)
+                AnimatedBuilder(
+                  animation: Listenable.merge([_pageController, _progressScroll]),
+                  child: RepaintBoundary(
+                    child: Material(
+                      type: MaterialType.transparency,
+                      child: ValueListenableBuilder<ProgresoInterval>(
+                        valueListenable: _progressInterval,
+                        builder: (_, interval, _) => ProgresoIntervalSelector(
+                          interval: interval,
+                          onChanged: (value) => _progressInterval.value = value,
+                          floating: true,
+                        ),
+                      ),
+                    ),
+                  ),
+                  builder: (context, child) {
+                    if (!_pageController.hasClients ||
+                        !_pageController.position.hasViewportDimension ||
+                        !_pageController.position.hasContentDimensions) {
+                      return const SizedBox.shrink();
+                    }
+                    final pageOffset = 2 - (_pageController.page ?? 0);
+                    if (pageOffset.abs() >= 1) return const SizedBox.shrink();
+
+                    final safeArea = MediaQuery.paddingOf(ctx);
+                    final direction =
+                        Directionality.of(context) == TextDirection.rtl ? -1 : 1;
+                    final horizontalOffset =
+                        pageOffset * _pageController.position.viewportDimension * direction;
+                    final progress = _progressScroll.value;
+                    final rightInset =
+                        preferenceNotifier.simplifiedInterface ? 16.0 : 62.0;
+                    final showBorder = preferenceNotifier.showCardBorder ||
+                        preferenceNotifier.highContrast;
+                    final useGlass = !preferenceNotifier.highContrast;
+                    final islandRadius = BorderRadius.circular(30);
+                    final targetSurface = useGlass
+                        ? (isDark
+                            ? const Color(0xFF22242A).withValues(alpha: 0.62)
+                            : Colors.white.withValues(alpha: 0.72))
+                        : ModernAppBar.controlSurface(isDark: isDark);
+                    return Positioned(
+                      top: safeArea.top + kToolbarHeight + 12 - 66 * progress,
+                      left: safeArea.left + 16 + 46 * progress + horizontalOffset,
+                      right: safeArea.right + 16 + (rightInset - 16) * progress - horizontalOffset,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          borderRadius: islandRadius,
+                          boxShadow: [
+                            BoxShadow.lerp(
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.04),
+                                blurRadius: 8,
+                                offset: const Offset(0, 3),
+                              ),
+                              ModernAppBar.controlShadow(isDark: isDark, progress: 1),
+                              progress,
+                            )!,
+                          ],
+                        ),
+                        child: ValueListenableBuilder<bool>(
+                          valueListenable: _drawerOpen,
+                          builder: (_, drawerOpen, _) => GlassSurface(
+                            useGlass: useGlass && progress > 0.05,
+                            mode: GlassMode.lightBlur,
+                            borderRadius: islandRadius,
+                            suspendBlur: drawerOpen,
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: Color.lerp(
+                                  Theme.of(context).cardColor,
+                                  targetSurface,
+                                  progress,
+                                ),
+                                borderRadius: islandRadius,
+                                border: showBorder
+                                    ? Border.all(color: AppTheme.borderColor)
+                                    : null,
+                              ),
+                              child: child!,
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  },
                 ),
             ],
           ),
@@ -908,27 +1004,29 @@ icon: currentIndex == 2
                                   ),
                                 );
 
-                                return Container(
-                                  height: 64,
-                                  decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(24),
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: Colors.black.withValues(alpha: isDark ? 0.55 : 0.10),
-                                        blurRadius: 18,
-                                        spreadRadius: isDark ? 1 : 0,
-                                        offset: const Offset(0, 6),
-                                      ),
-                                    ],
-                                  ),
-                                  child: ValueListenableBuilder<bool>(
-                                    valueListenable: _drawerOpen,
-                                    builder: (_, drawerOpen, _) => GlassSurface(
-                                      useGlass: useGlass,
-                                      mode: GlassMode.lightBlur,
+                                return ConstrainedBox(
+                                  constraints: const BoxConstraints(minHeight: 64),
+                                  child: DecoratedBox(
+                                    decoration: BoxDecoration(
                                       borderRadius: BorderRadius.circular(24),
-                                      suspendBlur: drawerOpen,
-                                      child: navContent,
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: Colors.black.withValues(alpha: isDark ? 0.55 : 0.10),
+                                          blurRadius: 18,
+                                          spreadRadius: isDark ? 1 : 0,
+                                          offset: const Offset(0, 6),
+                                        ),
+                                      ],
+                                    ),
+                                    child: ValueListenableBuilder<bool>(
+                                      valueListenable: _drawerOpen,
+                                      builder: (_, drawerOpen, _) => GlassSurface(
+                                        useGlass: useGlass,
+                                        mode: GlassMode.lightBlur,
+                                        borderRadius: BorderRadius.circular(24),
+                                        suspendBlur: drawerOpen,
+                                        child: navContent,
+                                      ),
                                     ),
                                   ),
                                 );
@@ -1090,79 +1188,7 @@ size: 28,
                 ),
         );
 
-        final safeArea = MediaQuery.paddingOf(ctx);
-        return Stack(
-          fit: StackFit.expand,
-          children: [
-            scaffold,
-            if (useToolbarInterval)
-              ValueListenableBuilder<bool>(
-                valueListenable: _drawerOpen,
-                builder: (_, drawerOpen, child) =>
-                    drawerOpen ? const SizedBox.shrink() : child!,
-                child: AnimatedBuilder(
-                  animation: Listenable.merge([_pageController, _progressScroll]),
-                  child: RepaintBoundary(
-                    child: Material(
-                      type: MaterialType.transparency,
-                      child: ValueListenableBuilder<ProgresoInterval>(
-                        valueListenable: _progressInterval,
-                        builder: (_, interval, _) => ProgresoIntervalSelector(
-                          interval: interval,
-                          onChanged: (value) => _progressInterval.value = value,
-                          floating: true,
-                        ),
-                      ),
-                    ),
-                  ),
-                  builder: (context, child) {
-                    if (!_pageController.hasClients ||
-                        !_pageController.position.hasViewportDimension ||
-                        !_pageController.position.hasContentDimensions) {
-                      return const SizedBox.shrink();
-                    }
-                    final pageOffset = 2 - (_pageController.page ?? 0);
-                    if (pageOffset.abs() >= 1) return const SizedBox.shrink();
-
-                    final direction =
-                        Directionality.of(context) == TextDirection.rtl ? -1 : 1;
-                    final horizontalOffset =
-                        pageOffset * _pageController.position.viewportDimension * direction;
-                    final progress = _progressScroll.value;
-                    final rightInset =
-                        preferenceNotifier.simplifiedInterface ? 16.0 : 56.0;
-                    return Positioned(
-                      top: safeArea.top + kToolbarHeight + 12 - 66 * progress,
-                      left: safeArea.left + 16 + 44 * progress + horizontalOffset,
-                      right: safeArea.right + 16 + (rightInset - 16) * progress - horizontalOffset,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: Color.lerp(
-                            Theme.of(context).cardColor,
-                            ModernAppBar.controlSurface(isDark: isDark),
-                            progress,
-                          ),
-                          borderRadius: BorderRadius.circular(30),
-                          boxShadow: [
-                            BoxShadow.lerp(
-                              BoxShadow(
-                                color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.04),
-                                blurRadius: 8,
-                                offset: const Offset(0, 3),
-                              ),
-                              ModernAppBar.controlShadow(isDark: isDark, progress: 1),
-                              progress,
-                            )!,
-                          ],
-                        ),
-                        child: child!,
-                      ),
-                    );
-                  },
-                ),
-              ),
-          ],
-        );
+        return scaffold;
       },
     );
   }

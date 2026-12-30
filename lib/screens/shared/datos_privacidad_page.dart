@@ -13,6 +13,10 @@ import 'package:meditime/widgets/modern_content_fade.dart';
 import 'package:meditime/widgets/settings/settings_widgets.dart';
 import 'legal_document_page.dart';
 import 'package:meditime/core/app_icons.dart';
+import 'package:meditime/notifiers/subscription_notifier.dart';
+import 'package:meditime/notifiers/caregiver_notifier.dart';
+import 'package:meditime/services/gemini_service.dart';
+import 'package:meditime/l10n/generated/app_localizations.dart';
 
 class DatosPrivacidadPage extends StatefulWidget {
   const DatosPrivacidadPage({super.key});
@@ -27,6 +31,7 @@ class _DatosPrivacidadPageState extends State<DatosPrivacidadPage> {
   Future<void> _clearMedicationHistory() async {
     final authService = context.read<AuthService>();
     final firestoreService = context.read<FirestoreService>();
+    final subNotifier = context.read<SubscriptionNotifier>();
     final user = authService.currentUser;
 
     if (user == null) return;
@@ -36,18 +41,21 @@ class _DatosPrivacidadPageState extends State<DatosPrivacidadPage> {
     });
 
     try {
-      // 1. Eliminar medicamentos del perfil principal
+      // 1. Eliminar medicamentos del perfil personal del usuario
       final eliminados = await firestoreService.clearAllMedicamentos(user.uid);
 
-      // 2. Eliminar medicamentos de perfiles locales gestionados (si existen)
-      final profiles = await firestoreService.getCaregiverProfiles(user.uid);
-      for (final p in profiles) {
-        if (!p.isExternalUser) {
-          final profEliminados = await firestoreService.clearAllMedicamentos(
-            user.uid,
-            p,
-          );
-          eliminados.addAll(profEliminados);
+      // 2. Eliminar medicamentos de perfiles locales gestionados SOLO si es titular
+      // (nunca permitir que un miembro compartido borre todo el espacio de la clínica/familia)
+      if (!subNotifier.isSharedMember) {
+        final profiles = await firestoreService.getCaregiverProfiles(user.uid);
+        for (final p in profiles) {
+          if (!p.isExternalUser) {
+            final profEliminados = await firestoreService.clearAllMedicamentos(
+              user.uid,
+              p,
+            );
+            eliminados.addAll(profEliminados);
+          }
         }
       }
 
@@ -142,6 +150,11 @@ class _DatosPrivacidadPageState extends State<DatosPrivacidadPage> {
 
     try {
       await firestoreService.clearAllChatSessions(user.uid);
+      if (mounted) {
+        try {
+          context.read<GeminiService>().clearHistory();
+        } catch (_) {}
+      }
 
       if (mounted) {
         ScaffoldMessenger.of(context)
@@ -210,20 +223,32 @@ class _DatosPrivacidadPageState extends State<DatosPrivacidadPage> {
     );
   }
 
-  Future<void> _handleDeleteAccount({String? password}) async {
+  Future<void> _handleDeleteAccount({
+    String? password,
+    bool reauthenticated = false,
+  }) async {
     final authService = context.read<AuthService>();
     final profileNotifier = context.read<ProfileNotifier>();
+    final caregiverNotifier = context.read<CaregiverNotifier>();
+    final preferenceNotifier = context.read<PreferenceNotifier>();
+    final subscriptionNotifier = context.read<SubscriptionNotifier>();
+    final geminiService = context.read<GeminiService>();
 
     setState(() => _isLoading = true);
 
     final result = await authService.deleteAccount(
       profileNotifier: profileNotifier,
       currentPassword: password,
+      reauthenticated: reauthenticated,
     );
 
     if (!mounted) return;
 
     if (result.isSuccess) {
+      caregiverNotifier.reset();
+      preferenceNotifier.resetSessionModes(clearSecureScreen: true);
+      subscriptionNotifier.listenToUser(null, context.read());
+      geminiService.clearHistory();
       setState(() => _isLoading = false);
       Navigator.of(context).popUntil((route) => route.isFirst);
       ScaffoldMessenger.of(context)
@@ -263,7 +288,7 @@ class _DatosPrivacidadPageState extends State<DatosPrivacidadPage> {
     final reauthResult = await authService.reauthenticateWithGoogle();
     if (!mounted) return;
     if (reauthResult.isSuccess) {
-      _handleDeleteAccount();
+      _handleDeleteAccount(reauthenticated: true);
     } else {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
@@ -278,7 +303,7 @@ class _DatosPrivacidadPageState extends State<DatosPrivacidadPage> {
 
   void _promptPasswordReauth() {
     final passwordController = TextEditingController();
-    showDialog(
+    showDialog<void>(
       context: context,
       builder: (dialogCtx) => AlertDialog(
         title: const Text('Confirma tu contraseña'),
@@ -320,7 +345,7 @@ class _DatosPrivacidadPageState extends State<DatosPrivacidadPage> {
           ),
         ],
       ),
-    );
+    ).whenComplete(passwordController.dispose);
   }
 
   void _confirmDeleteAccount(BuildContext context) {
@@ -369,17 +394,19 @@ class _DatosPrivacidadPageState extends State<DatosPrivacidadPage> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final pref = context.watch<PreferenceNotifier>();
+    final palette = AppTheme.of(context);
 
     return Scaffold(
-      backgroundColor: AppTheme.backgroundColor,
+      backgroundColor: palette.backgroundColor,
       appBar: ModernAppBar(
         child: AppBar(
-          title: const Text('Datos y Privacidad'),
+          title: Text(l10n?.privacyTitle ?? 'Datos y Privacidad'),
           centerTitle: true,
           elevation: 0,
           backgroundColor: Colors.transparent,
-          foregroundColor: AppTheme.primaryTextColor,
+          foregroundColor: palette.primaryTextColor,
         ),
       ),
       body: _isLoading
@@ -388,38 +415,48 @@ class _DatosPrivacidadPageState extends State<DatosPrivacidadPage> {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
                 children: [
-                  const SettingsSectionHeader(
-                    title: 'Privacidad en Pantalla',
+                  SettingsSectionHeader(
+                    title: l10n?.privacySectionScreen ?? 'Privacidad en Pantalla',
                     topPadding: 0,
                   ),
                   SettingsSwitchTileCard(
-                    title: 'Protección contra capturas',
-                    description:
+                    title: l10n?.privacySecureScreenTitle ?? 'Protección contra capturas',
+                    description: l10n?.privacySecureScreenDesc ??
                         'Bloquea capturas de pantalla y oculta la vista previa de MedDue al cambiar entre aplicaciones.',
                     value: pref.secureScreen,
                     icon: HugeIcons.strokeRoundedSecurityCheck,
-                    activeColor: AppTheme.primaryColor,
+                    activeColor: palette.primaryColor,
                     onChanged: (bool value) async {
-                      await context.read<PreferenceNotifier>().setSecureScreen(value);
+                      final ok = await context
+                          .read<PreferenceNotifier>()
+                          .setSecureScreen(value);
                       if (!context.mounted) return;
+                      final p = AppTheme.of(context);
+                      final loc = AppLocalizations.of(context);
                       ScaffoldMessenger.of(context)
                         ..hideCurrentSnackBar()
                         ..showSnackBar(
                           SnackBar(
                             content: Text(
-                              value
-                                  ? 'Protección de pantalla activada (Anti-captura).'
-                                  : 'Protección de pantalla desactivada.',
+                              !ok
+                                  ? (loc?.privacySecureScreenFailedSnack ??
+                                      'No se pudo cambiar la protección de pantalla en este dispositivo.')
+                                  : (value
+                                      ? (loc?.privacySecureScreenEnabledSnack ??
+                                          'Protección de pantalla activada (Anti-captura).')
+                                      : (loc?.privacySecureScreenDisabledSnack ??
+                                          'Protección de pantalla desactivada.')),
                             ),
-                            backgroundColor: AppTheme.primaryColor,
+                            backgroundColor:
+                                ok ? p.primaryColor : AppTheme.errorColor,
                             duration: const Duration(seconds: 2),
                           ),
                         );
                     },
                   ),
                   SettingsSwitchTileCard(
-                    title: 'Ocultar fármaco en pantalla bloqueada',
-                    description:
+                    title: l10n?.privacyHideMedTitle ?? 'Ocultar fármaco en pantalla bloqueada',
+                    description: l10n?.privacyHideMedDesc ??
                         'Oculta el nombre específico del medicamento en las notificaciones mientras el teléfono está bloqueado.',
                     value: pref.hideMedicineNameOnLockScreen,
                     icon: HugeIcons.strokeRoundedEyeOff,
@@ -429,32 +466,35 @@ class _DatosPrivacidadPageState extends State<DatosPrivacidadPage> {
                           .read<PreferenceNotifier>()
                           .setHideMedicineNameOnLockScreen(value);
                       if (!context.mounted) return;
+                      final loc = AppLocalizations.of(context);
                       ScaffoldMessenger.of(context)
                         ..hideCurrentSnackBar()
                         ..showSnackBar(
                           SnackBar(
                             content: Text(
                               value
-                                  ? 'Nombre de medicamentos oculto en pantalla de bloqueo.'
-                                  : 'Nombre de medicamentos visible en pantalla de bloqueo.',
+                                  ? (loc?.privacyHideMedEnabledSnack ??
+                                      'Nombre de medicamentos oculto en pantalla de bloqueo.')
+                                  : (loc?.privacyHideMedDisabledSnack ??
+                                      'Nombre de medicamentos visible en pantalla de bloqueo.'),
                             ),
-                            backgroundColor: AppTheme.primaryColor,
+                            backgroundColor: AppTheme.of(context).primaryColor,
                             duration: const Duration(seconds: 2),
                           ),
                         );
                     },
                   ),
 
-                  const SettingsSectionHeader(
-                    title: 'Documentación Legal y Transparencia',
+                  SettingsSectionHeader(
+                    title: l10n?.privacySectionLegal ?? 'Documentación Legal y Transparencia',
                     topPadding: 12,
                   ),
                   SettingsActionTileCard(
-                    title: 'Términos y Política de Privacidad',
-                    subtitle:
+                    title: l10n?.privacyLegalTitle ?? 'Términos y Política de Privacidad',
+                    subtitle: l10n?.privacyLegalSubtitle(LegalContent.version) ??
                         'Documentos vigentes (v${LegalContent.version}). Conforme a Google Play Health Apps y RGPD.',
                     icon: HugeIcons.strokeRoundedCheckmarkBadge01,
-                    iconColor: AppTheme.primaryColor,
+                    iconColor: palette.primaryColor,
                     onTap: () {
                       Navigator.push(
                         context,
@@ -465,14 +505,14 @@ class _DatosPrivacidadPageState extends State<DatosPrivacidadPage> {
                     },
                   ),
 
-                  const SettingsSectionHeader(
-                    title: 'Gestión y Eliminación de Datos',
+                  SettingsSectionHeader(
+                    title: l10n?.privacySectionData ?? 'Gestión y Eliminación de Datos',
                     isDestructive: true,
                     topPadding: 12,
                   ),
                   SettingsActionTileCard(
-                    title: 'Eliminar historial médico',
-                    subtitle:
+                    title: l10n?.privacyClearHistoryTitle ?? 'Eliminar historial médico',
+                    subtitle: l10n?.privacyClearHistorySubtitle ??
                         'Borra permanentemente todos tus tratamientos registrados y cancela sus alarmas.',
                     icon: HugeIcons.strokeRoundedDelete02,
                     iconColor: AppTheme.errorColor,
@@ -480,16 +520,17 @@ class _DatosPrivacidadPageState extends State<DatosPrivacidadPage> {
                     onTap: () => _confirmClearHistory(context),
                   ),
                   SettingsActionTileCard(
-                    title: 'Eliminar historial de chats con IA',
-                    subtitle: 'Borra todas las conversaciones guardadas con el asistente Midi.',
+                    title: l10n?.privacyClearChatsTitle ?? 'Eliminar historial de chats con IA',
+                    subtitle: l10n?.privacyClearChatsSubtitle ??
+                        'Borra todas las conversaciones guardadas con el asistente Midi.',
                     icon: HugeIcons.strokeRoundedMessage01,
                     iconColor: AppTheme.errorColor,
                     isDestructive: true,
                     onTap: () => _confirmClearChatHistory(context),
                   ),
                   SettingsActionTileCard(
-                    title: 'Eliminar mi cuenta y datos personales',
-                    subtitle:
+                    title: l10n?.privacyDeleteAccountTitle ?? 'Eliminar mi cuenta y datos personales',
+                    subtitle: l10n?.privacyDeleteAccountSubtitle ??
                         'Elimina de forma irreversible tu cuenta, perfiles gestionados y toda tu información.',
                     icon: HugeIcons.strokeRoundedUserBlock01,
                     iconColor: AppTheme.errorColor,

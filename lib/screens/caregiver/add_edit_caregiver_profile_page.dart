@@ -178,7 +178,7 @@ class _AddEditCaregiverProfilePageState extends State<AddEditCaregiverProfilePag
   }
 
   Future<void> _submitLinkUser() async {
-    final email = _emailController.text.trim();
+    final email = _emailController.text.trim().toLowerCase();
     if (email.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Por favor ingresa un correo electrónico.')),
@@ -191,6 +191,7 @@ class _AddEditCaregiverProfilePageState extends State<AddEditCaregiverProfilePag
       final authService = context.read<AuthService>();
       final firestoreService = context.read<FirestoreService>();
       final caregiverNotifier = context.read<CaregiverNotifier>();
+      final isAnimalMode = context.read<PreferenceNotifier>().isAnimalMode;
       final currentUser = authService.currentUser;
 
       if (currentUser == null) return;
@@ -227,11 +228,12 @@ class _AddEditCaregiverProfilePageState extends State<AddEditCaregiverProfilePag
       final profile = CaregiverProfile(
         id: targetUid,
         name: targetName,
-        relationship: 'Familiar Vinculado',
+        relationship: isAnimalMode ? 'Tutor Vinculado' : 'Familiar Vinculado',
         colorHex: _presetColors[0],
         isExternalUser: true,
         email: email,
         linkedUid: targetUid,
+        isAnimal: isAnimalMode,
       );
 
       await firestoreService.saveCaregiverProfile(currentUser.uid, profile);

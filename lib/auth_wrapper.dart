@@ -13,6 +13,8 @@ import 'package:meditime/repositories/user_repository.dart';
 import 'package:meditime/notifiers/subscription_notifier.dart';
 import 'package:meditime/services/subscription_service.dart';
 import 'package:meditime/notifiers/caregiver_notifier.dart';
+import 'package:meditime/notifiers/preference_notifier.dart';
+import 'package:meditime/services/gemini_service.dart';
 
 // Importar pantallas
 import 'package:meditime/screens/auth/login_page.dart';
@@ -187,7 +189,7 @@ class _AuthWrapperState extends State<AuthWrapper> {
         await prefService.saveTermsAccepted(
           user.uid,
           accepted: true,
-          version: data['termsAcceptedVersion'] as String? ?? '2.39.0',
+          version: data['termsAcceptedVersion'] as String? ?? '2.40.0',
         );
       }
     }
@@ -286,7 +288,21 @@ class _AuthWrapperState extends State<AuthWrapper> {
           );
         }
 
-        // Si el usuario no ha iniciado sesión, reiniciamos el estado
+        // Si el usuario no ha iniciado sesión, reiniciamos el estado y desconectamos listeners de sesión
+        if (_setupUserId != null) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!mounted) return;
+            try {
+              context.read<SubscriptionNotifier>().listenToUser(
+                    null,
+                    context.read<SubscriptionService>(),
+                  );
+              context.read<CaregiverNotifier>().reset();
+              context.read<PreferenceNotifier>().resetSessionModes();
+              context.read<GeminiService>().clearHistory();
+            } catch (_) {}
+          });
+        }
         _initialSetupDone = false;
         _setupFuture = null;
         _setupUserId = null;

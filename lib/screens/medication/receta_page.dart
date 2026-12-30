@@ -653,29 +653,24 @@ size: 20,
                                         crossAxisSpacing: 12,
                                         childAspectRatio: 2.2,
                                         children: [
-                                          buildDeferOption(
-                                            ctx,
+                                          for (final mins in <int>{
+                                            preferenceNotifier.snoozeDuration,
                                             10,
-                                            l10n?.deferPlusMinutes(10) ??
-                                                '+10 min',
-                                          ),
-                                          buildDeferOption(
-                                            ctx,
                                             15,
-                                            l10n?.deferPlusMinutes(15) ??
-                                                '+15 min',
-                                          ),
-                                          buildDeferOption(
-                                            ctx,
                                             30,
-                                            l10n?.deferPlusMinutes(30) ??
-                                                '+30 min',
-                                          ),
-                                          buildDeferOption(
-                                            ctx,
                                             60,
-                                            l10n?.deferPlusOneHour ?? '+1 hora',
-                                          ),
+                                          }.take(4))
+                                            buildDeferOption(
+                                              ctx,
+                                              mins,
+                                              mins == 60
+                                                  ? (l10n?.deferPlusOneHour ??
+                                                      '+1 hora')
+                                                  : (l10n?.deferPlusMinutes(
+                                                        mins,
+                                                      ) ??
+                                                      '+$mins min'),
+                                            ),
                                         ],
                                       ),
                                       const SizedBox(height: 12),
@@ -1149,13 +1144,31 @@ size: 20,
             ? (rawDate.substring(0, 1).toUpperCase() + rawDate.substring(1))
             : rawDate;
 
-    final streamKey = '${user.uid}_${activeProfile?.id ?? 'personal'}';
+    final isHiddenEmpty = isManagedMode &&
+        caregiverNotifier.isPersonalProfileHiddenWithNoProfiles(
+          isAnimalMode: isAnimal,
+        );
+    if (isHiddenEmpty) {
+      return EstadoVista(
+        state: ViewState.empty,
+        emptyMessage: isAnimal
+            ? (l10n?.emptyHiddenPersonalAnimals ??
+                'Tu perfil personal está oculto. Agrega una mascota para comenzar.')
+            : (l10n?.emptyHiddenPersonalCaregiver ??
+                'Tu perfil personal está oculto. Agrega un paciente o familiar para comenzar.'),
+        child: const SizedBox.shrink(),
+      );
+    }
+
+    final streamKey =
+        '${user.uid}_${activeProfile?.id ?? 'personal'}_${isAnimal}_${caregiverNotifier.isGeneralMode}';
     if (_medicamentosStream == null || _lastStreamKey != streamKey) {
       _lastStreamKey = streamKey;
       _medicamentosStream = firestoreService.getMedicamentosStream(user.uid, activeProfile);
     }
 
     final content = StreamBuilder<List<Tratamiento>>(
+        key: ValueKey(streamKey),
         initialData: firestoreService.getCachedMedicamentos(
           user.uid,
           activeProfile,

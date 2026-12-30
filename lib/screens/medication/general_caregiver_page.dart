@@ -1,4 +1,4 @@
-import 'dart:async';
+import 'package:meditime/core/stream_utils.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:meditime/models/tratamiento.dart';
@@ -14,6 +14,7 @@ import 'package:meditime/widgets/estado_vista.dart';
 import 'package:meditime/enums/view_state.dart';
 import 'package:meditime/widgets/modern_content_fade.dart';
 import 'package:meditime/core/app_icons.dart';
+import 'package:meditime/services/notification_service.dart';
 
 class GeneralCaregiverPage extends StatefulWidget {
   const GeneralCaregiverPage({super.key});
@@ -68,7 +69,7 @@ class _GeneralCaregiverPageState extends State<GeneralCaregiverPage> {
       });
     }).toList();
 
-    _combinedStream = _combineLatest(streams);
+    _combinedStream = combineLatestLists(streams);
   }
 
   @override
@@ -601,11 +602,22 @@ color: palette.secondaryTextColor,
                 final authService = context.read<AuthService>();
                 final firestoreService = context.read<FirestoreService>();
                 if (authService.currentUser != null) {
+                  final uid = authService.currentUser!.uid;
                   await firestoreService.updateDoseStatus(
-                    authService.currentUser!.uid,
+                    uid,
                     tratamiento.id,
                     doseTime,
                     DoseStatus.tomada,
+                    profile,
+                  );
+                  await NotificationService.cancelSnoozeForTreatment(
+                    prescriptionAlarmId: tratamiento.prescriptionAlarmId,
+                    docId: tratamiento.id,
+                    doseTime: doseTime,
+                  );
+                  await NotificationService.rescheduleNextPendingDose(
+                    tratamiento,
+                    uid,
                     profile,
                   );
                   if (context.mounted) {
@@ -620,49 +632,4 @@ color: palette.secondaryTextColor,
       }
     );
   }
-}
-
-// A simple manual stream combiner since we don't have rxdart
-Stream<List<T>> _combineLatest<T>(List<Stream<T>> streams) {
-  if (streams.isEmpty) {
-    return Stream.value([]);
-  }
-  
-  late StreamController<List<T>> controller;
-  List<T?> currentValues = List.filled(streams.length, null);
-  List<bool> hasValue = List.filled(streams.length, false);
-  
-  controller = StreamController<List<T>>.broadcast(
-    onListen: () {
-      int completed = 0;
-      List<dynamic> subscriptions = [];
-      
-      for (int i = 0; i < streams.length; i++) {
-        subscriptions.add(streams[i].listen(
-          (value) {
-            currentValues[i] = value;
-            hasValue[i] = true;
-            if (!hasValue.contains(false)) {
-              controller.add(List<T>.from(currentValues));
-            }
-          },
-          onError: controller.addError,
-          onDone: () {
-            completed++;
-            if (completed == streams.length) {
-              controller.close();
-            }
-          },
-        ));
-      }
-      
-      controller.onCancel = () {
-        for (var sub in subscriptions) {
-          sub.cancel();
-        }
-      };
-    },
-  );
-  
-  return controller.stream;
 }

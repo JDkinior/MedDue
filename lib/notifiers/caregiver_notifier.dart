@@ -41,10 +41,44 @@ class CaregiverNotifier extends ChangeNotifier {
     SubscriptionService subscriptionService,
     PreferenceNotifier preferenceNotifier,
   })? _pendingSubscriptionSync;
+  bool _isDisposed = false;
+  Future<void> _modeOpQueue = Future<void>.value();
   bool _preferencesLoaded = false;
+  ({
+    String? userId,
+    SubscriptionNotifier subscription,
+    SubscriptionService subscriptionService,
+    PreferenceNotifier preferenceNotifier,
+  })? _lastSubscriptionSyncContext;
 
   CaregiverNotifier(this._preferenceService, this._firestoreService) {
     _loadPreferences();
+  }
+
+  void _safeNotify() {
+    if (!_isDisposed) {
+      notifyListeners();
+    }
+  }
+
+  Future<T> _enqueueModeOp<T>(Future<T> Function() action) {
+    final prev = _modeOpQueue;
+    final next = prev.then((_) => action());
+    _modeOpQueue = next.then<void>((_) {}, onError: (_) {});
+    return next;
+  }
+
+  bool get _isAnimalContext =>
+      _isAnimalModeActiveCache || _modeType == CaregiverModeType.veterinario;
+
+  /// True when the user enabled `hidePersonalProfile` while inside Caregiver or
+  /// Animal mode, is not in General view, and has 0 managed profiles for that mode.
+  bool isPersonalProfileHiddenWithNoProfiles({required bool isAnimalMode}) {
+    if (!_hidePersonalProfile || _activeProfileId == 'general') return false;
+    final matching = _managedProfiles
+        .where((p) => isAnimalMode ? p.isAnimal : !p.isAnimal)
+        .toList();
+    return matching.isEmpty;
   }
 
   bool get isCaregiverModeActive => _isCaregiverModeActive;
@@ -93,11 +127,15 @@ class CaregiverNotifier extends ChangeNotifier {
 
   void clearActiveProfile() {
     _activeProfileId = null;
-    _preferenceService.saveCaregiverActiveProfile(null);
-    notifyListeners();
+    if (_isAnimalContext) {
+      _preferenceService.saveAnimalActiveProfile(null);
+    } else {
+      _preferenceService.saveCaregiverActiveProfile(null);
+    }
+    _safeNotify();
   }
 
-  /// Limpia en memoria los perfiles gestionados al cerrar sesión
+  /// Limpia en memoria los perfiles gestionados y sub-opciones al cerrar sesión.
   void reset() {
     _cancelProfilesStream();
     _cancelExternalTreatmentStreams();
@@ -106,13 +144,20 @@ class CaregiverNotifier extends ChangeNotifier {
     _isCaregiverModeActive = false;
     _modeType = CaregiverModeType.familiar;
     _isAnimalModeActiveCache = false;
+    _notifyPatientDoses = true;
+    _includeLocationInNotifications = true;
+    _alertOnMissedDose = true;
+    _missedDoseDelayMinutes = 15;
+    _hidePersonalProfile = false;
     _lastSyncedSubscriptionFingerprint = null;
+    _lastSubscriptionSyncContext = null;
+    _pendingSubscriptionSync = null;
     _lastScheduledTreatmentFingerprints.clear();
     _currentUserId = null;
     _managedProfiles = [];
     _activeProfileId = null;
     _isLoading = false;
-    notifyListeners();
+    _safeNotify();
   }
 
   void _cancelProfilesStream() {
@@ -137,6 +182,7 @@ class CaregiverNotifier extends ChangeNotifier {
     _profilesStreamSubscription =
         _firestoreService.getCaregiverProfilesStream(userId).listen(
       (profiles) async {
+        if (_isDisposed) return;
         _managedProfiles = profiles;
         final animalIds =
             profiles.where((p) => p.isAnimal).map((p) => p.id).toList();
@@ -144,13 +190,18 @@ class CaregiverNotifier extends ChangeNotifier {
             profiles.where((p) => !p.isAnimal).map((p) => p.id).toList();
         await _preferenceService.saveAnimalProfileIds(animalIds);
         await _preferenceService.saveCaregiverProfileIds(caregiverIds);
+        if (_isDisposed) return;
         if (_activeProfileId != null &&
             _activeProfileId != 'general' &&
             activeProfile == null) {
           _activeProfileId = null;
-          await _preferenceService.saveCaregiverActiveProfile(null);
+          if (_isAnimalContext) {
+            await _preferenceService.saveAnimalActiveProfile(null);
+          } else {
+            await _preferenceService.saveCaregiverActiveProfile(null);
+          }
         }
-        notifyListeners();
+        _safeNotify();
         _syncManagedTreatmentStreams();
       },
       onError: (e) {
@@ -285,13 +336,10 @@ class CaregiverNotifier extends ChangeNotifier {
 
     final activeProfiles = _managedProfiles.where((p) {
       if (_isAnimalModeActiveCache) {
-        return p.isAnimal && _isMultiUserWorkspace;
+        return p.isAnimal;
       }
       if (_isCaregiverModeActive) {
-        if (p.isAnimal) return false;
-        final isExternal =
-            p.isExternalUser && p.linkedUid != null && p.linkedUid!.isNotEmpty;
-        return isExternal || _isMultiUserWorkspace;
+        return !p.isAnimal;
       }
       return false;
     }).toList();
@@ -359,6 +407,12 @@ class CaregiverNotifier extends ChangeNotifier {
     required SubscriptionService subscriptionService,
     required PreferenceNotifier preferenceNotifier,
   }) {
+    _lastSubscriptionSyncContext = (
+      userId: userId,
+      subscription: subscription,
+      subscriptionService: subscriptionService,
+      preferenceNotifier: preferenceNotifier,
+    );
     final membersFp = subscription.members
         .map((m) =>
             '${m.uid ?? ''}|${m.email}|${m.displayName ?? ''}|${m.role}|${m.status}')
@@ -370,12 +424,15 @@ class CaregiverNotifier extends ChangeNotifier {
     _lastSyncedSubscriptionFingerprint = fp;
 
     Future.microtask(
-      () => _applySubscriptionSync(
-        userId: userId,
-        subscription: subscription,
-        subscriptionService: subscriptionService,
-        preferenceNotifier: preferenceNotifier,
-      ),
+      () async {
+        if (_isDisposed) return;
+        await _applySubscriptionSync(
+          userId: userId,
+          subscription: subscription,
+          subscriptionService: subscriptionService,
+          preferenceNotifier: preferenceNotifier,
+        );
+      },
     );
   }
 
@@ -621,8 +678,12 @@ class CaregiverNotifier extends ChangeNotifier {
     if (_activeProfileId == null) {
       if (_hidePersonalProfile && relevantProfiles.isNotEmpty) {
         _activeProfileId = relevantProfiles.first.id;
-        _preferenceService.saveCaregiverActiveProfile(_activeProfileId);
-        notifyListeners();
+        if (isAnimalMode) {
+          _preferenceService.saveAnimalActiveProfile(_activeProfileId);
+        } else {
+          _preferenceService.saveCaregiverActiveProfile(_activeProfileId);
+        }
+        _safeNotify();
       }
       return;
     }
@@ -635,13 +696,18 @@ class CaregiverNotifier extends ChangeNotifier {
       _activeProfileId = (_hidePersonalProfile && relevantProfiles.isNotEmpty)
           ? relevantProfiles.first.id
           : null;
-      _preferenceService.saveCaregiverActiveProfile(_activeProfileId);
-      notifyListeners();
+      if (isAnimalMode) {
+        _preferenceService.saveAnimalActiveProfile(_activeProfileId);
+      } else {
+        _preferenceService.saveCaregiverActiveProfile(_activeProfileId);
+      }
+      _safeNotify();
     }
   }
 
   Future<void> _loadPreferences() async {
     await _preferenceService.reload();
+    if (_isDisposed) return;
     _isCaregiverModeActive = await _preferenceService.getCaregiverModeActive(reload: false);
     _isAnimalModeActiveCache = await _preferenceService.getAnimalModeActive(reload: false);
     _isMultiUserWorkspace = await _preferenceService.getIsMultiUserWorkspace(reload: false);
@@ -661,15 +727,35 @@ class CaregiverNotifier extends ChangeNotifier {
       _modeType = CaregiverModeType.familiar;
       await _preferenceService.saveCaregiverModeType('familiar');
     }
-    _activeProfileId = await _preferenceService.getCaregiverActiveProfile(reload: false);
-    _notifyPatientDoses = await _preferenceService.getCaregiverNotifyPatientDoses(reload: false);
-    _includeLocationInNotifications = await _preferenceService.getCaregiverIncludeLocation(reload: false);
+    if (_isAnimalModeActiveCache) {
+      _activeProfileId = await _preferenceService.getAnimalActiveProfile(reload: false) ??
+          await _preferenceService.getCaregiverActiveProfile(reload: false);
+      _notifyPatientDoses = await _preferenceService.getAnimalNotifyDoses(reload: false);
+      _includeLocationInNotifications = await _preferenceService.getAnimalIncludeLocation(reload: false);
+    } else {
+      _activeProfileId = await _preferenceService.getCaregiverActiveProfile(reload: false);
+      _notifyPatientDoses = await _preferenceService.getCaregiverNotifyPatientDoses(reload: false);
+      _includeLocationInNotifications = await _preferenceService.getCaregiverIncludeLocation(reload: false);
+    }
     _alertOnMissedDose = await _preferenceService.getCaregiverAlertOnMissedDose(reload: false);
     _missedDoseDelayMinutes = await _preferenceService.getCaregiverMissedDoseDelay(reload: false);
     _hidePersonalProfile = await _preferenceService.getHidePersonalProfile(reload: false);
     _preferencesLoaded = true;
-    notifyListeners();
+    if (_isDisposed) return;
+    _safeNotify();
     _syncManagedTreatmentStreams();
+
+    // Re-run entitlement/downgrade enforcement if onSubscriptionChanged ran
+    // before preferences finished loading from disk.
+    final pendingCtx = _lastSubscriptionSyncContext;
+    if (pendingCtx != null) {
+      onSubscriptionChanged(
+        userId: pendingCtx.userId,
+        subscription: pendingCtx.subscription,
+        subscriptionService: pendingCtx.subscriptionService,
+        preferenceNotifier: pendingCtx.preferenceNotifier,
+      );
+    }
   }
 
   Future<void> loadProfiles(String userId) async {
@@ -698,18 +784,22 @@ class CaregiverNotifier extends ChangeNotifier {
       // Validate if the active profile still exists
       if (_activeProfileId != null && _activeProfileId != 'general' && activeProfile == null) {
         _activeProfileId = null;
-        await _preferenceService.saveCaregiverActiveProfile(null);
+        if (_isAnimalContext) {
+          await _preferenceService.saveAnimalActiveProfile(null);
+        } else {
+          await _preferenceService.saveCaregiverActiveProfile(null);
+        }
       }
     } catch (e) {
       debugPrint("Error loading caregiver profiles: $e");
     } finally {
       _isLoading = false;
-      notifyListeners();
+      _safeNotify();
       _syncManagedTreatmentStreams();
     }
   }
 
-  Future<void> setCaregiverModeActive(bool isActive) async {
+  Future<void> setCaregiverModeActive(bool isActive) => _enqueueModeOp(() async {
     _isCaregiverModeActive = isActive;
     await _preferenceService.saveCaregiverModeActive(isActive);
     final userId = _currentUserId ?? await _preferenceService.getCurrentUserId(reload: false) ?? '';
@@ -718,84 +808,93 @@ class CaregiverNotifier extends ChangeNotifier {
       _isAnimalModeActiveCache = false;
       // Exclusividad mutua: desactiva modo animales en persistencia
       await _preferenceService.saveAnimalModeActive(false);
+      _notifyPatientDoses = await _preferenceService.getCaregiverNotifyPatientDoses(reload: false);
+      _includeLocationInNotifications = await _preferenceService.getCaregiverIncludeLocation(reload: false);
+      _activeProfileId = await _preferenceService.getCaregiverActiveProfile(reload: false);
 
       if (userId.isNotEmpty) {
-        // Desactivar alarmas de animales
-        await NotificationService.deactivateAnimalAlarms(
-          userId: userId,
-          profiles: _managedProfiles.isNotEmpty ? _managedProfiles : null,
-          firestoreService: _firestoreService,
-        );
-
-        // Activar alarmas de cuidador si las notificaciones están habilitadas
-        if (_notifyPatientDoses) {
-          await NotificationService.activateCaregiverAlarms(
+        try {
+          await NotificationService.deactivateAnimalAlarms(
             userId: userId,
             profiles: _managedProfiles.isNotEmpty ? _managedProfiles : null,
             firestoreService: _firestoreService,
           );
-        }
+          if (_notifyPatientDoses) {
+            await NotificationService.activateCaregiverAlarms(
+              userId: userId,
+              profiles: _managedProfiles.isNotEmpty ? _managedProfiles : null,
+              firestoreService: _firestoreService,
+            );
+          }
+        } catch (_) {}
       }
     } else {
       _activeProfileId = null;
       await _preferenceService.saveCaregiverActiveProfile(null);
 
       if (userId.isNotEmpty) {
-        // Desactivar todas las alarmas de cuidador
-        await NotificationService.deactivateCaregiverAlarms(
-          userId: userId,
-          profiles: _managedProfiles.isNotEmpty ? _managedProfiles : null,
-          firestoreService: _firestoreService,
-        );
+        try {
+          await NotificationService.deactivateCaregiverAlarms(
+            userId: userId,
+            profiles: _managedProfiles.isNotEmpty ? _managedProfiles : null,
+            firestoreService: _firestoreService,
+          );
+        } catch (_) {}
       }
     }
-    notifyListeners();
+    _safeNotify();
     _syncManagedTreatmentStreams();
-  }
+  });
 
   /// Gestiona la activación y desactivación de alarmas cuando se conmuta el Modo Animales.
-  Future<void> onAnimalModeToggled(bool isActive) async {
+  Future<void> onAnimalModeToggled(bool isActive) => _enqueueModeOp(() async {
     _isAnimalModeActiveCache = isActive;
     final userId = _currentUserId ?? await _preferenceService.getCurrentUserId(reload: false) ?? '';
     if (isActive) {
       if (_isCaregiverModeActive) {
         _isCaregiverModeActive = false;
         await _preferenceService.saveCaregiverModeActive(false);
-        notifyListeners();
       }
+      _notifyPatientDoses = await _preferenceService.getAnimalNotifyDoses(reload: false);
+      _includeLocationInNotifications = await _preferenceService.getAnimalIncludeLocation(reload: false);
+      _activeProfileId = await _preferenceService.getAnimalActiveProfile(reload: false);
+      _safeNotify();
       if (userId.isNotEmpty) {
-        // Al activar animales, desactivar alarmas de cuidador
-        await NotificationService.deactivateCaregiverAlarms(
-          userId: userId,
-          profiles: _managedProfiles.isNotEmpty ? _managedProfiles : null,
-          firestoreService: _firestoreService,
-        );
-        // Activar alarmas de animales si las notificaciones están habilitadas
-        if (_notifyPatientDoses) {
-          await NotificationService.activateAnimalAlarms(
+        try {
+          await NotificationService.deactivateCaregiverAlarms(
             userId: userId,
             profiles: _managedProfiles.isNotEmpty ? _managedProfiles : null,
             firestoreService: _firestoreService,
           );
-        }
+          if (_notifyPatientDoses) {
+            await NotificationService.activateAnimalAlarms(
+              userId: userId,
+              profiles: _managedProfiles.isNotEmpty ? _managedProfiles : null,
+              firestoreService: _firestoreService,
+            );
+          }
+        } catch (_) {}
       }
     } else {
       if (_modeType == CaregiverModeType.veterinario) {
         _modeType = CaregiverModeType.familiar;
         await _preferenceService.saveCaregiverModeType('familiar');
-        notifyListeners();
       }
+      _activeProfileId = null;
+      await _preferenceService.saveAnimalActiveProfile(null);
+      _safeNotify();
       if (userId.isNotEmpty) {
-        // Al desactivar animales, desactivar todas sus alarmas
-        await NotificationService.deactivateAnimalAlarms(
-          userId: userId,
-          profiles: _managedProfiles.isNotEmpty ? _managedProfiles : null,
-          firestoreService: _firestoreService,
-        );
+        try {
+          await NotificationService.deactivateAnimalAlarms(
+            userId: userId,
+            profiles: _managedProfiles.isNotEmpty ? _managedProfiles : null,
+            firestoreService: _firestoreService,
+          );
+        } catch (_) {}
       }
     }
     _syncManagedTreatmentStreams();
-  }
+  });
 
   Future<void> setModeType(CaregiverModeType type) async {
     _modeType = type;
@@ -812,12 +911,16 @@ class CaregiverNotifier extends ChangeNotifier {
         break;
     }
     await _preferenceService.saveCaregiverModeType(typeStr);
-    notifyListeners();
+    _safeNotify();
   }
 
   Future<void> setActiveProfileId(String? profileId, [String? currentUserId]) async {
     _activeProfileId = profileId;
-    await _preferenceService.saveCaregiverActiveProfile(profileId);
+    if (_isAnimalContext) {
+      await _preferenceService.saveAnimalActiveProfile(profileId);
+    } else {
+      await _preferenceService.saveCaregiverActiveProfile(profileId);
+    }
     final effectiveUid = currentUserId ?? _currentUserId;
     if (effectiveUid != null &&
         effectiveUid.isNotEmpty &&
@@ -826,77 +929,94 @@ class CaregiverNotifier extends ChangeNotifier {
         activeProfile!.linkedUid != null) {
       _firestoreService.ensureCaregiverLink(effectiveUid, activeProfile!.linkedUid!);
     }
-    notifyListeners();
+    _safeNotify();
   }
 
-  Future<void> setNotifyPatientDoses(bool val) async {
+  Future<void> setNotifyPatientDoses(bool val) => _enqueueModeOp(() async {
     _notifyPatientDoses = val;
-    await _preferenceService.saveCaregiverNotifyPatientDoses(val);
+    if (_isAnimalContext) {
+      await _preferenceService.saveAnimalNotifyDoses(val);
+    } else {
+      await _preferenceService.saveCaregiverNotifyPatientDoses(val);
+    }
     final userId = _currentUserId ?? await _preferenceService.getCurrentUserId(reload: false) ?? '';
 
     if (userId.isNotEmpty) {
-      if (!val) {
-        // Silenciar alarmas del modo que se encuentre activo
-        if (_isCaregiverModeActive) {
-          await NotificationService.deactivateCaregiverAlarms(
-            userId: userId,
-            profiles: _managedProfiles.isNotEmpty ? _managedProfiles : null,
-            firestoreService: _firestoreService,
-          );
+      try {
+        if (!val) {
+          if (_isCaregiverModeActive) {
+            await NotificationService.deactivateCaregiverAlarms(
+              userId: userId,
+              profiles: _managedProfiles.isNotEmpty ? _managedProfiles : null,
+              firestoreService: _firestoreService,
+            );
+          }
+          final isAnimalActive = await _preferenceService.getAnimalModeActive(reload: false);
+          if (isAnimalActive) {
+            await NotificationService.deactivateAnimalAlarms(
+              userId: userId,
+              profiles: _managedProfiles.isNotEmpty ? _managedProfiles : null,
+              firestoreService: _firestoreService,
+            );
+          }
+        } else {
+          if (_isCaregiverModeActive) {
+            await NotificationService.activateCaregiverAlarms(
+              userId: userId,
+              profiles: _managedProfiles.isNotEmpty ? _managedProfiles : null,
+              firestoreService: _firestoreService,
+            );
+          }
+          final isAnimalActive = await _preferenceService.getAnimalModeActive(reload: false);
+          if (isAnimalActive) {
+            await NotificationService.activateAnimalAlarms(
+              userId: userId,
+              profiles: _managedProfiles.isNotEmpty ? _managedProfiles : null,
+              firestoreService: _firestoreService,
+            );
+          }
         }
-        final isAnimalActive = await _preferenceService.getAnimalModeActive(reload: false);
-        if (isAnimalActive) {
-          await NotificationService.deactivateAnimalAlarms(
-            userId: userId,
-            profiles: _managedProfiles.isNotEmpty ? _managedProfiles : null,
-            firestoreService: _firestoreService,
-          );
-        }
-      } else {
-        // Reactivar alarmas del modo activo
-        if (_isCaregiverModeActive) {
-          await NotificationService.activateCaregiverAlarms(
-            userId: userId,
-            profiles: _managedProfiles.isNotEmpty ? _managedProfiles : null,
-            firestoreService: _firestoreService,
-          );
-        }
-        final isAnimalActive = await _preferenceService.getAnimalModeActive(reload: false);
-        if (isAnimalActive) {
-          await NotificationService.activateAnimalAlarms(
-            userId: userId,
-            profiles: _managedProfiles.isNotEmpty ? _managedProfiles : null,
-            firestoreService: _firestoreService,
-          );
-        }
-      }
+      } catch (_) {}
     }
-    notifyListeners();
+    _safeNotify();
     _syncManagedTreatmentStreams();
-  }
+  });
 
   Future<void> setIncludeLocationInNotifications(bool val) async {
     _includeLocationInNotifications = val;
-    await _preferenceService.saveCaregiverIncludeLocation(val);
-    notifyListeners();
+    if (_isAnimalContext) {
+      await _preferenceService.saveAnimalIncludeLocation(val);
+    } else {
+      await _preferenceService.saveCaregiverIncludeLocation(val);
+    }
+    _safeNotify();
   }
 
-  Future<void> setAlertOnMissedDose(bool val) async {
+  Future<void> setAlertOnMissedDose(bool val) => _enqueueModeOp(() async {
     _alertOnMissedDose = val;
     await _preferenceService.saveCaregiverAlertOnMissedDose(val);
+    if (!val) {
+      NotificationService.clearOverdueFollowUpTracking();
+      try {
+        await NotificationService.cancelAllMissedDoseCheckAlarms(
+          profiles: _managedProfiles,
+        );
+      } catch (_) {}
+    }
     _lastScheduledTreatmentFingerprints.clear();
     _cancelExternalTreatmentStreams();
     _syncManagedTreatmentStreams();
-    notifyListeners();
-  }
+    _safeNotify();
+  });
 
   Future<void> setMissedDoseDelayMinutes(int minutes) async {
     _missedDoseDelayMinutes = minutes;
     await _preferenceService.saveCaregiverMissedDoseDelay(minutes);
+    NotificationService.clearOverdueFollowUpTracking();
     _lastScheduledTreatmentFingerprints.clear();
     _cancelExternalTreatmentStreams();
     _syncManagedTreatmentStreams();
-    notifyListeners();
+    _safeNotify();
   }
 
   Future<void> setHidePersonalProfile(
@@ -908,11 +1028,12 @@ class CaregiverNotifier extends ChangeNotifier {
     if (val && _activeProfileId == null) {
       ensureActiveProfileForMode(isAnimalMode: isAnimalMode);
     }
-    notifyListeners();
+    _safeNotify();
   }
 
   @override
   void dispose() {
+    _isDisposed = true;
     _cancelProfilesStream();
     _cancelExternalTreatmentStreams();
     super.dispose();

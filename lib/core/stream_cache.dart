@@ -17,40 +17,38 @@ class StreamCache<K, T> {
   /// the latest value only to the new subscriber without re-emitting to
   /// existing listeners.
   Stream<T> getStream(K key, Stream<T> Function() streamFactory) {
-    if (!_controllers.containsKey(key)) {
-      final controller = StreamController<T>.broadcast(
-        onCancel: () => _cleanup(key),
-      );
-
-      _controllers[key] = controller;
-
-      final subscription = streamFactory().listen(
-        (data) {
-          _lastValues[key] = data;
-          if (!controller.isClosed) {
-            controller.add(data);
-          }
-        },
-        onError: (error) {
-          if (!controller.isClosed) {
-            controller.addError(error);
-          }
-          _cleanup(key);
-        },
-        onDone: () {
-          if (!controller.isClosed) {
-            controller.close();
-          }
-          _cleanup(key);
-        },
-      );
-
-      _subscriptions[key] = subscription;
-    }
-
-    final controller = _controllers[key]!;
-
     return Stream<T>.multi((multiController) {
+      if (!_controllers.containsKey(key)) {
+        final controller = StreamController<T>.broadcast(
+          onCancel: () => _cleanup(key),
+        );
+        _controllers[key] = controller;
+
+        final subscription = streamFactory().listen(
+          (data) {
+            _lastValues[key] = data;
+            if (!controller.isClosed) {
+              controller.add(data);
+            }
+          },
+          onError: (error, stackTrace) {
+            if (!controller.isClosed) {
+              controller.addError(error, stackTrace);
+            }
+            _cleanup(key);
+          },
+          onDone: () {
+            if (!controller.isClosed) {
+              controller.close();
+            }
+            _cleanup(key);
+          },
+        );
+
+        _subscriptions[key] = subscription;
+      }
+
+      final controller = _controllers[key]!;
       if (_lastValues.containsKey(key) && _lastValues[key] != null) {
         multiController.add(_lastValues[key] as T);
       }

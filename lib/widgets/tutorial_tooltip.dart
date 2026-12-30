@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:meditime/core/app_icons.dart';
+import 'package:meditime/l10n/generated/app_localizations.dart';
 import 'package:meditime/theme/app_theme.dart';
 
 /// Tooltip moderno y adaptable para el recorrido interactivo (Spotlight) de MedDue.
@@ -30,14 +31,14 @@ class TutorialTooltip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final effectiveAccent = accentColor ?? AppTheme.primaryColor;
-    final surfaceColor = isDark ? const Color(0xFF151C2C) : Colors.white;
-    final borderColor = (isDark ? Colors.white : Colors.black)
-        .withValues(alpha: isDark ? 0.12 : 0.07);
-    final titleColor = isDark ? Colors.white : const Color(0xFF0F172A);
-    final bodyColor =
-        isDark ? const Color(0xFFCBD5E1) : const Color(0xFF475569);
+    final palette = AppTheme.of(context);
+    final l10n = AppLocalizations.of(context);
+    final isDark = palette.isDark;
+    final effectiveAccent = accentColor ?? palette.primaryColor;
+    final surfaceColor = palette.cardColor;
+    final borderColor = palette.borderColor;
+    final titleColor = palette.primaryTextColor;
+    final bodyColor = palette.secondaryTextColor;
     final isLastStep = stepNumber >= totalSteps;
 
     // Evitar desbordamientos si totalSteps es grande en pantallas de 320px
@@ -51,7 +52,10 @@ class TutorialTooltip extends StatelessWidget {
         decoration: BoxDecoration(
           color: surfaceColor,
           borderRadius: BorderRadius.circular(22),
-          border: Border.all(color: borderColor, width: 1),
+          border: Border.all(
+            color: borderColor.withValues(alpha: palette.highContrast ? 1.0 : (isDark ? 0.85 : 0.7)),
+            width: palette.highContrast ? 1.5 : 1,
+          ),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withValues(alpha: isDark ? 0.42 : 0.14),
@@ -184,7 +188,9 @@ class TutorialTooltip extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        isLastStep ? '¡Listo!' : 'Siguiente',
+                        isLastStep
+                            ? (l10n?.commonDone ?? '¡Listo!')
+                            : (l10n?.commonNext ?? 'Siguiente'),
                         style: TextStyle(
                           color: effectiveAccent,
                           fontSize: 11.5,

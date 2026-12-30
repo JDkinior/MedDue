@@ -7,6 +7,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import 'package:meditime/core/app_icons.dart';
 import 'package:meditime/core/legal_content.dart';
+import 'package:meditime/l10n/generated/app_localizations.dart';
 import 'package:meditime/core/subscription_guard.dart';
 import 'package:meditime/models/caregiver_profile.dart';
 import 'package:meditime/notifiers/caregiver_notifier.dart';
@@ -77,7 +78,7 @@ class _OnboardingPageState extends State<OnboardingPage>
   // Paso: Propósito y sub-modo
   String _selectedPurpose = 'personal'; // 'personal' | 'cuidador' | 'animales'
   CaregiverModeType _selectedCaregiverType = CaregiverModeType.familiar;
-  String _selectedAnimalModeType = 'individual'; // 'individual' | 'clinica'
+  String _selectedAnimalModeType = 'individual'; // 'individual' | 'veterinaria'
 
   // Paso: Apariencia y comodidad (3 pantallas separadas)
   String _selectedThemeMode = 'system'; // 'system' | 'light' | 'dark'
@@ -325,9 +326,8 @@ class _OnboardingPageState extends State<OnboardingPage>
       _selectedThemeMode = prefNotifier.themeMode;
       _selectedCalendarFormat = prefNotifier.calendarFormat;
       _hideMedicineNameOnLockScreen = prefNotifier.hideMedicineNameOnLockScreen;
-      _selectedAnimalModeType = prefNotifier.animalModeType == 'clinica'
-          ? 'clinica'
-          : 'individual';
+      _selectedAnimalModeType =
+          PreferenceService.normalizeAnimalModeType(prefNotifier.animalModeType);
       _selectedCaregiverType =
           caregiverNotifier.modeType == CaregiverModeType.clinico
               ? CaregiverModeType.clinico
@@ -620,9 +620,11 @@ class _OnboardingPageState extends State<OnboardingPage>
       final isCaregiver = _selectedPurpose == 'cuidador';
       final isAnimal = _selectedPurpose == 'animales';
 
+      String effectiveAnimalTypeForSave = 'individual';
       if (isCaregiver && subscriptionNotifier.canUseCaregiverMode) {
         if (preferenceNotifier.isAnimalMode) {
           await preferenceNotifier.setAnimalMode(false, manageAlarms: false);
+          await caregiverNotifier.onAnimalModeToggled(false);
         }
         final effectiveCaregiverType = subscriptionNotifier.canUseCaregiverClinical
             ? _selectedCaregiverType
@@ -631,22 +633,29 @@ class _OnboardingPageState extends State<OnboardingPage>
         await caregiverNotifier.setCaregiverModeActive(true);
         caregiverNotifier.ensureActiveProfileForMode(isAnimalMode: false);
       } else if (isAnimal && subscriptionNotifier.canUseAnimalMode) {
-        await caregiverNotifier.setCaregiverModeActive(false);
-        final effectiveAnimalType = subscriptionNotifier.canUseAnimalClinic
-            ? _selectedAnimalModeType
+        if (caregiverNotifier.isCaregiverModeActive) {
+          await caregiverNotifier.setCaregiverModeActive(false);
+        }
+        effectiveAnimalTypeForSave = subscriptionNotifier.canUseAnimalClinic
+            ? PreferenceService.normalizeAnimalModeType(_selectedAnimalModeType)
             : 'individual';
-        await preferenceNotifier.setAnimalModeType(effectiveAnimalType);
+        await preferenceNotifier.setAnimalModeType(effectiveAnimalTypeForSave);
         await preferenceNotifier.setAnimalMode(true, manageAlarms: false);
         await caregiverNotifier.setModeType(CaregiverModeType.veterinario);
         caregiverNotifier.ensureActiveProfileForMode(
           isAnimalMode: true,
-          animalModeType: effectiveAnimalType,
+          animalModeType: effectiveAnimalTypeForSave,
         );
         await caregiverNotifier.onAnimalModeToggled(true);
       } else {
         // Personal (o sin suscripción activa para modos Pro)
-        await caregiverNotifier.setCaregiverModeActive(false);
-        await preferenceNotifier.setAnimalMode(false);
+        if (caregiverNotifier.isCaregiverModeActive) {
+          await caregiverNotifier.setCaregiverModeActive(false);
+        }
+        if (preferenceNotifier.isAnimalMode) {
+          await preferenceNotifier.setAnimalMode(false, manageAlarms: false);
+          await caregiverNotifier.onAnimalModeToggled(false);
+        }
         if (caregiverNotifier.modeType == CaregiverModeType.veterinario) {
           await caregiverNotifier.setModeType(CaregiverModeType.familiar);
         }
@@ -664,11 +673,12 @@ class _OnboardingPageState extends State<OnboardingPage>
         largeText: isSimplified,
         largeButtons: isSimplified,
         highContrast: isSimplified,
+        showCardBorder: isSimplified ? true : null,
         themeMode: _selectedThemeMode,
         calendarFormat: _selectedCalendarFormat,
         snoozeDuration: _selectedSnoozeDuration,
         hideMedicineNameOnLockScreen: _hideMedicineNameOnLockScreen,
-        animalModeType: _selectedAnimalModeType,
+        animalModeType: effectiveAnimalTypeForSave,
       );
 
       // Si cambió el modo de recordatorio y ya tenía medicamentos activos, reprogramar alarmas
@@ -726,9 +736,28 @@ class _OnboardingPageState extends State<OnboardingPage>
     final isDark = _effectiveIsDark(context);
     final targetAccent = _accentColorFor(_selectedPurpose, isDark);
     final disableAnimations = MediaQuery.disableAnimationsOf(context);
+    final prefs = context.read<PreferenceNotifier>();
     final effectiveTheme = isDark
-        ? AppTheme.getDarkTheme().copyWith(brightness: Brightness.dark)
-        : AppTheme.getLightTheme().copyWith(brightness: Brightness.light);
+        ? AppTheme.getDarkTheme(
+            highContrast: prefs.highContrast,
+            largeButtons: prefs.largeButtons,
+            showCardBorder: _selectedInterfaceStyle == 'simplified'
+                ? true
+                : prefs.showCardBorder,
+            isModern: _selectedInterfaceStyle == 'modern',
+            isAnimalMode: _selectedPurpose == 'animals',
+            isCaregiverMode: _selectedPurpose == 'caregiver',
+          ).copyWith(brightness: Brightness.dark)
+        : AppTheme.getLightTheme(
+            highContrast: prefs.highContrast,
+            largeButtons: prefs.largeButtons,
+            showCardBorder: _selectedInterfaceStyle == 'simplified'
+                ? true
+                : prefs.showCardBorder,
+            isModern: _selectedInterfaceStyle == 'modern',
+            isAnimalMode: _selectedPurpose == 'animals',
+            isCaregiverMode: _selectedPurpose == 'caregiver',
+          ).copyWith(brightness: Brightness.light);
 
     return PopScope(
       canPop: widget.isReconfiguring && !_isSaving,
@@ -1165,6 +1194,7 @@ class _OnboardingPageState extends State<OnboardingPage>
                     const SizedBox(width: 12),
                     Expanded(
                       child: RichText(
+                        textScaler: MediaQuery.textScalerOf(context),
                         text: TextSpan(
                           style: TextStyle(
                             fontSize: 12.2,
@@ -1312,8 +1342,9 @@ class _OnboardingPageState extends State<OnboardingPage>
             child: OnboardingStepHeader(
               accentColor: accentColor,
               onDarkBackground: true,
-              title: '¿Cómo te gustaría que te llamemos?',
-              subtitle:
+              title: AppLocalizations.of(context)?.onbNameTitle ??
+                  '¿Cómo te gustaría que te llamemos?',
+              subtitle: AppLocalizations.of(context)?.onbNameSubtitle ??
                   'Personalizaremos tus recordatorios, reportes y los saludos de tu asistente.',
             ),
           ),
@@ -1367,8 +1398,10 @@ class _OnboardingPageState extends State<OnboardingPage>
                   builder: (context, value, _) {
                     final trimmed = value.text.trim();
                     final greeting = trimmed.isEmpty
-                        ? 'Tu perfil en MedDue'
-                        : 'Hola, $trimmed';
+                        ? (AppLocalizations.of(context)?.onbProfileEmpty ??
+                            'Tu perfil en MedDue')
+                        : (AppLocalizations.of(context)?.onbProfileGreeting(trimmed) ??
+                            'Hola, $trimmed');
                     return AnimatedSwitcher(
                       duration: const Duration(milliseconds: 180),
                       child: Container(
@@ -1406,11 +1439,11 @@ class _OnboardingPageState extends State<OnboardingPage>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Padding(
-                  padding: EdgeInsets.only(left: 4, bottom: 8),
+                Padding(
+                  padding: const EdgeInsets.only(left: 4, bottom: 8),
                   child: Text(
-                    'Nombre o apodo',
-                    style: TextStyle(
+                    AppLocalizations.of(context)?.onbNameLabel ?? 'Nombre o apodo',
+                    style: const TextStyle(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w700,
                       color: Colors.white,
@@ -1468,7 +1501,8 @@ class _OnboardingPageState extends State<OnboardingPage>
             child: Align(
               alignment: Alignment.centerLeft,
               child: Text(
-                'Si iniciaste con Google, precargamos tu nombre automáticamente.',
+                AppLocalizations.of(context)?.onbNameGoogleHint ??
+                    'Si iniciaste con Google, precargamos tu nombre automáticamente.',
                 style: TextStyle(
                   fontSize: 11.5,
                   color: Colors.white.withValues(alpha: 0.80),
@@ -1633,7 +1667,7 @@ class _OnboardingPageState extends State<OnboardingPage>
                     icon: HugeIcons.strokeRoundedPawPrint,
                   ),
                   _SubModeOption(
-                    value: 'clinica',
+                    value: 'veterinaria',
                     label: 'Veterinaria',
                     icon: HugeIcons.strokeRoundedClinic,
                   ),
@@ -2804,7 +2838,7 @@ class _OnboardingPageState extends State<OnboardingPage>
         ? 'Uso Personal'
         : (_selectedPurpose == 'cuidador'
             ? 'Cuidador • ${_selectedCaregiverType == CaregiverModeType.clinico ? 'Clínico' : 'Familiar'}'
-            : 'Animales • ${_selectedAnimalModeType == 'clinica' ? 'Veterinaria' : 'Hogar'}');
+            : 'Animales • ${_selectedAnimalModeType == 'veterinaria' ? 'Veterinaria' : 'Hogar'}');
 
     final themeLabel = _selectedThemeMode == 'light'
         ? 'Claro'
@@ -3088,9 +3122,10 @@ class _OnboardingPageState extends State<OnboardingPage>
 
     final String label = isLastStep
         ? (widget.isReconfiguring
-            ? 'Guardar cambios'
-            : 'Comenzar a usar MedDue')
-        : 'Continuar';
+            ? (AppLocalizations.of(context)?.onbSaveChanges ?? 'Guardar cambios')
+            : (AppLocalizations.of(context)?.onbStartUsing ??
+                'Comenzar a usar MedDue'))
+        : (AppLocalizations.of(context)?.onbContinue ?? 'Continuar');
     final Color ctaBg = isDark
         ? ((isDisabled && !_isSaving)
             ? const Color(0xFF0F172A).withValues(alpha: 0.45)

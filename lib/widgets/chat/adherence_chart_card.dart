@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 
 import 'package:meditime/models/tratamiento.dart';
+import 'package:meditime/notifiers/preference_notifier.dart';
 
 import 'package:meditime/services/auth_service.dart';
 import 'package:meditime/services/firestore_service.dart';
@@ -13,10 +14,19 @@ import 'package:meditime/screens/reports/reportes_page.dart';
 import 'package:meditime/widgets/chat/chat_helpers.dart';
 import 'package:meditime/core/app_icons.dart';
 
-class AdherenceChartCard extends StatelessWidget {
+class AdherenceChartCard extends StatefulWidget {
   final Map<String, dynamic>? arguments;
 
   const AdherenceChartCard({super.key, this.arguments});
+
+  @override
+  State<AdherenceChartCard> createState() => _AdherenceChartCardState();
+}
+
+class _AdherenceChartCardState extends State<AdherenceChartCard> {
+  Stream<List<Tratamiento>>? _treatmentsStream;
+  String? _streamKey;
+  List<Tratamiento>? _cachedTreatments;
 
   ({
     DateTime startDate,
@@ -44,7 +54,7 @@ class AdherenceChartCard extends StatelessWidget {
       'nov',
       'dic',
     ];
-    final args = arguments ?? {};
+    final args = widget.arguments ?? {};
     final String? periodoType =
         args['periodo']?.toString().toLowerCase().trim();
     final dynamic diasRaw = args['dias'];
@@ -233,19 +243,21 @@ class AdherenceChartCard extends StatelessWidget {
   }
 
   /// Analyzes omission patterns by time of day
-  Map<String, String> _analyzeOmissionsPattern(
+  ({AppIconData icon, Color color, String title, String subtitle})
+  _analyzeOmissionsPattern(
     List<Tratamiento> tratamientos,
     int totalOmitidas,
     DateTime startDate,
     String periodLabel,
   ) {
     if (totalOmitidas == 0) {
-      return {
-        'icon': '🎉',
-        'title': '¡Gran constancia!',
-        'subtitle':
+      return (
+        icon: HugeIcons.strokeRoundedTrophy,
+        color: AppTheme.successColor,
+        title: '¡Gran constancia!',
+        subtitle:
             'No presentas omisiones registradas en el período evaluado.',
-      };
+      );
     }
 
     int morningOmissions = 0;
@@ -286,38 +298,43 @@ class AdherenceChartCard extends StatelessWidget {
 
     if (maxVal > 0) {
       if (maxVal == morningOmissions) {
-        return {
-          'icon': '🌅',
-          'title': 'Mayor omisión: Mañana',
-          'subtitle': 'Tip: Deja tu pastillero cerca del desayuno.',
-        };
+        return (
+          icon: HugeIcons.strokeRoundedSunCloud01,
+          color: const Color(0xFFF59E0B),
+          title: 'Mayor omisión: Mañana',
+          subtitle: 'Tip: Deja tu pastillero cerca del desayuno.',
+        );
       } else if (maxVal == afternoonOmissions) {
-        return {
-          'icon': '☀️',
-          'title': 'Mayor omisión: Tarde',
-          'subtitle': 'Tip: Activa recordatorios extra en ese horario.',
-        };
+        return (
+          icon: HugeIcons.strokeRoundedSun03,
+          color: const Color(0xFFF97316),
+          title: 'Mayor omisión: Tarde',
+          subtitle: 'Tip: Activa recordatorios extra en ese horario.',
+        );
       } else if (maxVal == nightOmissions) {
-        return {
-          'icon': '🌙',
-          'title': 'Mayor omisión: Noche',
-          'subtitle': 'Tip: Alarma 15 min antes de dormir.',
-        };
+        return (
+          icon: HugeIcons.strokeRoundedMoon02,
+          color: const Color(0xFF818CF8),
+          title: 'Mayor omisión: Noche',
+          subtitle: 'Tip: Alarma 15 min antes de dormir.',
+        );
       } else {
-        return {
-          'icon': '🌃',
-          'title': 'Mayor omisión: Madrugada',
-          'subtitle': 'Tip: Ajusta horarios para no interrumpir el sueño.',
-        };
+        return (
+          icon: HugeIcons.strokeRoundedAlarmClock,
+          color: const Color(0xFF60A5FA),
+          title: 'Mayor omisión: Madrugada',
+          subtitle: 'Tip: Ajusta horarios para no interrumpir el sueño.',
+        );
       }
     }
 
-    return {
-      'icon': '💡',
-      'title': 'Oportunidad de mejora',
-      'subtitle':
+    return (
+      icon: HugeIcons.strokeRoundedBulb,
+      color: const Color(0xFFF59E0B),
+      title: 'Oportunidad de mejora',
+      subtitle:
           'Registras $totalOmitidas dosis pendientes o no confirmadas en este período.',
-    };
+    );
   }
 
   @override
@@ -326,6 +343,11 @@ class AdherenceChartCard extends StatelessWidget {
     final firestoreService = context.watch<FirestoreService>();
     final user = authService.currentUser;
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    bool showBorder = false;
+    try {
+      final pref = Provider.of<PreferenceNotifier>(context);
+      showBorder = pref.showCardBorder || pref.highContrast;
+    } catch (_) {}
 
     if (user == null) {
       return Container(
@@ -340,13 +362,26 @@ class AdherenceChartCard extends StatelessWidget {
       );
     }
 
-    return StreamBuilder<List<Tratamiento>>(
-      stream: firestoreService.getMedicamentosStream(
+    final activeProfile = getActiveCaregiverProfile(context);
+    final newKey = '${user.uid}|${activeProfile?.id ?? "personal"}';
+    if (_streamKey != newKey || _treatmentsStream == null) {
+      _streamKey = newKey;
+      _cachedTreatments = null;
+      _treatmentsStream = firestoreService.getMedicamentosStream(
         user.uid,
-        getActiveCaregiverProfile(context),
-      ),
+        activeProfile,
+      );
+    }
+
+    return StreamBuilder<List<Tratamiento>>(
+      stream: _treatmentsStream,
+      initialData: _cachedTreatments,
       builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
+        if (snapshot.hasData) {
+          _cachedTreatments = snapshot.data;
+        }
+        if (snapshot.connectionState == ConnectionState.waiting &&
+            _cachedTreatments == null) {
           return const Center(
             child: Padding(
               padding: EdgeInsets.all(20.0),
@@ -354,7 +389,8 @@ class AdherenceChartCard extends StatelessWidget {
             ),
           );
         }
-        final allTreatments = snapshot.data ?? [];
+        final allTreatments =
+            snapshot.data ?? _cachedTreatments ?? const <Tratamiento>[];
         final tratamientos =
             allTreatments.where((t) => t.isActivo || !t.isFinalizado).toList();
 
@@ -900,15 +936,18 @@ size: 14,
                                 ? AppTheme.primaryColor.withValues(alpha: 0.06)
                                 : AppTheme.primaryColor.withValues(alpha: 0.04),
                         borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
-                          color: AppTheme.primaryColor.withValues(alpha: 0.12),
-                        ),
+                        border: showBorder
+                            ? Border.all(
+                                color: AppTheme.primaryColor.withValues(alpha: 0.25),
+                              )
+                            : null,
                       ),
                       child: Row(
                         children: [
-                          Text(
-                            omissionsInfo['icon']!,
-                            style: const TextStyle(fontSize: 22),
+                          AppIcon(
+                            icon: omissionsInfo.icon,
+                            color: omissionsInfo.color,
+                            size: 22,
                           ),
                           const SizedBox(width: 10),
                           Expanded(
@@ -916,7 +955,7 @@ size: 14,
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  omissionsInfo['title']!,
+                                  omissionsInfo.title,
                                   style: const TextStyle(
                                     fontSize: 12,
                                     fontWeight: FontWeight.bold,
@@ -924,7 +963,7 @@ size: 14,
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
-                                  omissionsInfo['subtitle']!,
+                                  omissionsInfo.subtitle,
                                   style: TextStyle(
                                     fontSize: 11,
                                     color: Colors.grey[500],
@@ -956,16 +995,17 @@ size: 14,
                                     ? const Color(0xFF1E1A12)
                                     : const Color(0xFFFFFBEB)),
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color:
-                              isGoodAdherence
-                                  ? (isDark
-                                      ? const Color(0xFF1A4028)
-                                      : const Color(0xFFBBF7D0))
-                                  : (isDark
-                                      ? const Color(0xFF3E3018)
-                                      : const Color(0xFFFDE68A)),
-                        ),
+                        border: showBorder
+                            ? Border.all(
+                                color: isGoodAdherence
+                                    ? (isDark
+                                        ? const Color(0xFF1A4028)
+                                        : const Color(0xFFBBF7D0))
+                                    : (isDark
+                                        ? const Color(0xFF3E3018)
+                                        : const Color(0xFFFDE68A)),
+                              )
+                            : null,
                       ),
                       child: Row(
                         children: [

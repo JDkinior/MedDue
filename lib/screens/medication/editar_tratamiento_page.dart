@@ -224,9 +224,12 @@ class _EditarTratamientoPageState extends State<EditarTratamientoPage> {
 
       if (activeTreatments.isEmpty) return true;
 
+      final interactionLang =
+          mounted ? Localizations.localeOf(context).languageCode : 'es';
       final checkResult = await geminiService.checkDrugInteractions(
         newDrugName: newDrugName,
         activeTreatments: activeTreatments,
+        language: interactionLang,
       );
 
       if (checkResult['hasInteraction'] == true && mounted) {

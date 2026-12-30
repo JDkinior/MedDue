@@ -62,12 +62,24 @@ void main() {
           'El Dr. Martínez indicó reposo en la Hab. 3 durante dos días completos. '
           'Recuerda tomar tu medicamento con bastante agua y sin saltarte la toma nocturna.';
 
-      final chunks = VoiceTextNormalizer.splitIntoSentences(input);
+      final chunks = VoiceTextNormalizer.splitIntoSentences(
+        input,
+        maxChunkLength: 100,
+      );
 
       expect(chunks.length, 2);
       expect(chunks.first, startsWith('El Dr. Martínez'));
       expect(chunks.first, contains('Hab. 3'));
       expect(chunks.last, startsWith('Recuerda tomar'));
+    });
+
+    test('keeps concise multi-sentence replies in one fluid chunk by default', () {
+      const preview =
+          'Hola, soy Midi, tu asistente de MedDue. '
+          'Así suena mi voz para ayudarte con tus medicamentos.';
+
+      final chunks = VoiceTextNormalizer.splitIntoSentences(preview);
+      expect(chunks.length, 1);
     });
 
     test('splits oversized single sentence under maxChunkLength', () {

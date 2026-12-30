@@ -8,6 +8,8 @@ import 'package:flutter/rendering.dart';
 
 import 'package:meditime/enums/view_state.dart';
 
+import 'package:meditime/core/stream_utils.dart';
+import 'package:meditime/models/caregiver_profile.dart';
 import 'package:meditime/models/tratamiento.dart';
 
 import 'package:meditime/widgets/estado_vista.dart';
@@ -945,6 +947,47 @@ class _ReportesPageState extends State<ReportesPage> {
 
 
 
+  Stream<List<Tratamiento>> _buildTreatmentsStream({
+    required FirestoreService firestoreService,
+    required String userId,
+    required bool isGeneralMode,
+    required List<CaregiverProfile> profiles,
+    required CaregiverProfile? activeProfile,
+  }) {
+    if (!isGeneralMode) {
+      return firestoreService.getMedicamentosStream(userId, activeProfile);
+    }
+    if (profiles.isEmpty) {
+      return Stream.value(const <Tratamiento>[]);
+    }
+    final streams = profiles
+        .map((profile) => firestoreService.getMedicamentosStream(userId, profile))
+        .toList();
+    return combineLatestLists(streams).map(
+      (lists) => lists.expand((list) => list).toList(),
+    );
+  }
+
+  List<Tratamiento>? _getCachedTreatments({
+    required FirestoreService firestoreService,
+    required String userId,
+    required bool isGeneralMode,
+    required List<CaregiverProfile> profiles,
+    required CaregiverProfile? activeProfile,
+  }) {
+    if (!isGeneralMode) {
+      return firestoreService.getCachedMedicamentos(userId, activeProfile);
+    }
+    if (profiles.isEmpty) return const <Tratamiento>[];
+    final combined = <Tratamiento>[];
+    for (final profile in profiles) {
+      final cached = firestoreService.getCachedMedicamentos(userId, profile);
+      if (cached == null) return null;
+      combined.addAll(cached);
+    }
+    return combined;
+  }
+
   @override
 
   Widget build(BuildContext context) {
@@ -965,11 +1008,19 @@ class _ReportesPageState extends State<ReportesPage> {
 
     final isManagedMode = caregiverNotifier.isCaregiverModeActive || isAnimal;
 
+    final isGeneralMode = isManagedMode && caregiverNotifier.isGeneralMode;
+
     final activeProfile = isManagedMode
 
         ? caregiverNotifier.getEffectiveActiveProfile(isAnimalMode: isAnimal)
 
         : null;
+
+    final managedProfiles = isAnimal
+
+        ? caregiverNotifier.managedProfiles.where((p) => p.isAnimal).toList()
+
+        : caregiverNotifier.managedProfiles.where((p) => !p.isAnimal).toList();
 
 
 
@@ -985,7 +1036,7 @@ class _ReportesPageState extends State<ReportesPage> {
 
         title: Text(
 
-          'Reporte de Adherencia',
+          AppLocalizations.of(context)?.appBarAdherenceReport ?? 'Reporte de Adherencia',
 
           style: TextStyle(fontWeight: FontWeight.bold, color: AppTheme.primaryTextColor, fontSize: 20),
 
@@ -1033,7 +1084,13 @@ class _ReportesPageState extends State<ReportesPage> {
 
 
 
-              final List<Tratamiento> tratamientos = await firestoreService.getMedicamentosStream(user!.uid, activeProfile).first;
+              final List<Tratamiento> tratamientos = await _buildTreatmentsStream(
+                firestoreService: firestoreService,
+                userId: user!.uid,
+                isGeneralMode: isGeneralMode,
+                profiles: managedProfiles,
+                activeProfile: activeProfile,
+              ).first;
 
               final dateRangePdf = _getDateRange();
 
@@ -1095,9 +1152,20 @@ class _ReportesPageState extends State<ReportesPage> {
 
               
 
+              final l10nPdf = context.mounted ? AppLocalizations.of(context) : null;
+              final langCodePdf = context.mounted
+                  ? Localizations.localeOf(context).languageCode
+                  : 'es';
+              final intervalTextPdf = switch (_selectedInterval) {
+                ReportInterval.semana => l10nPdf?.pdfIntervalWeek ?? 'SEMANA',
+                ReportInterval.mes => l10nPdf?.pdfIntervalMonth ?? 'MES',
+                ReportInterval.anio => l10nPdf?.pdfIntervalYear ?? 'AÑO',
+                ReportInterval.todo => l10nPdf?.pdfIntervalAll ?? 'HISTORIAL COMPLETO',
+              };
+
               await _pdfService.generateAndShowPdf(
 
-                intervalText: _selectedInterval.toString().split('.').last.toUpperCase(),
+                intervalText: intervalTextPdf,
 
                 tomadas: totalDosisTomadasGlobal,
 
@@ -1110,6 +1178,8 @@ class _ReportesPageState extends State<ReportesPage> {
                 tratamientos: tratamientosData,
 
                 chartImage: imageBytes,
+
+                languageCode: langCodePdf,
 
               );
 
@@ -1143,9 +1213,23 @@ class _ReportesPageState extends State<ReportesPage> {
 
                     child: StreamBuilder<List<Tratamiento>>(
 
-                    initialData: firestoreService.getCachedMedicamentos(user.uid, activeProfile),
+                    key: ValueKey('${isGeneralMode}_${activeProfile?.id}_${isManagedMode}_${isAnimal}_${managedProfiles.length}'),
 
-                    stream: firestoreService.getMedicamentosStream(user.uid, activeProfile),
+                    initialData: _getCachedTreatments(
+                      firestoreService: firestoreService,
+                      userId: user.uid,
+                      isGeneralMode: isGeneralMode,
+                      profiles: managedProfiles,
+                      activeProfile: activeProfile,
+                    ),
+
+                    stream: _buildTreatmentsStream(
+                      firestoreService: firestoreService,
+                      userId: user.uid,
+                      isGeneralMode: isGeneralMode,
+                      profiles: managedProfiles,
+                      activeProfile: activeProfile,
+                    ),
 
                     builder: (context, snapshot) {
 
@@ -1431,6 +1515,8 @@ class _ReportesPageState extends State<ReportesPage> {
 
     Widget _buildOverallAdherenceCard(double adherencia, int tomadas, int omitidas, int notificadas, int aplazadas) {
 
+    final l10n = AppLocalizations.of(context);
+
     final int total = tomadas + omitidas + notificadas + aplazadas;
 
     final hasData = total > 0;
@@ -1465,7 +1551,7 @@ class _ReportesPageState extends State<ReportesPage> {
 
           Text(
 
-            "Tu adherencia general",
+            l10n?.reportsOverallTitle ?? "Tu adherencia general",
 
             style: TextStyle(
 
@@ -1547,7 +1633,7 @@ class _ReportesPageState extends State<ReportesPage> {
 
                       Text(
 
-                        "Adherencia",
+                        l10n?.adherence ?? "Adherencia",
 
                         style: TextStyle(
 
@@ -1577,19 +1663,19 @@ class _ReportesPageState extends State<ReportesPage> {
 
                 children: [
 
-                  _buildAdherenceLegendItem("Tomadas", tomadas, AppTheme.successColor),
+                  _buildAdherenceLegendItem(l10n?.reportsTakenDoses ?? "Tomadas", tomadas, AppTheme.successColor),
 
                   const SizedBox(height: 8),
 
-                  _buildAdherenceLegendItem("Omitidas", omitidas, AppTheme.errorColor),
+                  _buildAdherenceLegendItem(l10n?.reportsSkippedDoses ?? "Omitidas", omitidas, AppTheme.errorColor),
 
                   const SizedBox(height: 8),
 
-                  _buildAdherenceLegendItem("Notificadas", notificadas, const Color(0xFFFFB703)),
+                  _buildAdherenceLegendItem(l10n?.reportsNotifiedDoses ?? "Notificadas", notificadas, const Color(0xFFFFB703)),
 
                   const SizedBox(height: 8),
 
-                  _buildAdherenceLegendItem("Aplazadas", aplazadas, Colors.orange),
+                  _buildAdherenceLegendItem(l10n?.reportsSnoozedDoses ?? "Aplazadas", aplazadas, Colors.orange),
 
                 ],
 
@@ -1693,6 +1779,7 @@ class _ReportesPageState extends State<ReportesPage> {
     int totalOmitidas = 0,
     int totalAplazadas = 0,
   }) {
+    final l10n = AppLocalizations.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     final String title;
@@ -1704,52 +1791,59 @@ class _ReportesPageState extends State<ReportesPage> {
 
     if (totalProgramadas == 0) {
       accentColor = AppTheme.primaryColor;
-      title = "Sin tomas en este período";
-      message = "No hay dosis programadas para el rango de fechas seleccionado.";
+      title = l10n?.reportsSuggestionEmptyTitle ?? "Sin tomas en este período";
+      message = l10n?.reportsSuggestionEmptyBody ??
+          "No hay dosis programadas para el rango de fechas seleccionado.";
       icon = HugeIcons.strokeRoundedCalendar04;
       bgColor = isDark ? const Color(0xFF141923) : const Color(0xFFF1F5F9);
       borderColor = isDark ? const Color(0xFF283244) : const Color(0xFFCBD5E1);
     } else if (adherence >= 95) {
       accentColor = AppTheme.successColor;
-      title = "Excelente adherencia";
-      message = "Mantienes una constancia óptima en tus tomas. ¡Sigue así!";
+      title = l10n?.reportsSuggestionExcellentTitle ?? "Excelente adherencia";
+      message = l10n?.reportsSuggestionExcellentBody ??
+          "Mantienes una constancia óptima en tus tomas. ¡Sigue así!";
       icon = HugeIcons.strokeRoundedCheckmarkCircle01;
       bgColor = isDark ? const Color(0xFF0F231B) : const Color(0xFFECFDF5);
       borderColor = isDark ? const Color(0xFF1E4B39) : const Color(0xFFA7F3D0);
     } else if (adherence >= 80) {
       accentColor = AppTheme.primaryColor;
-      title = "Buen progreso";
-      message = "Vas por buen camino. Asocia tus tomas a hábitos diarios para no olvidar ninguna.";
+      title = l10n?.reportsSuggestionGoodTitle ?? "Buen progreso";
+      message = l10n?.reportsSuggestionGoodBody ??
+          "Vas por buen camino. Asocia tus tomas a hábitos diarios para no olvidar ninguna.";
       icon = HugeIcons.strokeRoundedTrendingUp;
       bgColor = isDark ? const Color(0xFF131D31) : const Color(0xFFEFF6FF);
       borderColor = isDark ? const Color(0xFF233B6E) : const Color(0xFFBFDBFE);
     } else if (adherence >= 60) {
       accentColor = const Color(0xFFF59E0B);
-      title = "Atención con los horarios";
+      title = l10n?.reportsSuggestionWatchTitle ?? "Atención con los horarios";
       message = totalAplazadas >= 3
-          ? "Has aplazado varias dosis. Evalúa ajustar los horarios en tu receta."
-          : "Activa recordatorios 15 minutos antes de cada toma para tener tu medicamento listo.";
+          ? (l10n?.reportsSuggestionWatchSnoozeBody ??
+              "Has aplazado varias dosis. Evalúa ajustar los horarios en tu receta.")
+          : (l10n?.reportsSuggestionWatchReminderBody ??
+              "Activa recordatorios 15 minutos antes de cada toma para tener tu medicamento listo.");
       icon = HugeIcons.strokeRoundedBulb;
       bgColor = isDark ? const Color(0xFF231B0E) : const Color(0xFFFFFBEB);
       borderColor = isDark ? const Color(0xFF4D3815) : const Color(0xFFFDE68A);
     } else if (adherence >= 40) {
       accentColor = const Color(0xFFF97316);
-      title = "Dosis omitidas frecuentes";
-      message = "Has omitido varias tomas. Sube el volumen de tus alarmas para no perder efectividad.";
+      title = l10n?.reportsSuggestionMissedTitle ?? "Dosis omitidas frecuentes";
+      message = l10n?.reportsSuggestionMissedBody ??
+          "Has omitido varias tomas. Sube el volumen de tus alarmas para no perder efectividad.";
       icon = HugeIcons.strokeRoundedAlert02;
       bgColor = isDark ? const Color(0xFF26160F) : const Color(0xFFFFF7ED);
       borderColor = isDark ? const Color(0xFF542E1B) : const Color(0xFFFED7AA);
     } else {
       accentColor = AppTheme.errorColor;
-      title = "Baja adherencia";
-      message = "La mayoría de las dosis no se han registrado. Consulta a tu médico si tienes dificultades con el tratamiento.";
+      title = l10n?.reportsSuggestionLowTitle ?? "Baja adherencia";
+      message = l10n?.reportsSuggestionLowBody ??
+          "La mayoría de las dosis no se han registrado. Consulta a tu médico si tienes dificultades con el tratamiento.";
       icon = HugeIcons.strokeRoundedAlertCircle;
       bgColor = isDark ? const Color(0xFF261012) : const Color(0xFFFEF2F2);
       borderColor = isDark ? const Color(0xFF542025) : const Color(0xFFFECACA);
     }
 
     final isHighContrast = context.watch<PreferenceNotifier>().highContrast;
-    final showBorder = context.watch<PreferenceNotifier>().showCardBorder;
+    final showBorder = AppTheme.showCardBorderOf(context);
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -2411,7 +2505,7 @@ size: 20,
 
               borderRadius: BorderRadius.circular(16),
 
-              border: Border.all(color: AppTheme.borderColor),
+              border: AppTheme.cardBorderOf(context),
 
             ),
 

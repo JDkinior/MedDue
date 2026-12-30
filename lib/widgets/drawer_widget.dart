@@ -312,16 +312,20 @@ color: isDark ? const Color(0xFFBCA2F3) : const Color(0xFF8B62D4),
                   if (subscription.subscriptionPlanId ==
                       SubscriptionPlans.vetClinic.id) ...[
                     _buildSectionHeader(
-                      (subscription.organizationName ?? 'MI VETERINARIA')
+                      (subscription.organizationName ??
+                              (l10n?.drawerSectionMyVet ?? 'MI VETERINARIA'))
                           .toUpperCase(),
                       sectionHeaderColor,
                     ),
                     _DrawerTile(
                       icon: HugeIcons.strokeRoundedQrCode,
-                      title: 'Equipo Veterinario (QR / Enlace)',
+                      title: l10n?.drawerVetTeamTitle ??
+                          'Equipo Veterinario (QR / Enlace)',
                       subtitle: subscription.isSharedMember
-                          ? 'Ver plan compartido y salir'
-                          : 'Invita veterinarios o auxiliares',
+                          ? (l10n?.drawerVetTeamSubMember ??
+                              'Ver plan compartido y salir')
+                          : (l10n?.drawerVetTeamSubOwner ??
+                              'Invita veterinarios o auxiliares'),
                       iconColor: const Color(0xFF059669),
                       iconBgColor: const Color(0xFF059669)
                           .withValues(alpha: isDark ? 0.2 : 0.12),
@@ -342,8 +346,8 @@ color: isDark ? const Color(0xFFBCA2F3) : const Color(0xFF8B62D4),
                     ),
                     _DrawerTile(
                       icon: HugeIcons.strokeRoundedPawPrint,
-                      title: 'Pacientes Veterinarios',
-                      subtitle: 'Agregar, editar o dar de alta',
+                      title: l10n?.drawerVetPatientsTitle ?? 'Pacientes Veterinarios',
+                      subtitle: l10n?.drawerManageAnimalsSubtitle ?? 'Agregar, editar o dar de alta',
                       iconColor: const Color(0xFF059669),
                       iconBgColor: const Color(0xFF059669)
                           .withValues(alpha: isDark ? 0.2 : 0.12),
@@ -352,12 +356,19 @@ color: isDark ? const Color(0xFFBCA2F3) : const Color(0xFF8B62D4),
                         final nav = Navigator.of(context);
                         nav.pop();
                         if (!preferences.isAnimalMode) {
+                          if (caregiver.isCaregiverModeActive) {
+                            await caregiver.setCaregiverModeActive(false);
+                          }
                           await preferences.setAnimalModeType('veterinaria');
                           await preferences.setAnimalMode(true,
                               manageAlarms: false);
                           await caregiver
                               .setModeType(CaregiverModeType.veterinario);
                           await caregiver.onAnimalModeToggled(true);
+                          caregiver.ensureActiveProfileForMode(
+                            isAnimalMode: true,
+                            animalModeType: 'veterinaria',
+                          );
                         }
                         nav.push(
                           MaterialPageRoute(
@@ -370,8 +381,8 @@ color: isDark ? const Color(0xFFBCA2F3) : const Color(0xFF8B62D4),
                     ),
                     _DrawerTile(
                       icon: HugeIcons.strokeRoundedSlidersHorizontal,
-                      title: 'Alertas y Ajustes Veterinarios',
-                      subtitle: 'Avisos de dosis pendientes y boxes',
+                      title: l10n?.drawerVetAlertsTitle ?? 'Alertas y Ajustes Veterinarios',
+                      subtitle: l10n?.drawerVetAlertsSubtitle ?? 'Avisos de dosis pendientes y boxes',
                       iconColor: const Color(0xFF059669),
                       iconBgColor: const Color(0xFF059669)
                           .withValues(alpha: isDark ? 0.2 : 0.12),
@@ -389,16 +400,17 @@ color: isDark ? const Color(0xFFBCA2F3) : const Color(0xFF8B62D4),
                   ] else if (subscription.subscriptionPlanId ==
                       SubscriptionPlans.proFamily.id) ...[
                     _buildSectionHeader(
-                      (subscription.organizationName ?? 'MI FAMILIA')
+                      (subscription.organizationName ??
+                              (l10n?.drawerSectionMyFamily ?? 'MI FAMILIA'))
                           .toUpperCase(),
                       sectionHeaderColor,
                     ),
                     _DrawerTile(
                       icon: HugeIcons.strokeRoundedQrCode,
-                      title: 'Familia y Acceso (QR / Enlace)',
+                      title: l10n?.drawerFamilyAccessTitle ?? 'Familia y Acceso (QR / Enlace)',
                       subtitle: subscription.isSharedMember
-                          ? 'Ver grupo familiar y salir'
-                          : 'Invita familiares o edita alertas',
+                          ? (l10n?.drawerFamilyAccessSubMember ?? 'Ver grupo familiar y salir')
+                          : (l10n?.drawerFamilyAccessSubOwner ?? 'Invita familiares o edita alertas'),
                       iconColor: const Color(0xFF7C3AED),
                       iconBgColor: const Color(0xFF7C3AED)
                           .withValues(alpha: isDark ? 0.2 : 0.12),
@@ -419,8 +431,8 @@ color: isDark ? const Color(0xFFBCA2F3) : const Color(0xFF8B62D4),
                     ),
                     _DrawerTile(
                       icon: HugeIcons.strokeRoundedUserMultiple,
-                      title: 'Gestionar Familiares',
-                      subtitle: 'Pacientes, cuidadores y vínculos',
+                      title: l10n?.drawerManageFamilyTitle ?? 'Gestionar Familiares',
+                      subtitle: l10n?.drawerManageFamilySubtitle ?? 'Pacientes, cuidadores y vínculos',
                       iconColor: const Color(0xFF8B62D4),
                       iconBgColor: const Color(0xFF8B62D4)
                           .withValues(alpha: isDark ? 0.2 : 0.12),
@@ -437,6 +449,9 @@ color: isDark ? const Color(0xFFBCA2F3) : const Color(0xFF8B62D4),
                               .setModeType(CaregiverModeType.familiar);
                           await caregiver.setCaregiverModeActive(true);
                         }
+                        caregiver.ensureActiveProfileForMode(
+                          isAnimalMode: false,
+                        );
                         nav.push(
                           MaterialPageRoute(
                             builder: (_) => const ManageCaregiverProfilesPage(
@@ -448,8 +463,8 @@ color: isDark ? const Color(0xFFBCA2F3) : const Color(0xFF8B62D4),
                     ),
                     _DrawerTile(
                       icon: HugeIcons.strokeRoundedPawPrint,
-                      title: 'Mascotas en casa',
-                      subtitle: 'Cambiar a fichas de mascotas',
+                      title: l10n?.drawerHomePetsTitle ?? 'Mascotas en casa',
+                      subtitle: l10n?.drawerHomePetsSubtitle ?? 'Cambiar a fichas de mascotas',
                       iconColor: const Color(0xFF389E6A),
                       iconBgColor: const Color(0xFF389E6A)
                           .withValues(alpha: isDark ? 0.2 : 0.12),
@@ -457,12 +472,19 @@ color: isDark ? const Color(0xFFBCA2F3) : const Color(0xFF8B62D4),
                       onTap: () async {
                         final nav = Navigator.of(context);
                         nav.pop();
+                        if (caregiver.isCaregiverModeActive) {
+                          await caregiver.setCaregiverModeActive(false);
+                        }
                         await preferences.setAnimalModeType('individual');
                         await preferences.setAnimalMode(true,
                             manageAlarms: false);
                         await caregiver
                             .setModeType(CaregiverModeType.veterinario);
                         await caregiver.onAnimalModeToggled(true);
+                        caregiver.ensureActiveProfileForMode(
+                          isAnimalMode: true,
+                          animalModeType: 'individual',
+                        );
                         nav.push(
                           MaterialPageRoute(
                             builder: (_) => const ManageCaregiverProfilesPage(
@@ -474,8 +496,8 @@ color: isDark ? const Color(0xFFBCA2F3) : const Color(0xFF8B62D4),
                     ),
                     _DrawerTile(
                       icon: HugeIcons.strokeRoundedSlidersHorizontal,
-                      title: 'Alertas de Familia',
-                      subtitle: 'Seguimiento si olvidan una dosis',
+                      title: l10n?.drawerFamilyAlertsTitle ?? 'Alertas de Familia',
+                      subtitle: l10n?.drawerFamilyAlertsSubtitle ?? 'Seguimiento si olvidan una dosis',
                       iconColor: const Color(0xFF8B62D4),
                       iconBgColor: const Color(0xFF8B62D4)
                           .withValues(alpha: isDark ? 0.2 : 0.12),
@@ -495,17 +517,17 @@ color: isDark ? const Color(0xFFBCA2F3) : const Color(0xFF8B62D4),
                       (subscription.organizationName ??
                               (subscription.subscriptionPlanId ==
                                       SubscriptionPlans.hospitalEnterprise.id
-                                  ? 'MI HOSPITAL'
-                                  : 'MI CLÍNICA'))
+                                  ? (l10n?.drawerSectionMyHospital ?? 'MI HOSPITAL')
+                                  : (l10n?.drawerSectionMyClinic ?? 'MI CLÍNICA')))
                           .toUpperCase(),
                       sectionHeaderColor,
                     ),
                     _DrawerTile(
                       icon: HugeIcons.strokeRoundedQrCode,
-                      title: 'Equipo Médico (QR / Enlace)',
+                      title: l10n?.drawerMedicalTeamTitle ?? 'Equipo Médico (QR / Enlace)',
                       subtitle: subscription.isSharedMember
-                          ? 'Ver equipo compartido y salir'
-                          : 'Invita médicos o enfermeros/as',
+                          ? (l10n?.drawerMedicalTeamSubMember ?? 'Ver equipo compartido y salir')
+                          : (l10n?.drawerMedicalTeamSubOwner ?? 'Invita médicos o enfermeros/as'),
                       iconColor: subscription.activePlan.accentColor,
                       iconBgColor: subscription.activePlan.accentColor
                           .withValues(alpha: isDark ? 0.2 : 0.12),
@@ -526,8 +548,8 @@ color: isDark ? const Color(0xFFBCA2F3) : const Color(0xFF8B62D4),
                     ),
                     _DrawerTile(
                       icon: HugeIcons.strokeRoundedUserMultiple,
-                      title: 'Gestionar Pacientes',
-                      subtitle: 'Habitaciones, camas y tratamientos',
+                      title: l10n?.drawerManagePatients ?? 'Gestionar Pacientes',
+                      subtitle: l10n?.drawerManagePatientsSubtitle ?? 'Habitaciones, camas y tratamientos',
                       iconColor: subscription.activePlan.accentColor,
                       iconBgColor: subscription.activePlan.accentColor
                           .withValues(alpha: isDark ? 0.2 : 0.12),
@@ -545,6 +567,9 @@ color: isDark ? const Color(0xFFBCA2F3) : const Color(0xFF8B62D4),
                               .setModeType(CaregiverModeType.clinico);
                           await caregiver.setCaregiverModeActive(true);
                         }
+                        caregiver.ensureActiveProfileForMode(
+                          isAnimalMode: false,
+                        );
                         nav.push(
                           MaterialPageRoute(
                             builder: (_) => const ManageCaregiverProfilesPage(
@@ -556,8 +581,8 @@ color: isDark ? const Color(0xFFBCA2F3) : const Color(0xFF8B62D4),
                     ),
                     _DrawerTile(
                       icon: HugeIcons.strokeRoundedSlidersHorizontal,
-                      title: 'Alertas y Ajustes Clínicos',
-                      subtitle: 'Avisos de dosis pendientes y pisos',
+                      title: l10n?.drawerClinicalAlertsTitle ?? 'Alertas y Ajustes Clínicos',
+                      subtitle: l10n?.drawerClinicalAlertsSubtitle ?? 'Avisos de dosis pendientes y pisos',
                       iconColor: subscription.activePlan.accentColor,
                       iconBgColor: subscription.activePlan.accentColor
                           .withValues(alpha: isDark ? 0.2 : 0.12),
@@ -573,11 +598,14 @@ color: isDark ? const Color(0xFFBCA2F3) : const Color(0xFF8B62D4),
                       },
                     ),
                   ] else if (subscription.canUseAnimalHome) ...[
-                    _buildSectionHeader('MASCOTA EN CASA', sectionHeaderColor),
+                    _buildSectionHeader(
+                      l10n?.drawerSectionHomePet ?? 'MASCOTA EN CASA',
+                      sectionHeaderColor,
+                    ),
                     _DrawerTile(
                       icon: HugeIcons.strokeRoundedPawPrint,
-                      title: 'Mi Mascota',
-                      subtitle: 'Activa o configura tu mascota en casa',
+                      title: l10n?.drawerMyPetTitle ?? 'Mi Mascota',
+                      subtitle: l10n?.drawerMyPetSubtitle ?? 'Activa o configura tu mascota en casa',
                       iconColor: const Color(0xFF389E6A),
                       iconBgColor: const Color(0xFF389E6A)
                           .withValues(alpha: isDark ? 0.2 : 0.12),
@@ -617,7 +645,8 @@ color: isDark ? const Color(0xFFBCA2F3) : const Color(0xFF8B62D4),
                 _DrawerTile(
                   icon: HugeIcons.strokeRoundedGraduationCap,
                   title: l10n?.drawerTutorial ?? 'Tutorial',
-                  subtitle: 'Recorrido guiado, modos y funciones Pro',
+                  subtitle: l10n?.drawerTutorialGuidedSubtitle ??
+                      'Recorrido guiado, modos y funciones Pro',
                   iconColor: themeIconColor,
                   iconBgColor: themeIconBgColor,
                   isDark: isDark,
@@ -628,18 +657,19 @@ color: isDark ? const Color(0xFFBCA2F3) : const Color(0xFF8B62D4),
                     }
                   },
                 ),
-                _DrawerTile(
-                  icon: HugeIcons.strokeRoundedRobot01,
-                  title: l10n?.drawerChatbot ?? 'Chatbot MedDue',
-                  subtitle: l10n?.drawerChatbotSubtitle ?? 'Asistente inteligente',
-                  iconColor: themeIconColor,
-                  iconBgColor: themeIconBgColor,
-                  isDark: isDark,
-                  onTap: () {
-                    Navigator.pop(context);
-                    Navigator.pushNamed(context, ChatBotScreen.routeName);
-                  },
-                ),
+                if (!preferences.simplifiedInterface)
+                  _DrawerTile(
+                    icon: HugeIcons.strokeRoundedRobot01,
+                    title: l10n?.drawerChatbot ?? 'Chatbot MedDue',
+                    subtitle: l10n?.drawerChatbotSubtitle ?? 'Asistente inteligente',
+                    iconColor: themeIconColor,
+                    iconBgColor: themeIconBgColor,
+                    isDark: isDark,
+                    onTap: () {
+                      Navigator.pop(context);
+                      Navigator.pushNamed(context, ChatBotScreen.routeName);
+                    },
+                  ),
 
                 Divider(height: 24, thickness: 1, color: dividerColor),
 
@@ -660,7 +690,7 @@ color: isDark ? const Color(0xFFBCA2F3) : const Color(0xFF8B62D4),
                   child: FutureBuilder<PackageInfo>(
                     future: _packageInfoFuture,
                     builder: (context, snapshot) {
-                      final version = snapshot.hasData ? snapshot.data!.version : '2.30.0';
+                      final version = snapshot.hasData ? snapshot.data!.version : '2.40.0';
                       return Text(
                         'MedDue v$version',
                         style: TextStyle(

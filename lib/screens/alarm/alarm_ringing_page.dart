@@ -9,6 +9,7 @@ import 'package:meditime/services/preference_service.dart';
 import 'package:meditime/services/system_settings_service.dart';
 import 'package:meditime/services/alarm_sound_service.dart';
 import 'package:meditime/theme/app_theme.dart';
+import 'package:meditime/core/l10n_helper.dart';
 import 'package:meditime/core/app_icons.dart';
 
 class AlarmRingingPage extends StatefulWidget {
@@ -24,6 +25,8 @@ class AlarmRingingPage extends StatefulWidget {
   final int? notificationId;
   final bool isTest;
   final String? profileId;
+  final bool isAnimal;
+  final String? species;
 
   const AlarmRingingPage({
     super.key,
@@ -39,6 +42,8 @@ class AlarmRingingPage extends StatefulWidget {
     this.notificationId,
     this.isTest = false,
     this.profileId,
+    this.isAnimal = false,
+    this.species,
   });
 
   @override
@@ -54,6 +59,9 @@ class _AlarmRingingPageState extends State<AlarmRingingPage>
   Timer? _clockTimer;
   DateTime _now = DateTime.now();
   int _snoozeMinutes = 10;
+  bool _hideMedName = false;
+  bool _revealMedName = false;
+  bool _includeLocation = true;
   bool _isProcessing = false;
   bool _actionCompleted = false;
 
@@ -64,16 +72,13 @@ class _AlarmRingingPageState extends State<AlarmRingingPage>
     // Activar visibilidad sobre la pantalla de bloqueo y encender pantalla
     SystemSettingsService.setLockScreenVisibility(true);
 
-    // NOTA: NO re-iniciar AlarmSoundService.startAlarm() aquí.
-    // El sonido ya fue iniciado por alarmCallbackLogic en segundo plano.
-    // Re-iniciarlo aquí causaba que el sonido volviera después de ser
-    // detenido por el callback cuando el usuario tocaba la notificación.
-    if (widget.isTest) {
-      AlarmSoundService.startAlarm();
-    }
+    // Coordinate audio fallback safely: AlarmSoundService ignores duplicate calls
+    // if already playing, and ensures real alarms are never silent when fallback
+    // notifications triggered without channel audio.
+    AlarmSoundService.startAlarm();
     
-    // Cargar duración de aplazamiento configurada
-    _loadSnoozeDuration();
+    // Cargar preferencias de aplazamiento y privacidad
+    _loadAlarmPreferences();
 
     // Actualizar reloj cada segundo
     _clockTimer = Timer.periodic(const Duration(seconds: 1), (_) {
@@ -99,12 +104,19 @@ class _AlarmRingingPageState extends State<AlarmRingingPage>
     );
   }
 
-  Future<void> _loadSnoozeDuration() async {
+  Future<void> _loadAlarmPreferences() async {
     try {
-      final mins = await PreferenceService().getSnoozeDuration();
+      final prefs = PreferenceService();
+      final mins = await prefs.getSnoozeDuration();
+      final hideName = await prefs.getHideMedicineNameOnLockScreen(reload: false);
+      final includeLoc = widget.isAnimal
+          ? await prefs.getAnimalIncludeLocation(reload: false)
+          : await prefs.getCaregiverIncludeLocation(reload: false);
       if (mounted) {
         setState(() {
           _snoozeMinutes = mins;
+          _hideMedName = hideName;
+          _includeLocation = includeLoc;
         });
       }
     } catch (_) {}
@@ -340,10 +352,12 @@ class _AlarmRingingPageState extends State<AlarmRingingPage>
 
   @override
   Widget build(BuildContext context) {
-    final formattedTime = DateFormat('hh:mm').format(_now);
-    final formattedPeriod = DateFormat('a').format(_now).toUpperCase();
-    final formattedDate =
-        DateFormat("EEEE, d 'de' MMMM", 'es_ES').format(_now);
+    final dateLocale = resolveDateLocale(context);
+    final l10n = resolveAppLocalizations(Localizations.maybeLocaleOf(context)?.languageCode);
+    final formattedTime = DateFormat('hh:mm', dateLocale).format(_now);
+    final formattedPeriod = DateFormat('a', dateLocale).format(_now).toUpperCase();
+    final formattedDate = DateFormat.MMMMEEEEd(dateLocale).format(_now);
+    final showMasked = _hideMedName && !_revealMedName;
 
     final bool hasPatient =
         widget.pacienteNombre != null && widget.pacienteNombre!.isNotEmpty;
@@ -381,9 +395,15 @@ class _AlarmRingingPageState extends State<AlarmRingingPage>
             ),
           ),
           child: SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-              child: Column(
+            child: LayoutBuilder(
+              builder: (context, constraints) => SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    minHeight: (constraints.maxHeight - 32).clamp(0.0, double.infinity),
+                  ),
+                  child: IntrinsicHeight(
+                    child: Column(
                 children: [
                   // Encabezado superior
                   Row(
@@ -410,15 +430,18 @@ color: Color(0xFF60A5FA),
 size: 16,
 ),
                             const SizedBox(width: 6),
-                            Text(
-                              widget.isTest
-                                  ? 'PRUEBA DE MODO ALARMA'
-                                  : 'MEDDUE • HORA DE MEDICAMENTO',
-                              style: const TextStyle(
-                                color: Color(0xFF93C5FD),
-                                fontSize: 11,
-                                fontWeight: FontWeight.bold,
-                                letterSpacing: 1.2,
+                            Flexible(
+                              child: Text(
+                                widget.isTest
+                                    ? l10n.alarmRingingTestBadge
+                                    : l10n.alarmRingingBadge,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  color: Color(0xFF93C5FD),
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                  letterSpacing: 1.2,
+                                ),
                               ),
                             ),
                           ],
@@ -432,22 +455,24 @@ size: 16,
                   // Reloj digital grande
                   Column(
                     children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        crossAxisAlignment: CrossAxisAlignment.baseline,
-                        textBaseline: TextBaseline.alphabetic,
-                        children: [
-                          Text(
-                            formattedTime,
-                            style: const TextStyle(
-                              fontSize: 68,
-                              fontWeight: FontWeight.w800,
-                              color: Colors.white,
-                              letterSpacing: -2,
-                              height: 1.0,
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.baseline,
+                          textBaseline: TextBaseline.alphabetic,
+                          children: [
+                            Text(
+                              formattedTime,
+                              style: const TextStyle(
+                                fontSize: 68,
+                                fontWeight: FontWeight.w800,
+                                color: Colors.white,
+                                letterSpacing: -2,
+                                height: 1.0,
+                              ),
                             ),
-                          ),
-                          const SizedBox(width: 8),
+                            const SizedBox(width: 8),
                           Text(
                             formattedPeriod,
                             style: const TextStyle(
@@ -457,6 +482,7 @@ size: 16,
                             ),
                           ),
                         ],
+                      ),
                       ),
                       const SizedBox(height: 6),
                       Text(
@@ -551,9 +577,12 @@ color: Colors.white,
                     decoration: BoxDecoration(
                       color: Colors.white.withValues(alpha: 0.07),
                       borderRadius: BorderRadius.circular(24),
-                      border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.12),
-                      ),
+                      border: AppTheme.showCardBorderOf(context)
+                          ? Border.all(
+                              color: Colors.white.withValues(alpha: 0.45),
+                              width: 1.2,
+                            )
+                          : null,
                       boxShadow: [
                         BoxShadow(
                           color: Colors.black.withValues(alpha: 0.3),
@@ -565,7 +594,9 @@ color: Colors.white,
                     child: Column(
                       children: [
                         Text(
-                          widget.nombreMedicamento,
+                          showMasked
+                              ? l10n.privacyHiddenMedTitle
+                              : widget.nombreMedicamento,
                           textAlign: TextAlign.center,
                           style: const TextStyle(
                             fontSize: 22,
@@ -574,26 +605,55 @@ color: Colors.white,
                             letterSpacing: 0.2,
                           ),
                         ),
-                        const SizedBox(height: 8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 5,
-                          ),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF2563EB).withValues(alpha: 0.2),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Text(
-                            'Dosis: ${widget.dosisPorToma} ${widget.presentacion}',
-                            style: const TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
-                              color: Color(0xFF93C5FD),
+                        if (_hideMedName) ...[
+                          const SizedBox(height: 6),
+                          TextButton.icon(
+                            onPressed: () {
+                              setState(() => _revealMedName = !_revealMedName);
+                            },
+                            icon: AppIcon(
+                              icon: showMasked
+                                  ? HugeIcons.strokeRoundedView
+                                  : HugeIcons.strokeRoundedEyeOff,
+                              size: 16,
+                              color: const Color(0xFF93C5FD),
+                            ),
+                            label: Text(
+                              showMasked
+                                  ? l10n.alarmRevealMedName
+                                  : l10n.alarmHideMedName,
+                              style: const TextStyle(
+                                color: Color(0xFF93C5FD),
+                                fontSize: 13,
+                              ),
                             ),
                           ),
-                        ),
-                        if (hasPatient) ...[
+                        ],
+                        if (!showMasked) ...[
+                          const SizedBox(height: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF2563EB).withValues(alpha: 0.2),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Text(
+                              l10n.alarmDoseBadge(
+                                '${widget.dosisPorToma}',
+                                widget.presentacion,
+                              ),
+                              style: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                                color: Color(0xFF93C5FD),
+                              ),
+                            ),
+                          ),
+                        ],
+                        if (hasPatient && !showMasked) ...[
                           const SizedBox(height: 10),
                           Container(
                             padding: const EdgeInsets.symmetric(
@@ -607,17 +667,22 @@ color: Colors.white,
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                const AppIcon(
-icon: HugeIcons.strokeRoundedUser,
-size: 14,
-color: Color(0xFFCBD5E1),
-),
+                                AppIcon(
+                                  icon: widget.isAnimal
+                                      ? HugeIcons.strokeRoundedPawPrint
+                                      : HugeIcons.strokeRoundedUser,
+                                  size: 14,
+                                  color: const Color(0xFFCBD5E1),
+                                ),
                                 const SizedBox(width: 4),
-                                Text(
-                                  '${widget.pacienteNombre}${widget.habitacion != null && widget.habitacion!.isNotEmpty ? ' • Hab. ${widget.habitacion}' : ''}',
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    color: Color(0xFFCBD5E1),
+                                Flexible(
+                                  child: Text(
+                                    '${widget.pacienteNombre}${(_includeLocation && widget.habitacion != null && widget.habitacion!.isNotEmpty) ? ' • ${widget.isAnimal ? l10n.alarmLocationBoxShort(widget.habitacion!) : l10n.alarmLocationRoomShort(widget.habitacion!)}' : ''}',
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      color: Color(0xFFCBD5E1),
+                                    ),
                                   ),
                                 ),
                               ],
@@ -655,20 +720,22 @@ size: 48,
                     )
                   else ...[
                     // Botón principal: TOMAR
-                    SizedBox(
-                      width: double.infinity,
-                      height: 58,
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        minWidth: double.infinity,
+                        minHeight: AppTheme.largeButtonsOf(context) ? 64 : 58,
+                      ),
                       child: ElevatedButton.icon(
                         onPressed: _isProcessing ? null : _handleTomar,
                         icon: const AppIcon(
-icon: HugeIcons.strokeRoundedCheckmarkCircle01,
-size: 24,
-color: Colors.white,
-),
-                        label: const Text(
-                          'Tomar Dosis',
+                          icon: HugeIcons.strokeRoundedCheckmarkCircle01,
+                          size: 24,
+                          color: Colors.white,
+                        ),
+                        label: Text(
+                          l10n.alarmActionTake,
                           style: TextStyle(
-                            fontSize: 17,
+                            fontSize: AppTheme.largeButtonsOf(context) ? 18 : 17,
                             fontWeight: FontWeight.bold,
                             color: Colors.white,
                             letterSpacing: 0.4,
@@ -691,19 +758,21 @@ color: Colors.white,
                     // Fila de botones secundarios: APLAZAR y OMITIR
                     Row(
                       children: [
-                        // Botón Aplazar
                         Expanded(
-                          child: SizedBox(
-                            height: 48,
+                          child: ConstrainedBox(
+                            constraints: BoxConstraints(
+                              minHeight: AppTheme.largeButtonsOf(context) ? 56 : 48,
+                            ),
                             child: OutlinedButton.icon(
                               onPressed: _isProcessing ? null : _handleAplazar,
                               icon: const AppIcon(
-icon: HugeIcons.strokeRoundedNotificationSnooze01,
-size: 18,
-color: Color(0xFFFBBF24),
-),
+                                icon: HugeIcons.strokeRoundedNotificationSnooze01,
+                                size: 18,
+                                color: Color(0xFFFBBF24),
+                              ),
                               label: Text(
-                                'Aplazar ($_snoozeMinutes min)',
+                                l10n.alarmActionSnooze('$_snoozeMinutes'),
+                                textAlign: TextAlign.center,
                                 style: const TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w600,
@@ -726,20 +795,21 @@ color: Color(0xFFFBBF24),
                           ),
                         ),
                         const SizedBox(width: 12),
-                        // Botón Omitir
                         Expanded(
-                          child: SizedBox(
-                            height: 48,
+                          child: ConstrainedBox(
+                            constraints: BoxConstraints(
+                              minHeight: AppTheme.largeButtonsOf(context) ? 56 : 48,
+                            ),
                             child: OutlinedButton.icon(
                               onPressed: _isProcessing ? null : _handleOmitir,
                               icon: const AppIcon(
-icon: HugeIcons.strokeRoundedCancel01,
-size: 18,
-color: Color(0xFFF87171),
-),
-                              label: const Text(
-                                'Omitir',
-                                style: TextStyle(
+                                icon: HugeIcons.strokeRoundedCancel01,
+                                size: 18,
+                                color: Color(0xFFF87171),
+                              ),
+                              label: Text(
+                                l10n.alarmActionSkip,
+                                style: const TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w600,
                                   color: Color(0xFFF87171),
@@ -766,6 +836,9 @@ color: Color(0xFFF87171),
 
                   const Spacer(flex: 1),
                 ],
+                    ),
+                  ),
+                ),
               ),
             ),
           ),

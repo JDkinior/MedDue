@@ -61,12 +61,13 @@ class DurationSelector extends StatelessWidget {
                     final numero = int.tryParse(value) ?? 0;
                     onDuracionNumeroChanged(numero);
                   },
-                  decoration: AppInputDecoration.withHint(
-                    esIndefinido ? '' : '29'
+                  decoration: AppInputDecoration.withHintFor(
+                    context,
+                    esIndefinido ? '' : '29',
                   ).copyWith(
                     fillColor: esIndefinido
                         ? (isDark ? const Color(0xFF2A2D3C) : Colors.grey[100])
-                        : AppTheme.cardColor,
+                        : AppTheme.of(context).cardColor,
                   ),
                 ),
               ),
@@ -76,7 +77,7 @@ class DurationSelector extends StatelessWidget {
                 flex: 3,
                 child: DropdownButtonFormField<String>(
                   initialValue: esIndefinido ? 'Indefinido' : duracionUnidad.displayName,
-                  decoration: AppInputDecoration.standard,
+                  decoration: AppInputDecoration.standardFor(context),
                   items: [
                     ...DurationUnit.values.map((unit) => 
                       DropdownMenuItem<String>(

@@ -154,10 +154,12 @@ class AuthService {
   }
 
   /// Elimina permanentemente la cuenta del usuario en Firebase Auth y todos sus datos en Firestore.
-  /// Cumple estrictamente con la directiva obligatoria de Google Play Store sobre eliminación de cuenta.
+  /// Verifica que la autenticación sea reciente ANTES de borrar cualquier dato en Firestore o local,
+  /// evitando pérdida irreversible de información si Firebase exige `requires-recent-login`.
   Future<Result<void>> deleteAccount({
     required ProfileNotifier profileNotifier,
     String? currentPassword,
+    bool reauthenticated = false,
   }) async {
     try {
       final user = _auth.currentUser;
@@ -165,6 +167,7 @@ class AuthService {
         return const Result.failure('No hay ninguna sesión activa.');
       }
       final userId = user.uid;
+      var hasFreshAuth = reauthenticated;
 
       // 1. Reautenticar si se suministró contraseña de correo
       if (currentPassword != null && user.email != null) {
@@ -174,43 +177,54 @@ class AuthService {
             password: currentPassword,
           );
           await user.reauthenticateWithCredential(cred);
+          hasFreshAuth = true;
         } catch (e) {
           debugPrint('Error reautenticando con contraseña en deleteAccount: $e');
           return const Result.failure('Contraseña incorrecta. Por favor, verifica tus credenciales.');
         }
       }
 
-      // 2. Cancelar y revocar alarmas y notificaciones
+      // 2. Comprobar que el inicio de sesión sea reciente ANTES de destruir datos
+      if (!hasFreshAuth) {
+        final lastSignIn = user.metadata.lastSignInTime;
+        final isRecent = lastSignIn != null &&
+            DateTime.now().difference(lastSignIn) < const Duration(minutes: 4);
+        if (!isRecent) {
+          return const Result.failure('REQUIRES_RECENT_LOGIN');
+        }
+      }
+
+      // 3. Cancelar y revocar alarmas y notificaciones
       try {
         await _signOutUseCase.execute(userId);
       } catch (e) {
         debugPrint('Aviso al cancelar alarmas en deleteAccount: $e');
       }
 
-      // 3. Eliminar todos los datos del usuario en Firestore (medicamentos, subcolecciones, chats, perfil)
+      // 4. Eliminar todos los datos del usuario en Firestore (medicamentos, subcolecciones, chats, invitaciones, perfil)
       try {
         await FirestoreService().deleteUserData(userId);
       } catch (e) {
         debugPrint('Aviso al eliminar datos en Firestore en deleteAccount: $e');
       }
 
-      // 4. Limpiar preferencias locales, caché y widgets nativos (Derecho al Olvido total)
+      // 5. Limpiar preferencias locales, caché, FLAG_SECURE y widgets nativos (Derecho al Olvido total)
       try {
         await PreferenceService().clearAllUserData(userId);
         await WidgetService.clearWidgetData();
       } catch (_) {}
 
-      // 5. Limpiar el estado de ProfileNotifier
+      // 6. Limpiar el estado de ProfileNotifier
       profileNotifier.clearProfile(userId: userId);
 
-      // 6. Desconectar de Google Sign-In si aplica
+      // 7. Desconectar de Google Sign-In si aplica
       try {
         if (await _googleSignIn.isSignedIn()) {
           await _googleSignIn.disconnect();
         }
       } catch (_) {}
 
-      // 7. Eliminar definitivamente el usuario de Firebase Authentication
+      // 8. Eliminar definitivamente el usuario de Firebase Authentication
       await user.delete();
 
       return const Result.success(null);

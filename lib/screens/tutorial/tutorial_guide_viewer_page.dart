@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:meditime/core/app_icons.dart';
+import 'package:meditime/l10n/generated/app_localizations.dart';
 import 'package:meditime/screens/tutorial/tutorial_models.dart';
 import 'package:meditime/services/auth_service.dart';
 import 'package:meditime/services/preference_service.dart';
+import 'package:meditime/theme/app_theme.dart';
 
 /// Visor interactivo deslizable para cada módulo de tutorial de MedDue.
 class TutorialGuideViewerPage extends StatefulWidget {
@@ -209,8 +211,10 @@ class _TutorialGuideViewerPageState extends State<TutorialGuideViewerPage> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       if (_isLastPage && widget.onPrimaryAction != null) ...[
-                        SizedBox(
-                          height: 48,
+                        ConstrainedBox(
+                          constraints: BoxConstraints(
+                            minHeight: AppTheme.largeButtonsOf(context) ? 56 : 48,
+                          ),
                           child: ElevatedButton.icon(
                             onPressed: _handlePrimaryAction,
                             icon: const AppIcon(
@@ -256,20 +260,16 @@ class _TutorialGuideViewerPageState extends State<TutorialGuideViewerPage> {
                                 icon: AppIcon(
                                   icon: HugeIcons.strokeRoundedArrowLeft01,
                                   size: 16,
-                                  color: isDark
-                                      ? const Color(0xFFCBD5E1)
-                                      : const Color(0xFF475569),
+                                  color: AppTheme.of(context).secondaryTextColor,
                                 ),
                                 label: Text(
-                                  'Anterior',
+                                  AppLocalizations.of(context)?.tutorialGuidePrevious ?? 'Anterior',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
                                     fontSize: 13,
                                     fontWeight: FontWeight.w700,
-                                    color: isDark
-                                        ? const Color(0xFFCBD5E1)
-                                        : const Color(0xFF475569),
+                                    color: AppTheme.of(context).secondaryTextColor,
                                   ),
                                 ),
                               ),
@@ -278,8 +278,10 @@ class _TutorialGuideViewerPageState extends State<TutorialGuideViewerPage> {
                             const SizedBox(width: 8),
                           const SizedBox(width: 8),
                           Flexible(
-                            child: SizedBox(
-                              height: 46,
+                            child: ConstrainedBox(
+                              constraints: BoxConstraints(
+                                minHeight: AppTheme.largeButtonsOf(context) ? 54 : 46,
+                              ),
                               child: ElevatedButton.icon(
                                 onPressed: _isLastPage
                                     ? _finish
@@ -291,13 +293,13 @@ class _TutorialGuideViewerPageState extends State<TutorialGuideViewerPage> {
                                   size: 16,
                                   color: _isLastPage &&
                                           widget.onPrimaryAction != null
-                                      ? (isDark
-                                          ? Colors.white
-                                          : const Color(0xFF0F172A))
+                                      ? AppTheme.of(context).primaryTextColor
                                       : Colors.white,
                                 ),
                                 label: Text(
-                                  _isLastPage ? '¡Entendido!' : 'Siguiente',
+                                  _isLastPage
+                                      ? (AppLocalizations.of(context)?.tutorialGuideGotIt ?? '¡Entendido!')
+                                      : (AppLocalizations.of(context)?.commonNext ?? 'Siguiente'),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
@@ -305,24 +307,18 @@ class _TutorialGuideViewerPageState extends State<TutorialGuideViewerPage> {
                                     fontWeight: FontWeight.w800,
                                     color: _isLastPage &&
                                             widget.onPrimaryAction != null
-                                        ? (isDark
-                                            ? Colors.white
-                                            : const Color(0xFF0F172A))
+                                        ? AppTheme.of(context).primaryTextColor
                                         : Colors.white,
                                   ),
                                 ),
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: _isLastPage &&
                                           widget.onPrimaryAction != null
-                                      ? (isDark
-                                          ? const Color(0xFF1E293B)
-                                          : const Color(0xFFE2E8F0))
+                                      ? AppTheme.of(context).surfaceColor
                                       : accent,
                                   foregroundColor: _isLastPage &&
                                           widget.onPrimaryAction != null
-                                      ? (isDark
-                                          ? Colors.white
-                                          : const Color(0xFF0F172A))
+                                      ? AppTheme.of(context).primaryTextColor
                                       : Colors.white,
                                   elevation: 0,
                                   padding: const EdgeInsets.symmetric(
@@ -360,12 +356,13 @@ class _TutorialSlideView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final titleColor = isDark ? Colors.white : const Color(0xFF0F172A);
-    final bodyColor =
-        isDark ? const Color(0xFFCBD5E1) : const Color(0xFF475569);
-    final cardBg = isDark ? const Color(0xFF131A2A) : Colors.white;
-    final cardBorder = (isDark ? Colors.white : Colors.black)
-        .withValues(alpha: isDark ? 0.10 : 0.06);
+    final palette = AppTheme.of(context);
+    final titleColor = palette.primaryTextColor;
+    final bodyColor = palette.secondaryTextColor;
+    final cardBg = palette.cardColor;
+    final cardBorder = palette.borderColor.withValues(
+      alpha: palette.highContrast ? 1.0 : (isDark ? 0.8 : 0.65),
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

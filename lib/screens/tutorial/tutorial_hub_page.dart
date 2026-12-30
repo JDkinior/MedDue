@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:meditime/core/app_icons.dart';
+import 'package:meditime/l10n/generated/app_localizations.dart';
 import 'package:meditime/models/subscription_plan.dart';
 import 'package:meditime/notifiers/caregiver_notifier.dart';
 import 'package:meditime/notifiers/preference_notifier.dart';
@@ -60,8 +61,9 @@ class _TutorialHubPageState extends State<TutorialHubPage> {
     required bool isAnimalMode,
     required bool isCaregiverActive,
     required SubscriptionNotifier sub,
+    required String languageCode,
   }) {
-    final all = TutorialCatalog.buildModules();
+    final all = TutorialCatalog.buildModules(languageCode: languageCode);
     final core = all.firstWhere((m) => m.id == TutorialModuleId.core);
     final caregiver = all.firstWhere((m) => m.id == TutorialModuleId.caregiver);
     final animals = all.firstWhere((m) => m.id == TutorialModuleId.animals);
@@ -183,11 +185,14 @@ class _TutorialHubPageState extends State<TutorialHubPage> {
     final sub = context.watch<SubscriptionNotifier>();
     final caregiver = context.watch<CaregiverNotifier>();
     final prefs = context.watch<PreferenceNotifier>();
+    final l10n = AppLocalizations.of(context);
+    final langCode = Localizations.localeOf(context).languageCode;
 
     final modules = _orderedModules(
       isAnimalMode: prefs.isAnimalMode,
       isCaregiverActive: caregiver.isCaregiverModeActive,
       sub: sub,
+      languageCode: langCode,
     );
     final completedCount = _completedModules.length;
     final progress = (completedCount / modules.length).clamp(0.0, 1.0);
@@ -197,7 +202,7 @@ class _TutorialHubPageState extends State<TutorialHubPage> {
       backgroundColor: AppTheme.backgroundColor,
       appBar: ModernAppBar(
         child: AppBar(
-          title: const Text('Tutoriales y Guías'),
+          title: Text(l10n?.tutorialHubTitle ?? 'Tutoriales y Guías'),
           centerTitle: true,
           elevation: 0,
           backgroundColor: Colors.transparent,
@@ -249,7 +254,7 @@ class _TutorialHubPageState extends State<TutorialHubPage> {
                         child: Text(
                           sub.isPremium
                               ? sub.activePlan.name
-                              : 'Plan Gratuito',
+                              : (l10n?.tutorialFreePlanBadge ?? 'Plan Gratuito'),
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 11,
@@ -259,7 +264,11 @@ class _TutorialHubPageState extends State<TutorialHubPage> {
                       ),
                       if (!_loadingProgress)
                         Text(
-                          '$completedCount de ${modules.length} guías completadas',
+                          l10n?.tutorialGuidesCompleted(
+                                '$completedCount',
+                                '${modules.length}',
+                              ) ??
+                              '$completedCount de ${modules.length} guías completadas',
                           style: TextStyle(
                             color: Colors.white.withValues(alpha: 0.90),
                             fontSize: 11.5,
@@ -269,9 +278,10 @@ class _TutorialHubPageState extends State<TutorialHubPage> {
                     ],
                   ),
                   const SizedBox(height: 12),
-                  const Text(
-                    'Aprende a sacar el máximo provecho de MedDue',
-                    style: TextStyle(
+                  Text(
+                    l10n?.tutorialHeroTitle ??
+                        'Aprende a sacar el máximo provecho de MedDue',
+                    style: const TextStyle(
                       color: Colors.white,
                       fontSize: 19,
                       fontWeight: FontWeight.w800,
@@ -305,7 +315,8 @@ class _TutorialHubPageState extends State<TutorialHubPage> {
                         color: heroAccent,
                       ),
                       label: Text(
-                        'Iniciar recorrido en pantalla',
+                        l10n?.tutorialStartTourButton ??
+                            'Iniciar recorrido en pantalla',
                         style: TextStyle(
                           color: heroAccent,
                           fontSize: 13.5,
@@ -330,7 +341,7 @@ class _TutorialHubPageState extends State<TutorialHubPage> {
             Padding(
               padding: const EdgeInsets.only(left: 4, bottom: 10),
               child: Text(
-                'Guías por funcionalidad',
+                l10n?.tutorialGuidesByFeature ?? 'Guías por funcionalidad',
                 style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w800,
@@ -357,10 +368,11 @@ class _TutorialHubPageState extends State<TutorialHubPage> {
               String? badgeText;
               Color badgeColor = module.accentColor;
               if (isCompleted) {
-                badgeText = 'Completado';
+                badgeText = l10n?.tutorialBadgeCompleted ?? 'Completado';
                 badgeColor = const Color(0xFF059669);
               } else if (isActiveInPlan) {
-                badgeText = 'Activo en tu plan';
+                badgeText =
+                    l10n?.tutorialBadgeActiveInPlan ?? 'Activo en tu plan';
                 badgeColor = module.accentColor;
               } else if (isLockedPro) {
                 badgeText = 'Pro';
@@ -456,7 +468,10 @@ class _TutorialHubPageState extends State<TutorialHubPage> {
                                 ),
                                 const SizedBox(height: 6),
                                 Text(
-                                  '${module.slides.length} pasos',
+                                  l10n?.tutorialStepsCount(
+                                        '${module.slides.length}',
+                                      ) ??
+                                      '${module.slides.length} pasos',
                                   style: TextStyle(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w700,

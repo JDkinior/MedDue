@@ -36,7 +36,7 @@ void main() {
         calendarFormat: 'biweekly',
         snoozeDuration: 15,
         hideMedicineNameOnLockScreen: true,
-        animalModeType: 'clinica',
+        animalModeType: 'veterinaria',
       );
 
       expect(notifications, equals(1));
@@ -51,7 +51,7 @@ void main() {
       expect(notifier.calendarFormat, equals('biweekly'));
       expect(notifier.snoozeDuration, equals(15));
       expect(notifier.hideMedicineNameOnLockScreen, isTrue);
-      expect(notifier.animalModeType, equals('clinica'));
+      expect(notifier.animalModeType, equals('veterinaria'));
 
       // Verifica persistencia real en SharedPreferences
       expect(await service.getReminderMode(), equals(DoseReminderMode.active));
@@ -64,7 +64,17 @@ void main() {
       expect(await service.getCalendarFormat(), equals('biweekly'));
       expect(await service.getSnoozeDuration(), equals(15));
       expect(await service.getHideMedicineNameOnLockScreen(), isTrue);
-      expect(await service.getAnimalModeType(), equals('clinica'));
+      expect(await service.getAnimalModeType(), equals('veterinaria'));
+    });
+
+    test('normalizes legacy clinica animalModeType to veterinaria', () async {
+      SharedPreferences.setMockInitialValues({
+        'animal_mode_type': 'clinica',
+      });
+      final service = PreferenceService();
+      expect(await service.getAnimalModeType(), equals('veterinaria'));
+      await service.saveAnimalModeType('clinica');
+      expect(await service.getAnimalModeType(), equals('veterinaria'));
     });
 
     test('remains backwards compatible when optional parameters are omitted',

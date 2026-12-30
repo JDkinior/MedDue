@@ -25,6 +25,20 @@ rules_version = '2';
 //   - active: bool (required)
 //   - createdAt: string (ISO) (required, immutable, max 64 chars)
 //
+// Collection: /midi_feedback_reports/{reportId}
+// Document ID: auto-generated report ID
+// Fields (write-only inbox for authenticated users):
+//   - userId: string (required, 1..128 chars, must match creator UID)
+//   - category: string (required, enum: incorrect_info | dose_error | voice_issue | app_bug | other)
+//   - comment: string (required, max 1000 chars)
+//   - midiMessage: string (required, 1..2000 chars)
+//   - userPrompt: string (required, max 1000 chars)
+//   - appMode: string (required, 1..40 chars)
+//   - appVersion: string (required, 1..40 chars)
+//   - platform: string (required, 1..30 chars)
+//   - status: string (required, must equal 'new')
+//   - createdAt: timestamp (required, must equal request.time)
+//
 // ===============================================================
 
 service cloud.firestore {
@@ -95,6 +109,58 @@ service cloud.firestore {
           (data.expiresAt is string && data.expiresAt.size() <= 64)) &&
         data.active is bool &&
         data.createdAt is string && data.createdAt.size() > 0 && data.createdAt.size() <= 64;
+    }
+
+    function isValidMidiFeedbackReport(data) {
+      return data.keys().hasOnly([
+          'userId',
+          'category',
+          'comment',
+          'midiMessage',
+          'userPrompt',
+          'appMode',
+          'appVersion',
+          'platform',
+          'status',
+          'createdAt'
+        ]) &&
+        data.keys().hasAll([
+          'userId',
+          'category',
+          'comment',
+          'midiMessage',
+          'userPrompt',
+          'appMode',
+          'appVersion',
+          'platform',
+          'status',
+          'createdAt'
+        ]) &&
+        data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.category is string && data.category in [
+          'incorrect_info',
+          'dose_error',
+          'voice_issue',
+          'app_bug',
+          'other'
+        ] &&
+        data.comment is string && data.comment.size() <= 1000 &&
+        data.midiMessage is string && data.midiMessage.size() >= 1 && data.midiMessage.size() <= 2000 &&
+        data.userPrompt is string && data.userPrompt.size() <= 1000 &&
+        data.appMode is string && data.appMode.size() >= 1 && data.appMode.size() <= 40 &&
+        data.appVersion is string && data.appVersion.size() >= 1 && data.appVersion.size() <= 40 &&
+        data.platform is string && data.platform.size() >= 1 && data.platform.size() <= 30 &&
+        data.status is string && data.status == 'new' &&
+        data.createdAt is timestamp && data.createdAt == request.time;
+    }
+
+    match /midi_feedback_reports/{reportId} {
+      // Buzón de solo escritura para usuarios autenticados; lectura únicamente en Firebase Console
+      allow create: if isAuthenticated() &&
+        isValidMidiFeedbackReport(request.resource.data) &&
+        request.resource.data.userId == request.auth.uid;
+
+      allow read, update, delete: if false;
     }
 
     match /subscription_invites/{code} {

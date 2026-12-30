@@ -5,6 +5,7 @@ import 'package:meditime/theme/app_theme.dart';
 import 'package:meditime/widgets/modern_app_bar.dart';
 import 'package:meditime/widgets/modern_content_fade.dart';
 import 'package:meditime/widgets/settings/settings_widgets.dart';
+import 'package:meditime/l10n/generated/app_localizations.dart';
 import 'package:meditime/core/app_icons.dart';
 
 class DisenoAparienciaPage extends StatefulWidget {
@@ -30,37 +31,41 @@ class _DisenoAparienciaPageState extends State<DisenoAparienciaPage> {
 
   Future<void> _onThemeModeChanged(String newValue) async {
     final preferenceNotifier = context.read<PreferenceNotifier>();
+    final l10n = AppLocalizations.of(context);
     if (preferenceNotifier.themeMode == newValue) return;
     await preferenceNotifier.setThemeMode(newValue);
-    _showFeedback('Modo de pantalla actualizado.');
+    _showFeedback(l10n?.appearanceThemeSaved ?? 'Tema guardado.');
   }
 
   Future<void> _onCalendarFormatChanged(String? newValue) async {
     if (newValue == null) return;
     final preferenceNotifier = context.read<PreferenceNotifier>();
+    final l10n = AppLocalizations.of(context);
     if (preferenceNotifier.calendarFormat == newValue) return;
     await preferenceNotifier.setCalendarFormat(newValue);
-    _showFeedback('Diseño de calendario guardado.');
+    _showFeedback(l10n?.appearanceCalendarSaved ?? 'Diseño de calendario guardado.');
   }
 
   Future<void> _onInterfaceStyleChanged(String? newValue) async {
     if (newValue == null) return;
     final preferenceNotifier = context.read<PreferenceNotifier>();
+    final l10n = AppLocalizations.of(context);
     if (preferenceNotifier.interfaceStyle == newValue) return;
     await preferenceNotifier.setInterfaceStyle(newValue);
-    _showFeedback('Estilo de navegación guardado.');
+    _showFeedback(l10n?.appearanceInterfaceSaved ?? 'Estilo de navegación guardado.');
   }
 
   @override
   Widget build(BuildContext context) {
     final palette = AppTheme.of(context);
+    final l10n = AppLocalizations.of(context);
     final preferenceNotifier = context.watch<PreferenceNotifier>();
 
     return Scaffold(
       backgroundColor: palette.backgroundColor,
       appBar: ModernAppBar(
         child: AppBar(
-          title: const Text('Diseño y Apariencia'),
+          title: Text(l10n?.appearanceTitle ?? 'Diseño y Apariencia'),
           centerTitle: true,
           elevation: 0,
           backgroundColor: Colors.transparent,
@@ -73,19 +78,20 @@ class _DisenoAparienciaPageState extends State<DisenoAparienciaPage> {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
                 children: [
-                  const SettingsSectionHeader(
-                    title: 'Tema y Navegación',
+                  SettingsSectionHeader(
+                    title: l10n?.appearanceSectionThemeNav ?? 'Tema y Navegación',
                     topPadding: 0,
                   ),
 
                   SettingsCardWrapper(
-                    title: 'Modo de pantalla',
-                    subtitle: 'Adapta el brillo de la aplicación al día, la noche o tu teléfono.',
+                    title: l10n?.appearanceScreenModeTitle ?? 'Modo de pantalla',
+                    subtitle: l10n?.appearanceScreenModeSubtitle ??
+                        'Adapta el brillo de la aplicación al día, la noche o tu teléfono.',
                     child: Row(
                       children: [
                         SettingsVisualOptionCard(
-                          title: 'Claro',
-                          subtitle: 'Modo diurno',
+                          title: l10n?.appearanceThemeLight ?? 'Claro',
+                          subtitle: l10n?.appearanceThemeLightDesc ?? 'Modo diurno',
                           preview: const AppIcon(
 icon: HugeIcons.strokeRoundedSun03,
 color: Colors.orange,
@@ -96,8 +102,8 @@ size: 28,
                         ),
                         const SizedBox(width: 10),
                         SettingsVisualOptionCard(
-                          title: 'Oscuro',
-                          subtitle: 'Modo nocturno',
+                          title: l10n?.appearanceThemeDark ?? 'Oscuro',
+                          subtitle: l10n?.appearanceThemeDarkDesc ?? 'Modo nocturno',
                           preview: const AppIcon(
 icon: HugeIcons.strokeRoundedMoon02,
 color: Colors.amber,
@@ -108,8 +114,8 @@ size: 28,
                         ),
                         const SizedBox(width: 10),
                         SettingsVisualOptionCard(
-                          title: 'Sistema',
-                          subtitle: 'Automático',
+                          title: l10n?.appearanceThemeSystem ?? 'Sistema',
+                          subtitle: l10n?.appearanceThemeSystemDesc ?? 'Automático',
                           preview: const AppIcon(
 icon: HugeIcons.strokeRoundedSunCloud01,
 color: Colors.blue,
@@ -123,13 +129,14 @@ size: 28,
                   ),
 
                   SettingsCardWrapper(
-                    title: 'Estilo de navegación',
-                    subtitle: 'Selecciona el diseño de la barra inferior y cabeceras.',
+                    title: l10n?.appearanceNavStyleTitle ?? 'Estilo de navegación',
+                    subtitle: l10n?.appearanceNavStyleSubtitle ??
+                        'Selecciona el diseño de la barra inferior y cabeceras.',
                     child: Row(
                       children: [
                         SettingsVisualOptionCard(
-                          title: 'Clásica',
-                          subtitle: 'Barra tradicional',
+                          title: l10n?.appearanceNavClassic ?? 'Clásica',
+                          subtitle: l10n?.appearanceNavClassicDesc ?? 'Barra tradicional',
                           preview: _buildClassicPreview(
                             palette: palette,
                             isSelected: preferenceNotifier.interfaceStyle == 'classic',
@@ -139,8 +146,8 @@ size: 28,
                         ),
                         const SizedBox(width: 12),
                         SettingsVisualOptionCard(
-                          title: 'Moderna',
-                          subtitle: 'Cápsula flotante',
+                          title: l10n?.appearanceNavModern ?? 'Moderna',
+                          subtitle: l10n?.appearanceNavModernDesc ?? 'Cápsula flotante',
                           preview: _buildModernPreview(
                             palette: palette,
                             isSelected: preferenceNotifier.interfaceStyle == 'modern',
@@ -152,22 +159,23 @@ size: 28,
                     ),
                   ),
 
-                  const SettingsSectionHeader(
-                    title: 'Distribución y Efectos',
+                  SettingsSectionHeader(
+                    title: l10n?.appearanceSectionLayout ?? 'Distribución y Efectos',
                     topPadding: 8,
                   ),
 
                   SettingsCardWrapper(
-                    title: 'Vista de calendario',
-                    subtitle: 'Elige cuántos días visualizar simultáneamente en Inicio.',
+                    title: l10n?.appearanceCalendarViewTitle ?? 'Vista de calendario',
+                    subtitle: l10n?.appearanceCalendarViewSubtitle ??
+                        'Elige cuántos días visualizar simultáneamente en el Calendario.',
                     child: Row(
                       children: [
                         _buildCalendarOptionCard(
                           palette: palette,
                           preferenceNotifier: preferenceNotifier,
                           id: 'weekly',
-                          title: 'Semanal',
-                          subtitle: '1 fila',
+                          title: l10n?.appearanceCalendarWeekly ?? 'Semanal',
+                          subtitle: l10n?.appearanceCalendarWeeklyDesc ?? '1 fila',
                           previewRows: 1,
                         ),
                         const SizedBox(width: 10),
@@ -175,8 +183,8 @@ size: 28,
                           palette: palette,
                           preferenceNotifier: preferenceNotifier,
                           id: 'biweekly',
-                          title: 'Quincenal',
-                          subtitle: '2 filas',
+                          title: l10n?.appearanceCalendarBiweekly ?? 'Quincenal',
+                          subtitle: l10n?.appearanceCalendarBiweeklyDesc ?? '2 filas',
                           previewRows: 2,
                         ),
                         const SizedBox(width: 10),
@@ -184,8 +192,8 @@ size: 28,
                           palette: palette,
                           preferenceNotifier: preferenceNotifier,
                           id: 'monthly',
-                          title: 'Mensual',
-                          subtitle: 'Completo',
+                          title: l10n?.appearanceCalendarMonthly ?? 'Mensual',
+                          subtitle: l10n?.appearanceCalendarMonthlyDesc ?? 'Completo',
                           previewRows: 4,
                         ),
                       ],
@@ -193,19 +201,23 @@ size: 28,
                   ),
 
                   SettingsSwitchTileCard(
-                    title: 'Difuminado suave al hacer scroll',
+                    title: l10n?.appearanceScrollFadeTitle ?? 'Difuminado suave al hacer scroll',
                     description: preferenceNotifier.interfaceStyle == 'modern'
-                        ? 'Atenúa suavemente los extremos superior e inferior de las listas para evitar cortes abruptos.'
-                        : 'Atenúa los extremos al desplazarse (este efecto es visible cuando usas el estilo de navegación Moderna).',
+                        ? (l10n?.appearanceScrollFadeDescModern ??
+                            'Atenúa suavemente los extremos superior e inferior de las listas para evitar cortes abruptos.')
+                        : (l10n?.appearanceScrollFadeDescClassic ??
+                            'Atenúa los extremos al desplazarse (este efecto es visible cuando usas el estilo de navegación Moderna).'),
                     value: preferenceNotifier.enableScrollFade,
                     icon: HugeIcons.strokeRoundedColors,
                     activeColor: palette.primaryColor,
                     onChanged: (val) async {
+                      final loc = AppLocalizations.of(context);
                       await preferenceNotifier.setEnableScrollFade(val);
+                      if (!mounted) return;
                       _showFeedback(
                         val
-                            ? 'Difuminado de scroll activado.'
-                            : 'Difuminado de scroll desactivado.',
+                            ? (loc?.appearanceScrollFadeEnabledSnack ?? 'Difuminado de scroll activado.')
+                            : (loc?.appearanceScrollFadeDisabledSnack ?? 'Difuminado de scroll desactivado.'),
                       );
                     },
                   ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:meditime/core/l10n_helper.dart';
 import 'package:meditime/services/preference_service.dart';
 import 'package:meditime/services/system_settings_service.dart';
 import 'package:meditime/services/notification_service.dart';
@@ -6,6 +7,10 @@ import 'package:meditime/services/widget_service.dart';
 
 class PreferenceNotifier extends ChangeNotifier {
   final PreferenceService _preferenceService;
+
+  bool _isDisposed = false;
+  int _mutationEpoch = 0;
+  Future<void> _modeOpQueue = Future<void>.value();
 
   bool _isLoading = true;
   bool get isLoading => _isLoading;
@@ -108,47 +113,105 @@ class PreferenceNotifier extends ChangeNotifier {
     loadPreferences();
   }
 
+  void _safeNotify() {
+    if (!_isDisposed) {
+      notifyListeners();
+    }
+  }
+
+  Future<T> _enqueueModeOp<T>(Future<T> Function() action) {
+    final prev = _modeOpQueue;
+    final next = prev.then((_) => action());
+    _modeOpQueue = next.then<void>((_) {}, onError: (_) {});
+    return next;
+  }
+
+  @override
+  void dispose() {
+    _isDisposed = true;
+    super.dispose();
+  }
+
   Future<void> loadPreferences() async {
+    final startEpoch = _mutationEpoch;
     _isLoading = true;
-    notifyListeners();
+    _safeNotify();
 
     await _preferenceService.reload();
 
-    _reminderMode = await _preferenceService.getReminderMode(reload: false);
-    _notificationModeActive = _reminderMode == DoseReminderMode.active;
-    _snoozeDuration = await _preferenceService.getSnoozeDuration(reload: false);
-    _calendarFormat = await _preferenceService.getCalendarFormat(reload: false);
-    _interfaceStyle = await _preferenceService.getInterfaceStyle(reload: false);
-    _enableScrollFade = await _preferenceService.getEnableScrollFade(reload: false);
-    _themeMode = await _preferenceService.getThemeMode(reload: false);
-    _languageCode = await _preferenceService.getLanguageCode(reload: false);
+    final reminderMode = await _preferenceService.getReminderMode(reload: false);
+    final snoozeDuration = await _preferenceService.getSnoozeDuration(reload: false);
+    final calendarFormat = await _preferenceService.getCalendarFormat(reload: false);
+    final interfaceStyle = await _preferenceService.getInterfaceStyle(reload: false);
+    final enableScrollFade = await _preferenceService.getEnableScrollFade(reload: false);
+    final themeMode = await _preferenceService.getThemeMode(reload: false);
+    final languageCode = await _preferenceService.getLanguageCode(reload: false);
 
-    _highContrast = await _preferenceService.getHighContrast(reload: false);
-    _largeText = await _preferenceService.getLargeText(reload: false);
-    _largeButtons = await _preferenceService.getLargeButtons(reload: false);
-    _simplifiedInterface = await _preferenceService.getSimplifiedInterface(reload: false);
-    _showCardBorder = await _preferenceService.getShowCardBorder(reload: false);
-    _hideMedicineNameOnLockScreen = await _preferenceService.getHideMedicineNameOnLockScreen(reload: false);
-    _secureScreen = await _preferenceService.getSecureScreen(reload: false);
-    if (_secureScreen) {
-      await SystemSettingsService.setSecureScreen(true);
+    final highContrast = await _preferenceService.getHighContrast(reload: false);
+    final largeText = await _preferenceService.getLargeText(reload: false);
+    final largeButtons = await _preferenceService.getLargeButtons(reload: false);
+    final simplifiedInterface = await _preferenceService.getSimplifiedInterface(reload: false);
+    final showCardBorder = await _preferenceService.getShowCardBorder(reload: false);
+    final hideMedicineNameOnLockScreen =
+        await _preferenceService.getHideMedicineNameOnLockScreen(reload: false);
+    final secureScreen = await _preferenceService.getSecureScreen(reload: false);
+    final isAnimalMode = await _preferenceService.getAnimalModeActive(reload: false);
+    final animalModeType = await _preferenceService.getAnimalModeType(reload: false);
+
+    final alarmSoundType = await _preferenceService.getAlarmSoundType(reload: false);
+    final alarmSoundTitle = await _preferenceService.getAlarmSoundTitle(reload: false);
+    final alarmSoundUri = await _preferenceService.getAlarmSoundUri(reload: false);
+    final alarmSoundResource = await _preferenceService.getAlarmSoundResource(reload: false);
+
+    final midiVoiceName = await _preferenceService.getMidiVoiceName(reload: false);
+    final midiVoiceLocale = await _preferenceService.getMidiVoiceLocale(reload: false);
+    final midiVoiceSpeed = await _preferenceService.getMidiVoiceSpeed(reload: false);
+    final midiVoiceAutoRead = await _preferenceService.getMidiVoiceAutoRead(reload: false);
+    final midiResponseStyle = await _preferenceService.getMidiResponseStyle(reload: false);
+
+    if (_isDisposed) return;
+
+    // If any mutation ran concurrently while loading from disk, do not overwrite
+    // the newer in-memory values with stale snapshot data.
+    if (_mutationEpoch == startEpoch) {
+      _reminderMode = reminderMode;
+      _notificationModeActive = _reminderMode == DoseReminderMode.active;
+      _snoozeDuration = snoozeDuration;
+      _calendarFormat = calendarFormat;
+      _interfaceStyle = interfaceStyle;
+      _enableScrollFade = enableScrollFade;
+      _themeMode = themeMode;
+      _languageCode = languageCode;
+
+      _highContrast = highContrast;
+      _largeText = largeText;
+      _largeButtons = largeButtons;
+      _simplifiedInterface = simplifiedInterface;
+      _showCardBorder = showCardBorder;
+      _hideMedicineNameOnLockScreen = hideMedicineNameOnLockScreen;
+      _secureScreen = secureScreen;
+      if (_secureScreen) {
+        try {
+          await SystemSettingsService.setSecureScreen(true);
+        } catch (_) {}
+      }
+      _isAnimalMode = isAnimalMode;
+      _animalModeType = PreferenceService.normalizeAnimalModeType(animalModeType);
+
+      _alarmSoundType = alarmSoundType;
+      _alarmSoundTitle = alarmSoundTitle;
+      _alarmSoundUri = alarmSoundUri;
+      _alarmSoundResource = alarmSoundResource;
+
+      _midiVoiceName = midiVoiceName;
+      _midiVoiceLocale = midiVoiceLocale;
+      _midiVoiceSpeed = midiVoiceSpeed;
+      _midiVoiceAutoRead = midiVoiceAutoRead;
+      _midiResponseStyle = midiResponseStyle;
     }
-    _isAnimalMode = await _preferenceService.getAnimalModeActive(reload: false);
-    _animalModeType = await _preferenceService.getAnimalModeType(reload: false);
-
-    _alarmSoundType = await _preferenceService.getAlarmSoundType(reload: false);
-    _alarmSoundTitle = await _preferenceService.getAlarmSoundTitle(reload: false);
-    _alarmSoundUri = await _preferenceService.getAlarmSoundUri(reload: false);
-    _alarmSoundResource = await _preferenceService.getAlarmSoundResource(reload: false);
-
-    _midiVoiceName = await _preferenceService.getMidiVoiceName(reload: false);
-    _midiVoiceLocale = await _preferenceService.getMidiVoiceLocale(reload: false);
-    _midiVoiceSpeed = await _preferenceService.getMidiVoiceSpeed(reload: false);
-    _midiVoiceAutoRead = await _preferenceService.getMidiVoiceAutoRead(reload: false);
-    _midiResponseStyle = await _preferenceService.getMidiResponseStyle(reload: false);
 
     _isLoading = false;
-    notifyListeners();
+    _safeNotify();
   }
 
   Future<void> setAlarmSound({
@@ -157,11 +220,12 @@ class PreferenceNotifier extends ChangeNotifier {
     String? uri,
     String? resourceName,
   }) async {
+    _mutationEpoch++;
     _alarmSoundType = type;
     _alarmSoundTitle = title;
     _alarmSoundUri = uri;
     _alarmSoundResource = resourceName;
-    notifyListeners();
+    _safeNotify();
 
     await _preferenceService.saveAlarmSound(
       type: type,
@@ -170,18 +234,21 @@ class PreferenceNotifier extends ChangeNotifier {
       resourceName: resourceName,
     );
 
-    await NotificationService.updateAlarmChannelSound(
-      type: type,
-      uri: uri,
-      resourceName: resourceName,
-    );
+    try {
+      await NotificationService.updateAlarmChannelSound(
+        type: type,
+        uri: uri,
+        resourceName: resourceName,
+      );
+    } catch (_) {}
   }
 
   Future<void> setReminderMode(DoseReminderMode mode) async {
     if (_reminderMode == mode) return;
+    _mutationEpoch++;
     _reminderMode = mode;
     _notificationModeActive = mode == DoseReminderMode.active;
-    notifyListeners();
+    _safeNotify();
     await _preferenceService.saveReminderMode(mode);
   }
 
@@ -191,97 +258,156 @@ class PreferenceNotifier extends ChangeNotifier {
   }
 
   Future<void> setSnoozeDuration(int duration) async {
-    if (_snoozeDuration == duration) return;
-    _snoozeDuration = duration;
-    notifyListeners();
-    await _preferenceService.saveSnoozeDuration(duration);
+    final clamped = duration.clamp(1, 240);
+    if (_snoozeDuration == clamped) return;
+    _mutationEpoch++;
+    _snoozeDuration = clamped;
+    _safeNotify();
+    await _preferenceService.saveSnoozeDuration(clamped);
   }
 
   Future<void> setCalendarFormat(String format) async {
-    if (_calendarFormat == format) return;
-    _calendarFormat = format;
-    notifyListeners();
-    await _preferenceService.saveCalendarFormat(format);
+    final valid = (format == 'biweekly' || format == 'monthly') ? format : 'weekly';
+    if (_calendarFormat == valid) return;
+    _mutationEpoch++;
+    _calendarFormat = valid;
+    _safeNotify();
+    await _preferenceService.saveCalendarFormat(valid);
   }
 
   Future<void> setInterfaceStyle(String style) async {
-    if (_interfaceStyle == style) return;
-    _interfaceStyle = style;
-    notifyListeners();
-    await _preferenceService.saveInterfaceStyle(style);
+    final valid = style == 'modern' ? 'modern' : 'classic';
+    if (_interfaceStyle == valid) return;
+    _mutationEpoch++;
+    _interfaceStyle = valid;
+    _safeNotify();
+    await _preferenceService.saveInterfaceStyle(valid);
   }
 
   Future<void> setEnableScrollFade(bool value) async {
     if (_enableScrollFade == value) return;
+    _mutationEpoch++;
     _enableScrollFade = value;
-    notifyListeners();
+    _safeNotify();
     await _preferenceService.saveEnableScrollFade(value);
   }
 
   Future<void> setThemeMode(String themeStr) async {
-    if (_themeMode == themeStr) return;
-    _themeMode = themeStr;
-    notifyListeners();
-    await _preferenceService.saveThemeMode(themeStr);
+    final valid = (themeStr == 'light' || themeStr == 'dark') ? themeStr : 'system';
+    if (_themeMode == valid) return;
+    _mutationEpoch++;
+    _themeMode = valid;
+    _safeNotify();
+    await _preferenceService.saveThemeMode(valid);
   }
 
   Future<void> setLanguageCode(String code) async {
-    if (_languageCode == code) return;
-    _languageCode = code;
-    notifyListeners();
-    await _preferenceService.saveLanguageCode(code);
+    final valid = (code == 'es' || code == 'en' || code == 'pt') ? code : 'system';
+    if (_languageCode == valid) return;
+    _mutationEpoch++;
+    _languageCode = valid;
+    // Update default alarm title label when still using a default localized label
+    bool updatedDefaultAlarmTitle = false;
+    if (_alarmSoundType == 'system_alarm' &&
+        (_alarmSoundTitle.isEmpty ||
+            _alarmSoundTitle == 'Alarma del teléfono (Predeterminada)' ||
+            _alarmSoundTitle == 'Phone Alarm (Default)' ||
+            _alarmSoundTitle == 'Alarme do telefone (Padrão)')) {
+      final l10n = resolveAppLocalizations(valid);
+      _alarmSoundTitle = l10n.notificationsDefaultPhoneAlarm;
+      updatedDefaultAlarmTitle = true;
+    }
+    _safeNotify();
+    await _preferenceService.saveLanguageCode(valid);
+    if (updatedDefaultAlarmTitle) {
+      await _preferenceService.saveAlarmSound(
+        type: _alarmSoundType,
+        title: _alarmSoundTitle,
+        uri: _alarmSoundUri,
+        resourceName: _alarmSoundResource,
+      );
+    }
+    // Fire-and-forget so language UI feedback (e.g. snackbar) is never blocked
+    // waiting for platform home-widget updates.
+    WidgetService.updateWidgetData().catchError((_) {});
   }
 
   Future<void> setHighContrast(bool value) async {
     if (_highContrast == value) return;
+    _mutationEpoch++;
     _highContrast = value;
-    notifyListeners();
+    _safeNotify();
     await _preferenceService.saveHighContrast(value);
   }
 
   Future<void> setLargeText(bool value) async {
     if (_largeText == value) return;
+    _mutationEpoch++;
     _largeText = value;
-    notifyListeners();
+    _safeNotify();
     await _preferenceService.saveLargeText(value);
   }
 
   Future<void> setLargeButtons(bool value) async {
     if (_largeButtons == value) return;
+    _mutationEpoch++;
     _largeButtons = value;
-    notifyListeners();
+    _safeNotify();
     await _preferenceService.saveLargeButtons(value);
   }
 
   Future<void> setSimplifiedInterface(bool value) async {
     if (_simplifiedInterface == value) return;
+    _mutationEpoch++;
     _simplifiedInterface = value;
-    notifyListeners();
+    _safeNotify();
     await _preferenceService.saveSimplifiedInterface(value);
   }
 
   Future<void> setShowCardBorder(bool value) async {
     if (_showCardBorder == value) return;
+    _mutationEpoch++;
     _showCardBorder = value;
-    notifyListeners();
+    _safeNotify();
     await _preferenceService.saveShowCardBorder(value);
   }
 
   Future<void> setHideMedicineNameOnLockScreen(bool value) async {
     if (_hideMedicineNameOnLockScreen == value) return;
+    _mutationEpoch++;
     _hideMedicineNameOnLockScreen = value;
-    notifyListeners();
+    _safeNotify();
     await _preferenceService.saveHideMedicineNameOnLockScreen(value);
-    // Sincronizar de inmediato los widgets de pantalla de inicio/bloqueo para ocultar o mostrar el nombre
-    await WidgetService.updateWidgetData();
+    try {
+      await WidgetService.updateWidgetData();
+    } catch (_) {}
   }
 
-  Future<void> setSecureScreen(bool value) async {
-    if (_secureScreen == value) return;
+  /// Sets Android FLAG_SECURE screenshot protection.
+  /// Returns `true` if persisted and applied successfully, `false` if the
+  /// native platform rejected or failed the operation (in which case state is reverted).
+  Future<bool> setSecureScreen(bool value) async {
+    if (_secureScreen == value) return true;
+    final previous = _secureScreen;
+    _mutationEpoch++;
     _secureScreen = value;
-    notifyListeners();
+    _safeNotify();
+
+    bool applied = false;
+    try {
+      applied = await SystemSettingsService.setSecureScreen(value);
+    } catch (_) {
+      applied = false;
+    }
+
+    if (!applied) {
+      _secureScreen = previous;
+      _safeNotify();
+      return false;
+    }
+
     await _preferenceService.saveSecureScreen(value);
-    await SystemSettingsService.setSecureScreen(value);
+    return true;
   }
 
   Future<void> applyOnboardingSettings({
@@ -291,137 +417,171 @@ class PreferenceNotifier extends ChangeNotifier {
     required bool largeText,
     required bool highContrast,
     bool? largeButtons,
+    bool? showCardBorder,
     String? themeMode,
     String? calendarFormat,
     int? snoozeDuration,
     bool? hideMedicineNameOnLockScreen,
     String? animalModeType,
   }) async {
+    _mutationEpoch++;
     final effectiveLargeButtons = largeButtons ?? simplifiedInterface;
     final previousHideName = _hideMedicineNameOnLockScreen;
+    final normalizedAnimalType = animalModeType != null
+        ? PreferenceService.normalizeAnimalModeType(animalModeType)
+        : null;
 
     _reminderMode = reminderMode;
     _notificationModeActive = reminderMode == DoseReminderMode.active;
-    _interfaceStyle = interfaceStyle;
+    _interfaceStyle = interfaceStyle == 'modern' ? 'modern' : 'classic';
     _simplifiedInterface = simplifiedInterface;
     _largeText = largeText;
     _largeButtons = effectiveLargeButtons;
     _highContrast = highContrast;
+    if (showCardBorder != null) {
+      _showCardBorder = showCardBorder;
+    }
     if (themeMode != null) {
-      _themeMode = themeMode;
+      _themeMode = (themeMode == 'light' || themeMode == 'dark') ? themeMode : 'system';
     }
     if (calendarFormat != null) {
-      _calendarFormat = calendarFormat;
+      _calendarFormat =
+          (calendarFormat == 'biweekly' || calendarFormat == 'monthly') ? calendarFormat : 'weekly';
     }
     if (snoozeDuration != null) {
-      _snoozeDuration = snoozeDuration;
+      _snoozeDuration = snoozeDuration.clamp(1, 240);
     }
     if (hideMedicineNameOnLockScreen != null) {
       _hideMedicineNameOnLockScreen = hideMedicineNameOnLockScreen;
     }
-    if (animalModeType != null) {
-      _animalModeType = animalModeType;
+    if (normalizedAnimalType != null) {
+      _animalModeType = normalizedAnimalType;
     }
-    notifyListeners();
+    _safeNotify();
 
     await _preferenceService.saveReminderMode(reminderMode);
-    await _preferenceService.saveInterfaceStyle(interfaceStyle);
+    await _preferenceService.saveInterfaceStyle(_interfaceStyle);
     await _preferenceService.saveSimplifiedInterface(simplifiedInterface);
     await _preferenceService.saveLargeText(largeText);
     await _preferenceService.saveLargeButtons(effectiveLargeButtons);
     await _preferenceService.saveHighContrast(highContrast);
+    if (showCardBorder != null) {
+      await _preferenceService.saveShowCardBorder(showCardBorder);
+    }
     if (themeMode != null) {
-      await _preferenceService.saveThemeMode(themeMode);
+      await _preferenceService.saveThemeMode(_themeMode);
     }
     if (calendarFormat != null) {
-      await _preferenceService.saveCalendarFormat(calendarFormat);
+      await _preferenceService.saveCalendarFormat(_calendarFormat);
     }
     if (snoozeDuration != null) {
-      await _preferenceService.saveSnoozeDuration(snoozeDuration);
+      await _preferenceService.saveSnoozeDuration(_snoozeDuration);
     }
     if (hideMedicineNameOnLockScreen != null) {
       await _preferenceService
           .saveHideMedicineNameOnLockScreen(hideMedicineNameOnLockScreen);
       if (previousHideName != hideMedicineNameOnLockScreen) {
-        await WidgetService.updateWidgetData();
+        try {
+          await WidgetService.updateWidgetData();
+        } catch (_) {}
       }
     }
-    if (animalModeType != null) {
-      await _preferenceService.saveAnimalModeType(animalModeType);
+    if (normalizedAnimalType != null) {
+      await _preferenceService.saveAnimalModeType(normalizedAnimalType);
     }
   }
 
-  Future<void> setAnimalMode(bool value, {bool manageAlarms = true}) async {
-    if (_isAnimalMode == value) return;
-    _isAnimalMode = value;
-    final userId = await _preferenceService.getCurrentUserId(reload: false) ?? '';
+  Future<void> setAnimalMode(bool value, {bool manageAlarms = true}) {
+    _mutationEpoch++;
+    return _enqueueModeOp(() async {
+      if (_isAnimalMode == value) return;
+      _isAnimalMode = value;
+      _safeNotify();
 
-    if (value) {
-      // Exclusividad mutua: desactiva modo cuidador en persistencia
-      await _preferenceService.saveCaregiverModeActive(false);
-      await _preferenceService.saveAnimalModeActive(true);
-      if (manageAlarms && userId.isNotEmpty) {
-        await NotificationService.deactivateCaregiverAlarms(userId: userId);
-        final notifyPatientDoses = await _preferenceService.getCaregiverNotifyPatientDoses(reload: false);
-        if (notifyPatientDoses) {
-          await NotificationService.activateAnimalAlarms(userId: userId);
+      final userId = await _preferenceService.getCurrentUserId(reload: false) ?? '';
+
+      if (value) {
+        // Strict mutual exclusivity: deactivate caregiver mode on disk.
+        await _preferenceService.saveCaregiverModeActive(false);
+        await _preferenceService.saveAnimalModeActive(true);
+        if (manageAlarms && userId.isNotEmpty) {
+          try {
+            await NotificationService.deactivateCaregiverAlarms(userId: userId);
+            final notifyAnimalDoses =
+                await _preferenceService.getAnimalNotifyDoses(reload: false);
+            if (notifyAnimalDoses) {
+              await NotificationService.activateAnimalAlarms(userId: userId);
+            }
+          } catch (_) {}
+        }
+      } else {
+        await _preferenceService.saveAnimalModeActive(false);
+        if (manageAlarms && userId.isNotEmpty) {
+          try {
+            await NotificationService.deactivateAnimalAlarms(userId: userId);
+          } catch (_) {}
         }
       }
-    } else {
-      await _preferenceService.saveAnimalModeActive(false);
-      if (manageAlarms && userId.isNotEmpty) {
-        await NotificationService.deactivateAnimalAlarms(userId: userId);
-      }
-    }
-    notifyListeners();
+      _safeNotify();
+    });
   }
 
   Future<void> setAnimalModeType(String type) async {
-    if (_animalModeType == type) return;
-    _animalModeType = type;
-    notifyListeners();
-    await _preferenceService.saveAnimalModeType(type);
+    final normalized = PreferenceService.normalizeAnimalModeType(type);
+    if (_animalModeType == normalized) return;
+    _mutationEpoch++;
+    _animalModeType = normalized;
+    _safeNotify();
+    await _preferenceService.saveAnimalModeType(normalized);
   }
 
-  /// Restablece los modos ligados a la sesión/plan al cerrar sesión,
-  /// preservando preferencias del dispositivo (brillo, idioma, contraste, estilo).
-  void resetSessionModes() {
+  /// Resets session/plan modes on sign-out while preserving device preferences
+  /// (brightness, language, contrast, style).
+  void resetSessionModes({bool clearSecureScreen = false}) {
+    _mutationEpoch++;
     _isAnimalMode = false;
     _animalModeType = 'individual';
-    notifyListeners();
+    if (clearSecureScreen) {
+      _secureScreen = false;
+    }
+    _safeNotify();
   }
 
   Future<void> setMidiVoice(String? name, String? locale) async {
     final normalizedName = (name == null || name.trim().isEmpty) ? null : name.trim();
     final normalizedLocale = (locale == null || locale.trim().isEmpty) ? null : locale.trim();
     if (_midiVoiceName == normalizedName && _midiVoiceLocale == normalizedLocale) return;
+    _mutationEpoch++;
     _midiVoiceName = normalizedName;
     _midiVoiceLocale = normalizedLocale;
-    notifyListeners();
+    _safeNotify();
     await _preferenceService.saveMidiVoice(normalizedName, normalizedLocale);
   }
 
   Future<void> setMidiVoiceSpeed(double speed) async {
     final clamped = speed.clamp(0.7, 1.3);
     if ((_midiVoiceSpeed - clamped).abs() < 0.001) return;
+    _mutationEpoch++;
     _midiVoiceSpeed = clamped;
-    notifyListeners();
+    _safeNotify();
     await _preferenceService.saveMidiVoiceSpeed(clamped);
   }
 
   Future<void> setMidiVoiceAutoRead(String mode) async {
     final valid = (mode == 'always' || mode == 'off') ? mode : 'voice_only';
     if (_midiVoiceAutoRead == valid) return;
+    _mutationEpoch++;
     _midiVoiceAutoRead = valid;
-    notifyListeners();
+    _safeNotify();
     await _preferenceService.saveMidiVoiceAutoRead(valid);
   }
 
   Future<void> setMidiResponseStyle(String style) async {
     final valid = (style == 'concise' || style == 'detailed') ? style : 'balanced';
     if (_midiResponseStyle == valid) return;
+    _mutationEpoch++;
     _midiResponseStyle = valid;
-    notifyListeners();
+    _safeNotify();
     await _preferenceService.saveMidiResponseStyle(valid);
   }
 }

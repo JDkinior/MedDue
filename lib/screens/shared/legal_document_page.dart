@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:meditime/core/legal_content.dart';
+import 'package:meditime/l10n/generated/app_localizations.dart';
 import 'package:meditime/theme/app_theme.dart';
 import 'package:meditime/widgets/modern_app_bar.dart';
 import 'package:meditime/widgets/modern_content_fade.dart';
@@ -33,8 +34,9 @@ class LegalDocumentPage extends StatefulWidget {
         heightFactor: 0.92,
         child: Container(
           decoration: BoxDecoration(
-            color: Theme.of(ctx).scaffoldBackgroundColor,
+            color: AppTheme.of(ctx).cardColor,
             borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+            border: AppTheme.cardBorderOf(ctx),
           ),
           child: ClipRRect(
             borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
@@ -77,6 +79,9 @@ class _LegalDocumentPageState extends State<LegalDocumentPage>
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final primaryColor = AppTheme.primaryColor;
+    final l10n = AppLocalizations.of(context);
+    final langCode = Localizations.localeOf(context).languageCode;
+    final updatedLabel = LegalContent.lastUpdatedFor(langCode);
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
@@ -84,7 +89,7 @@ class _LegalDocumentPageState extends State<LegalDocumentPage>
         child: AppBar(
           centerTitle: true,
           title: Text(
-            'Marco Legal y Privacidad',
+            l10n?.legalPageTitle ?? 'Marco Legal y Privacidad',
             style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.bold,
@@ -100,14 +105,14 @@ class _LegalDocumentPageState extends State<LegalDocumentPage>
             indicatorColor: primaryColor,
             indicatorWeight: 3,
             labelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5),
-            tabs: const [
+            tabs: [
               Tab(
-                icon: AppIcon(icon: HugeIcons.strokeRoundedFile02, size: 20),
-                text: 'Términos de Uso',
+                icon: const AppIcon(icon: HugeIcons.strokeRoundedFile02, size: 20),
+                text: l10n?.legalTabTerms ?? 'Términos de Uso',
               ),
               Tab(
-                icon: AppIcon(icon: HugeIcons.strokeRoundedShield01, size: 20),
-                text: 'Política de Privacidad',
+                icon: const AppIcon(icon: HugeIcons.strokeRoundedShield01, size: 20),
+                text: l10n?.legalTabPrivacy ?? 'Política de Privacidad',
               ),
             ],
           ),
@@ -132,7 +137,8 @@ class _LegalDocumentPageState extends State<LegalDocumentPage>
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Versión ${LegalContent.version} • Actualizado: ${LegalContent.lastUpdated}',
+                    l10n?.legalVersionBanner(LegalContent.version, updatedLabel) ??
+                        'Versión ${LegalContent.version} • Actualizado: $updatedLabel',
                     style: TextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w500,
@@ -149,8 +155,8 @@ class _LegalDocumentPageState extends State<LegalDocumentPage>
             child: TabBarView(
               controller: _tabController,
               children: [
-                _buildLegalList(LegalContent.termsOfService, isDark),
-                _buildLegalList(LegalContent.privacyPolicy, isDark),
+                _buildLegalList(LegalContent.termsOfServiceFor(langCode), isDark),
+                _buildLegalList(LegalContent.privacyPolicyFor(langCode), isDark),
               ],
             ),
           ),
@@ -170,7 +176,7 @@ class _LegalDocumentPageState extends State<LegalDocumentPage>
                   ),
                 ),
                 child: PrimaryButton(
-                  text: 'Entendido y Acepto los Términos',
+                  text: l10n?.legalAcceptButton ?? 'Entendido y Acepto los Términos',
                   onPressed: () {
                     widget.onAccepted?.call();
                   },
@@ -196,15 +202,25 @@ class _LegalDocumentPageState extends State<LegalDocumentPage>
   }
 
   Widget _buildSectionCard(LegalSection sec, bool isDark) {
+    final palette = AppTheme.of(context);
+    final showCardBorder = AppTheme.showCardBorderOf(context);
     final cardColor = sec.isHighlight
         ? (isDark
             ? const Color(0xFF1E293B)
             : const Color(0xFFF0FDF4))
-        : Theme.of(context).cardColor;
+        : palette.cardColor;
 
-    final borderColor = sec.isHighlight
-        ? (isDark ? Colors.teal.shade700 : Colors.teal.shade300)
-        : (isDark ? Colors.white12 : Colors.black.withValues(alpha: 0.08));
+    final Border? border = sec.isHighlight
+        ? Border.all(
+            color: isDark ? Colors.teal.shade700 : Colors.teal.shade300,
+            width: 1.5,
+          )
+        : (showCardBorder
+            ? Border.all(
+                color: palette.borderColor,
+                width: palette.highContrast ? 1.5 : 1.0,
+              )
+            : null);
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
@@ -212,7 +228,7 @@ class _LegalDocumentPageState extends State<LegalDocumentPage>
       decoration: BoxDecoration(
         color: cardColor,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: borderColor, width: sec.isHighlight ? 1.5 : 1),
+        border: border,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

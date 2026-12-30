@@ -869,9 +869,16 @@ class SettingsVisualOptionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = AppTheme.of(context);
+    final showCardBorder = AppTheme.showCardBorderOf(context);
     final effectiveColor = selectedColor ?? palette.primaryColor;
-    final cardBorderColor =
-        isSelected ? effectiveColor : palette.borderColor;
+    final cardBorder = isSelected
+        ? Border.all(color: effectiveColor, width: 2)
+        : (showCardBorder
+            ? Border.all(
+                color: palette.borderColor,
+                width: palette.highContrast ? 1.5 : 1.0,
+              )
+            : null);
 
     return Expanded(
       child: GestureDetector(
@@ -884,10 +891,7 @@ class SettingsVisualOptionCard extends StatelessWidget {
                 ? effectiveColor.withValues(alpha: 0.05)
                 : palette.cardColor,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: cardBorderColor,
-              width: isSelected ? 2 : 1,
-            ),
+            border: cardBorder,
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withValues(alpha: 0.02),

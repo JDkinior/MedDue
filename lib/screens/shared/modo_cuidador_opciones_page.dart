@@ -14,6 +14,7 @@ import 'package:meditime/core/subscription_guard.dart';
 import 'package:meditime/widgets/modern_app_bar.dart';
 import 'package:meditime/widgets/modern_content_fade.dart';
 import 'package:meditime/widgets/settings/settings_widgets.dart';
+import 'package:meditime/l10n/generated/app_localizations.dart';
 import 'package:meditime/core/app_icons.dart';
 
 class ModoCuidadorOpcionesPage extends StatelessWidget {
@@ -34,7 +35,8 @@ class ModoCuidadorOpcionesPage extends StatelessWidget {
       final hadAnimalMode = preferenceNotifier.isAnimalMode;
       final subNotifier = context.read<SubscriptionNotifier>();
       if (hadAnimalMode) {
-        await preferenceNotifier.setAnimalMode(false);
+        // Avoid double alarm deactivation: setCaregiverModeActive handles it once.
+        await preferenceNotifier.setAnimalMode(false, manageAlarms: false);
       }
       if (subNotifier.activePlan.segment == PlanSegment.enterprise &&
           subNotifier.canUseCaregiverClinical) {
@@ -47,14 +49,17 @@ class ModoCuidadorOpcionesPage extends StatelessWidget {
       caregiverNotifier.ensureActiveProfileForMode(isAnimalMode: false);
 
       if (context.mounted) {
+        final l10n = AppLocalizations.of(context);
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
           ..showSnackBar(
             SnackBar(
               content: Text(
                 hadAnimalMode
-                    ? 'Modo Cuidador activado (Modo Animales desactivado).'
-                    : 'Modo Cuidador activado.',
+                    ? (l10n?.caregiverModeActivatedReplacedSnack ??
+                        'Modo Cuidador activado (Modo Animales desactivado).')
+                    : (l10n?.caregiverModeActivatedSnack ??
+                        'Modo Cuidador activado.'),
               ),
               backgroundColor: _caregiverAccent,
               duration: const Duration(seconds: 2),
@@ -64,12 +69,16 @@ class ModoCuidadorOpcionesPage extends StatelessWidget {
     } else {
       await caregiverNotifier.setCaregiverModeActive(false);
       if (context.mounted) {
+        final l10n = AppLocalizations.of(context);
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
           ..showSnackBar(
-            const SnackBar(
-              content: Text('Modo Cuidador desactivado.'),
-              duration: Duration(seconds: 2),
+            SnackBar(
+              content: Text(
+                l10n?.caregiverModeDeactivatedSnack ??
+                    'Modo Cuidador desactivado.',
+              ),
+              duration: const Duration(seconds: 2),
             ),
           );
       }
@@ -79,6 +88,7 @@ class ModoCuidadorOpcionesPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = AppTheme.of(context);
+    final l10n = AppLocalizations.of(context);
     final preferenceNotifier = context.watch<PreferenceNotifier>();
     final caregiverNotifier = context.watch<CaregiverNotifier>();
     final subNotifier = context.watch<SubscriptionNotifier>();
@@ -90,21 +100,24 @@ class ModoCuidadorOpcionesPage extends StatelessWidget {
       backgroundColor: palette.backgroundColor,
       appBar: ModernAppBar(
         child: AppBar(
-          title: const Text('Modo Cuidador'),
+          title: Text(l10n?.caregiverModeTitle ?? 'Modo Cuidador'),
           centerTitle: true,
           elevation: 0,
           backgroundColor: Colors.transparent,
           foregroundColor: palette.primaryTextColor,
           actions: [
             IconButton(
-              tooltip: 'Guía de Modo Cuidador',
+              tooltip: l10n?.caregiverGuideTooltip ?? 'Guía de Modo Cuidador',
               icon: const AppIcon(icon: HugeIcons.strokeRoundedGraduationCap),
               onPressed: () {
                 Navigator.push(
                   context,
                   MaterialPageRoute(
                     builder: (_) => TutorialGuideViewerPage(
-                      module: TutorialCatalog.byId(TutorialModuleId.caregiver),
+                      module: TutorialCatalog.byId(
+                        TutorialModuleId.caregiver,
+                        languageCode: Localizations.localeOf(context).languageCode,
+                      ),
                     ),
                   ),
                 );
@@ -118,8 +131,8 @@ class ModoCuidadorOpcionesPage extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
           children: [
             SettingsSwitchTileCard(
-              title: 'Activar Modo Cuidador',
-              description:
+              title: l10n?.caregiverModeToggleTitle ?? 'Activar Modo Cuidador',
+              description: l10n?.caregiverModeToggleDesc ??
                   'Habilita la gestión multi-perfil y recordatorios consolidados para familiares o pacientes.',
               icon: HugeIcons.strokeRoundedShield01,
               activeColor: _caregiverAccent,
@@ -141,13 +154,13 @@ class ModoCuidadorOpcionesPage extends StatelessWidget {
               ),
 
             if (isActive) ...[
-              const SettingsSectionHeader(
-                title: 'Modalidad de Cuidado',
+              SettingsSectionHeader(
+                title: l10n?.caregiverSectionType ?? 'Modalidad de Cuidado',
                 topPadding: 0,
               ),
               SettingsRadioOptionCard(
-                title: 'Cuidador Familiar',
-                subtitle:
+                title: l10n?.caregiverTypeFamilyTitle ?? 'Cuidador Familiar',
+                subtitle: l10n?.caregiverTypeFamilySubtitle ??
                     'Ideal para organizar las tomas de padres, hijos, abuelos u otros familiares en casa.',
                 icon: HugeIcons.strokeRoundedUserGroup,
                 color: _caregiverAccent,
@@ -155,8 +168,9 @@ class ModoCuidadorOpcionesPage extends StatelessWidget {
                 onTap: () => caregiverNotifier.setModeType(CaregiverModeType.familiar),
               ),
               SettingsRadioOptionCard(
-                title: 'Cuidador Clínico / Hospitalario',
-                subtitle:
+                title: l10n?.caregiverTypeClinicalTitle ??
+                    'Cuidador Clínico / Hospitalario',
+                subtitle: l10n?.caregiverTypeClinicalSubtitle ??
                     'Habilita campos clínicos adicionales como piso, número de habitación/cama y grupo sanguíneo.',
                 icon: HugeIcons.strokeRoundedHospital01,
                 color: _caregiverAccent,
@@ -164,7 +178,8 @@ class ModoCuidadorOpcionesPage extends StatelessWidget {
                 isLocked: !subNotifier.canUseCaregiverClinical,
                 badgeText: subNotifier.canUseCaregiverClinical
                     ? null
-                    : 'Clínicas / Hospitales',
+                    : (l10n?.caregiverClinicPlanBadge ??
+                        'Clínicas / Hospitales'),
                 onTap: () async {
                   if (!subNotifier.canUseCaregiverClinical) {
                     final allowed =
@@ -175,13 +190,15 @@ class ModoCuidadorOpcionesPage extends StatelessWidget {
                 },
               ),
 
-              const SettingsSectionHeader(
-                title: 'Alertas y Notificaciones de Pacientes',
+              SettingsSectionHeader(
+                title: l10n?.caregiverSectionAlerts ??
+                    'Alertas y Notificaciones de Pacientes',
                 topPadding: 12,
               ),
               SettingsSwitchTileCard(
-                title: 'Recibir alertas de tomas de pacientes',
-                description:
+                title: l10n?.caregiverAlertDosesTitle ??
+                    'Recibir alertas de tomas de pacientes',
+                description: l10n?.caregiverAlertDosesDesc ??
                     'Activa las alarmas y notificaciones programadas para los tratamientos de todos tus pacientes gestionados.',
                 value: caregiverNotifier.notifyPatientDoses,
                 icon: HugeIcons.strokeRoundedNotification01,
@@ -189,8 +206,9 @@ class ModoCuidadorOpcionesPage extends StatelessWidget {
                 onChanged: (val) => caregiverNotifier.setNotifyPatientDoses(val),
               ),
               SettingsSwitchTileCard(
-                title: 'Mostrar habitación y ubicación en avisos',
-                description:
+                title: l10n?.caregiverIncludeLocationTitle ??
+                    'Mostrar habitación y ubicación en avisos',
+                description: l10n?.caregiverIncludeLocationDesc ??
                     'Incluye el número de habitación, cama o piso del paciente directamente en el texto de la alerta.',
                 value: caregiverNotifier.includeLocationInNotifications,
                 enabled: caregiverNotifier.notifyPatientDoses,
@@ -199,8 +217,9 @@ class ModoCuidadorOpcionesPage extends StatelessWidget {
                 onChanged: (val) => caregiverNotifier.setIncludeLocationInNotifications(val),
               ),
               SettingsSwitchTileCard(
-                title: 'Avisarme si no toma su dosis',
-                description:
+                title: l10n?.caregiverMissedDoseTitle ??
+                    'Avisarme si no toma su dosis',
+                description: l10n?.caregiverMissedDoseDesc ??
                     'Si tu familiar no marca su toma a tiempo, te enviaremos una notificación para que puedas marcarla o recordarle.',
                 value: caregiverNotifier.alertOnMissedDose,
                 enabled: caregiverNotifier.notifyPatientDoses,
@@ -234,7 +253,8 @@ class ModoCuidadorOpcionesPage extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Avisarme después de:',
+                                l10n?.animalNotifyAfterLabel ??
+                                    'Avisarme después de:',
                                 style: TextStyle(
                                   fontSize: 12.5,
                                   fontWeight: FontWeight.w700,
@@ -267,13 +287,15 @@ class ModoCuidadorOpcionesPage extends StatelessWidget {
                     : const SizedBox.shrink(),
               ),
 
-              const SettingsSectionHeader(
-                title: 'Directorio de Pacientes',
+              SettingsSectionHeader(
+                title: l10n?.caregiverSectionDirectory ??
+                    'Directorio de Pacientes',
                 topPadding: 12,
               ),
               SettingsSwitchTileCard(
-                title: 'Ocultar "Mi Perfil" (solo pacientes)',
-                description:
+                title: l10n?.caregiverHidePersonalTitle ??
+                    'Ocultar "Mi Perfil" (solo pacientes)',
+                description: l10n?.caregiverHidePersonalDesc ??
                     'Desactivado por defecto para mantener siempre tus recetas personales accesibles. Actívalo si prefieres usar la app solo para pacientes.',
                 value: caregiverNotifier.hidePersonalProfile,
                 icon: HugeIcons.strokeRoundedUserCircle,
@@ -287,10 +309,12 @@ class ModoCuidadorOpcionesPage extends StatelessWidget {
                 },
               ),
               SettingsActionTileCard(
-                title: 'Gestionar Pacientes',
+                title: l10n?.drawerManagePatients ?? 'Gestionar Pacientes',
                 subtitle: humanPatientsCount == 1
-                    ? '1 paciente registrado en tu directorio.'
-                    : '$humanPatientsCount pacientes registrados en tu directorio.',
+                    ? (l10n?.caregiverPatientsCountOne ??
+                        '1 paciente registrado en tu directorio.')
+                    : (l10n?.caregiverPatientsCountMany('$humanPatientsCount') ??
+                        '$humanPatientsCount pacientes registrados en tu directorio.'),
                 icon: HugeIcons.strokeRoundedUserGroup,
                 iconColor: _caregiverAccent,
                 onTap: () {
@@ -317,30 +341,38 @@ class ModoCuidadorOpcionesPage extends StatelessWidget {
     PreferenceNotifier preferenceNotifier,
     CaregiverNotifier caregiverNotifier,
   ) {
+    final l10n = AppLocalizations.of(context);
     return SettingsCardWrapper(
-      title: '¿Qué incluye el Modo Cuidador?',
-      subtitle: 'Diseñado para familiares y profesionales de enfermería o geriatría.',
+      title: l10n?.caregiverOverviewTitle ?? '¿Qué incluye el Modo Cuidador?',
+      subtitle: l10n?.caregiverOverviewSubtitle ??
+          'Diseñado para familiares y profesionales de enfermería o geriatría.',
       child: Column(
         children: [
           _buildFeatureBullet(
             palette: palette,
             icon: HugeIcons.strokeRoundedUserSwitch,
-            title: 'Selector rápido de paciente en Inicio',
-            subtitle: 'Cambia entre los tratamientos de cada familiar o paciente con un solo toque.',
+            title: l10n?.caregiverBullet1Title ??
+                'Selector rápido de paciente en Inicio',
+            subtitle: l10n?.caregiverBullet1Subtitle ??
+                'Cambia entre los tratamientos de cada familiar o paciente con un solo toque.',
           ),
           const SizedBox(height: 12),
           _buildFeatureBullet(
             palette: palette,
             icon: HugeIcons.strokeRoundedNotification01,
-            title: 'Alarmas identificadas por paciente',
-            subtitle: 'Cada recordatorio indica claramente a quién corresponde la dosis y su habitación.',
+            title: l10n?.caregiverBullet2Title ??
+                'Alarmas identificadas por paciente',
+            subtitle: l10n?.caregiverBullet2Subtitle ??
+                'Cada recordatorio indica claramente a quién corresponde la dosis y su habitación.',
           ),
           const SizedBox(height: 12),
           _buildFeatureBullet(
             palette: palette,
             icon: HugeIcons.strokeRoundedQrCodeScan,
-            title: 'Perfiles locales o vinculados por invitación',
-            subtitle: 'Crea fichas en tu teléfono o sincroniza en tiempo real con la cuenta del paciente.',
+            title: l10n?.caregiverBullet3Title ??
+                'Perfiles locales o vinculados por invitación',
+            subtitle: l10n?.caregiverBullet3Subtitle ??
+                'Crea fichas en tu teléfono o sincroniza en tiempo real con la cuenta del paciente.',
           ),
           const SizedBox(height: 18),
           SizedBox(
@@ -353,9 +385,9 @@ class ModoCuidadorOpcionesPage extends StatelessWidget {
                 true,
               ),
               icon: const AppIcon(icon: HugeIcons.strokeRoundedShield01, size: 20),
-              label: const Text(
-                'Activar Modo Cuidador',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+              label: Text(
+                l10n?.caregiverActivateButton ?? 'Activar Modo Cuidador',
+                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
               ),
               style: ElevatedButton.styleFrom(
                 backgroundColor: _caregiverAccent,

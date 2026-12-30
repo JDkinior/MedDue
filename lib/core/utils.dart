@@ -200,7 +200,7 @@ class AppUtils {
   static bool isValidName(String name) {
     return name.isNotEmpty &&
         name.length <= AppConstants.maxNameLength &&
-        RegExp(r'^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$').hasMatch(name);
+        RegExp(r'^[a-zA-ZáéíóúÁÉÍÓÚñÑãõâêîôûçàÃÕÂÊÎÔÛÇÀüÜ\s]+$').hasMatch(name);
   }
 
   /// Validates a phone number (basic validation)
@@ -303,7 +303,9 @@ class AppUtils {
           );
         }
 
-        return Dialog(
+    final palette = AppTheme.of(dialogCtx);
+    final borderColor = AppTheme.sheetBorderColorOf(dialogCtx, useGlass: useGlass);
+    return Dialog(
           backgroundColor: Colors.transparent,
           insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
           elevation: 0,
@@ -316,15 +318,13 @@ class AppUtils {
                 decoration: BoxDecoration(
                   color: useGlass
                       ? (isDark
-                          ? Theme.of(dialogCtx).cardColor.withValues(alpha: 0.78)
+                          ? palette.cardColor.withValues(alpha: 0.78)
                           : Colors.white.withValues(alpha: 0.85))
-                      : Theme.of(dialogCtx).cardColor,
+                      : palette.cardColor,
                   borderRadius: BorderRadius.circular(28),
                   border: Border.all(
-                    color: useGlass
-                        ? (isDark ? Colors.white : Colors.black).withValues(alpha: isDark ? 0.15 : 0.08)
-                        : ((pref?.showCardBorder ?? false) || highContrast ? AppTheme.borderColor : Colors.transparent),
-                    width: 1.0,
+                    color: borderColor,
+                    width: highContrast ? 1.5 : 1.0,
                   ),
                   boxShadow: [
                     BoxShadow(

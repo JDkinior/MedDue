@@ -5,6 +5,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:home_widget/home_widget.dart';
+import 'package:meditime/core/l10n_helper.dart';
 import 'package:meditime/core/utils.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:meditime/firebase_options.dart';
@@ -68,6 +69,8 @@ Future<void> homeWidgetBackgroundCallback(Uri? uri) async {
       }
 
       final firestoreService = FirestoreService();
+      final langCode = await prefs.getLanguageCode();
+      final l10n = resolveAppLocalizations(langCode);
       final resolved = await firestoreService.resolveMedicamentoWithProfile(
         userId,
         docId,
@@ -103,8 +106,8 @@ Future<void> homeWidgetBackgroundCallback(Uri? uri) async {
         } catch (_) {}
         await NotificationService.showSimpleNotification(
           id: DateTime.now().millisecondsSinceEpoch ~/ 1000,
-          title: '¡Dosis marcada como tomada!',
-          body: 'Se ha registrado la toma desde el Widget de MedDue.',
+          title: l10n.widgetDoseTakenTitle,
+          body: l10n.widgetDoseTakenBody,
         );
       } else if (uriStr.contains('postpone_dose')) {
         await firestoreService.updateDoseStatus(
@@ -125,8 +128,8 @@ Future<void> homeWidgetBackgroundCallback(Uri? uri) async {
         );
         await NotificationService.showSimpleNotification(
           id: DateTime.now().millisecondsSinceEpoch ~/ 1000,
-          title: 'Dosis aplazada',
-          body: 'Se ha aplazado la dosis por $snoozeMinutes minutos.',
+          title: l10n.widgetDoseSnoozedTitle,
+          body: l10n.widgetDoseSnoozedBody('$snoozeMinutes'),
         );
       } else if (uriStr.contains('skip_dose')) {
         await NotificationService.cancelSnoozeForTreatment(
@@ -157,8 +160,8 @@ Future<void> homeWidgetBackgroundCallback(Uri? uri) async {
         } catch (_) {}
         await NotificationService.showSimpleNotification(
           id: DateTime.now().millisecondsSinceEpoch ~/ 1000,
-          title: 'Dosis omitida',
-          body: 'Has omitido esta dosis.',
+          title: l10n.widgetDoseSkippedTitle,
+          body: l10n.widgetDoseSkippedBody,
         );
       }
 
@@ -192,25 +195,27 @@ class WidgetService {
   static Future<void> clearWidgetData() async {
     if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
     try {
+      final langCode = await PreferenceService().getLanguageCode();
+      final l10n = resolveAppLocalizations(langCode);
       await HomeWidget.saveWidgetData<String>(
         'next_dose_med_name',
-        'Todo al día',
+        l10n.widgetAllCaughtUp,
       );
       await HomeWidget.saveWidgetData<String>('next_dose_time', '--:--');
       await HomeWidget.saveWidgetData<String>(
         'next_dose_detail',
-        'Inicia sesión para ver tus dosis',
+        l10n.widgetLoginToSeeDoses,
       );
       await HomeWidget.saveWidgetData<String>('next_dose_doc_id', '');
       await HomeWidget.saveWidgetData<String>('next_dose_iso_time', '');
       await HomeWidget.saveWidgetData<String>('next_dose_presentation', '');
       await HomeWidget.saveWidgetData<String>(
         'widget_summary',
-        'Hoy: 0/0 tomadas',
+        l10n.widgetTodaySummary('0', '0'),
       );
       await HomeWidget.saveWidgetData<String>(
         'widget_short_count',
-        '0/0 hoy',
+        l10n.widgetTodayShort('0', '0'),
       );
       await HomeWidget.saveWidgetData<String>(
         'widget_mini_count',
@@ -241,6 +246,8 @@ class WidgetService {
         return;
       }
 
+      final langCode = await prefService.getLanguageCode();
+      final l10n = resolveAppLocalizations(langCode);
       final hideMedName = await prefService.getHideMedicineNameOnLockScreen(
         reload: false,
       );
@@ -312,7 +319,7 @@ class WidgetService {
             final t = item.tratamiento;
             final time = item.effectiveTime;
             final displayMedName = hideMedName
-                ? 'Medicamento programado'
+                ? l10n.widgetScheduledMedication
                 : t.nombreMedicamento;
             return <String, String>{
               'docId': t.id,
@@ -338,7 +345,7 @@ class WidgetService {
       if (proximaTratamiento != null && proximaFechaDosis != null) {
         final formattedTime = AppUtils.formatDoseTime(proximaFechaDosis);
         final displayMedName = hideMedName
-            ? 'Medicamento programado'
+            ? l10n.widgetScheduledMedication
             : proximaTratamiento.nombreMedicamento;
 
         await HomeWidget.saveWidgetData<String>(
@@ -368,12 +375,12 @@ class WidgetService {
       } else {
         await HomeWidget.saveWidgetData<String>(
           'next_dose_med_name',
-          'Todo al día',
+          l10n.widgetAllCaughtUp,
         );
         await HomeWidget.saveWidgetData<String>('next_dose_time', '--:--');
         await HomeWidget.saveWidgetData<String>(
           'next_dose_detail',
-          'Sin dosis pendientes hoy',
+          l10n.widgetNoPendingToday,
         );
         await HomeWidget.saveWidgetData<String>('next_dose_doc_id', '');
         await HomeWidget.saveWidgetData<String>('next_dose_iso_time', '');
@@ -381,11 +388,11 @@ class WidgetService {
 
       await HomeWidget.saveWidgetData<String>(
         'widget_summary',
-        'Hoy: $tomadasHoy/$totalHoy tomadas',
+        l10n.widgetTodaySummary('$tomadasHoy', '$totalHoy'),
       );
       await HomeWidget.saveWidgetData<String>(
         'widget_short_count',
-        '$tomadasHoy/$totalHoy hoy',
+        l10n.widgetTodayShort('$tomadasHoy', '$totalHoy'),
       );
       await HomeWidget.saveWidgetData<String>(
         'widget_mini_count',

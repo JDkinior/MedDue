@@ -2,6 +2,8 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 
+import 'package:provider/provider.dart';
+import 'package:meditime/notifiers/preference_notifier.dart';
 import 'package:meditime/theme/app_theme.dart';
 import 'package:meditime/l10n/generated/app_localizations.dart';
 import 'package:meditime/widgets/medication/wave_painter.dart';
@@ -373,37 +375,42 @@ size: 13,
                 ),
               ),
               const SizedBox(width: 10),
-              ElevatedButton(
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder:
-                          (context) => const SubscriptionPage(
-                            sourceFeature:
-                                'los consejos de tratamiento con Inteligencia Artificial',
-                          ),
-                    ),
-                  );
-                },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.white,
-                  foregroundColor: AppTheme.primaryColor,
-                  elevation: 0,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 6,
-                  ),
-                  visualDensity: VisualDensity.compact,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  minHeight: AppTheme.largeButtonsOf(context) ? 44 : 34,
                 ),
-                child: Text(
-                  widget.l10n?.cardViewPro ?? 'Ver PRO',
-                  style: const TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.bold,
+                child: ElevatedButton(
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const SubscriptionPage(
+                          sourceFeature:
+                              'los consejos de tratamiento con Inteligencia Artificial',
+                        ),
+                      ),
+                    );
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.white,
+                    foregroundColor: AppTheme.of(context).primaryColor,
+                    minimumSize: const Size(0, 32),
+                    elevation: 0,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    visualDensity: VisualDensity.compact,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                  child: Text(
+                    widget.l10n?.cardViewPro ?? 'Ver PRO',
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ),
               ),
@@ -419,17 +426,31 @@ size: 13,
     super.build(context);
 
     final palette = AppTheme.of(context);
-    final cycleLength = _getCycleLength();
-    final totalSlides = _getTotalSlides();
+    final showCardBorder = AppTheme.showCardBorderOf(context);
+    final isSimplified = context.select<PreferenceNotifier, bool>(
+      (p) => p.simplifiedInterface,
+    );
+    final textScale = MediaQuery.textScalerOf(context).scale(1.0).clamp(1.0, 1.5);
+    final adaptiveHeight = (154.0 * (1.0 + (textScale - 1.0) * 0.7)).clamp(154.0, 230.0);
+    final cycleLength = isSimplified ? 1 : _getCycleLength();
+    final totalSlides = isSimplified ? 1 : _getTotalSlides();
     final dotsCount = cycleLength;
     final activeDot = _currentSummaryIndex % dotsCount;
 
     return Container(
-      height: 154,
+      height: adaptiveHeight,
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         gradient: palette.primaryGradient,
         borderRadius: BorderRadius.circular(20),
+        border: showCardBorder
+            ? Border.all(
+                color: palette.highContrast
+                    ? Colors.white
+                    : Colors.white.withValues(alpha: 0.45),
+                width: palette.highContrast ? 1.5 : 1.0,
+              )
+            : null,
         boxShadow: [
           BoxShadow(
             color: palette.primaryColor.withValues(alpha: 0.18),

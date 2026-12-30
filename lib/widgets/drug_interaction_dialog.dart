@@ -39,21 +39,20 @@ class DrugInteractionDialog extends StatelessWidget {
     final useGlass = isModern && !highContrast;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
+    final palette = AppTheme.of(context);
+    final borderColor = AppTheme.sheetBorderColorOf(context, useGlass: useGlass);
+
     final dialogContent = Container(
             decoration: BoxDecoration(
               color: useGlass
                   ? (isDark
-                      ? Theme.of(context).cardColor.withValues(alpha: 0.78)
+                      ? palette.cardColor.withValues(alpha: 0.78)
                       : Colors.white.withValues(alpha: 0.85))
-                  : Theme.of(context).cardColor,
+                  : palette.cardColor,
               borderRadius: BorderRadius.circular(28),
               border: Border.all(
-                color: useGlass
-                    ? (isDark
-                        ? Colors.white.withValues(alpha: 0.15)
-                        : Colors.black.withValues(alpha: 0.08))
-                    : (pref.showCardBorder || highContrast ? AppTheme.borderColor : Colors.transparent),
-                width: 1.0,
+                color: borderColor,
+                width: highContrast ? 1.5 : 1.0,
               ),
               boxShadow: [
                 BoxShadow(

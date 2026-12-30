@@ -5,6 +5,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:meditime/core/l10n_helper.dart';
 import 'package:meditime/models/tratamiento.dart';
 import 'package:meditime/models/caregiver_profile.dart';
 import 'package:meditime/services/firestore_service.dart';
@@ -228,7 +229,7 @@ void alarmCallbackLogic(int id, Map<String, dynamic> params) async {
 
       if (alreadyCompleted) {
         debugPrint("Guard: La dosis de las $effectiveDoseTime ya fue registrada como tomada/omitida. Se omite notificación y se asegura la siguiente.");
-        if (!isSnooze) {
+        if (!isSnooze && !isMissedCheck) {
           await _reprogramarSiguienteDosisOffline(effectiveParams, preferenceService);
         }
         return;
@@ -264,6 +265,11 @@ void alarmCallbackLogic(int id, Map<String, dynamic> params) async {
     // 4.4 Si es una verificación de seguimiento ("dosis no marcada por familiar"),
     // comprobamos tanto local como en Firestore (si está online) antes de alertar al cuidador.
     if (isMissedCheck) {
+      final stillEnabled = await preferenceService.getCaregiverAlertOnMissedDose(reload: true);
+      if (!stillEnabled) {
+        debugPrint("Guard: alertOnMissedDose desactivado. Se omite alerta de seguimiento.");
+        return;
+      }
       bool resolvedRemotely = false;
       if (dummyProfile != null) {
         try {
@@ -340,23 +346,41 @@ void alarmCallbackLogic(int id, Map<String, dynamic> params) async {
       return;
     }
 
-    // Construcción de textos de notificación
-    String notificationTitle = 'Hora de tomar: $nombreMedicamento';
-    String notificationBody = 'Por favor, confirma si tomaste tu dosis.';
+    // Construcción de textos de notificación (respetando idioma, privacidad e includeLocation)
+    final langCode = await preferenceService.getLanguageCode(reload: false);
+    final l10n = resolveAppLocalizations(langCode);
+    final includeLocation = isAnimalParam
+        ? await preferenceService.getAnimalIncludeLocation(reload: false)
+        : await preferenceService.getCaregiverIncludeLocation(reload: false);
+    final hideOnLockScreen =
+        await preferenceService.getHideMedicineNameOnLockScreen(reload: false);
 
-    if (pacienteNombre != null && pacienteNombre.isNotEmpty) {
-      notificationTitle = 'Suministrar $nombreMedicamento a $pacienteNombre';
+    String notificationTitle = hideOnLockScreen
+        ? l10n.privacyHiddenMedTitle
+        : l10n.alarmNotificationTitle(nombreMedicamento);
+    String notificationBody = hideOnLockScreen
+        ? l10n.privacyHiddenMedBody
+        : l10n.alarmNotificationBodySelf;
 
-      String body = 'Es momento de darle $dosisPorToma $presentacion.';
+    if (!hideOnLockScreen && pacienteNombre != null && pacienteNombre.isNotEmpty) {
+      notificationTitle =
+          l10n.alarmNotificationTitlePatient(nombreMedicamento, pacienteNombre);
 
-      if (habitacion != null && habitacion.isNotEmpty) {
-        if (categoria != null && categoria.isNotEmpty) {
-          body += ' Se encuentra en la Hab. $habitacion ($categoria).';
-        } else {
-          body += ' Se encuentra en la Hab. $habitacion.';
+      String body = l10n.alarmNotificationBodyDose('$dosisPorToma', presentacion);
+
+      if (includeLocation) {
+        if (habitacion != null && habitacion.isNotEmpty) {
+          final locLabel = isAnimalParam
+              ? l10n.alarmLocationBox(habitacion)
+              : l10n.alarmLocationRoom(habitacion);
+          if (categoria != null && categoria.isNotEmpty) {
+            body += ' $locLabel ($categoria).';
+          } else {
+            body += ' $locLabel.';
+          }
+        } else if (categoria != null && categoria.isNotEmpty) {
+          body += ' ${l10n.alarmLocationCategory(categoria)}.';
         }
-      } else if (categoria != null && categoria.isNotEmpty) {
-        body += ' Ubicación: $categoria.';
       }
 
       notificationBody = body;
@@ -364,9 +388,12 @@ void alarmCallbackLogic(int id, Map<String, dynamic> params) async {
 
     // 5. DISPARAR NOTIFICACIÓN Y ALARMA DE FORMA INMEDIATA (CRÍTICO: ANTES DE CUALQUIER RED)
     final cleanMedName = nombreMedicamento.replaceAll('|', '-');
+    final encodedMedName = Uri.encodeComponent(cleanMedName);
     final cleanPres = presentacion.replaceAll('|', '-');
     final cleanPacName = (pacienteNombre ?? "").replaceAll('|', '-');
     final cleanHab = (habitacion ?? "").replaceAll('|', '-');
+    final activePayload =
+        'active_notification|$userId|$docId|${effectiveDoseTime.toIso8601String()}|${profileId ?? ""}|$encodedMedName';
 
     if (reminderMode == DoseReminderMode.alarm) {
       debugPrint("🚨 Modo Alarma disparándose de inmediato para: $nombreMedicamento");
@@ -393,8 +420,6 @@ void alarmCallbackLogic(int id, Map<String, dynamic> params) async {
     } else if (reminderMode == DoseReminderMode.active) {
       debugPrint("🔔 Modo Activo disparándose de inmediato para: $nombreMedicamento");
 
-      final activePayload =
-          'active_notification|$userId|$docId|${effectiveDoseTime.toIso8601String()}|${profileId ?? ""}';
       try {
         await NotificationService.showActiveNotification(
           id: notificationId,
@@ -417,9 +442,12 @@ void alarmCallbackLogic(int id, Map<String, dynamic> params) async {
       await NotificationService.showSimpleNotification(
         id: notificationId,
         title: notificationTitle,
-        body: pacienteNombre != null && pacienteNombre.isNotEmpty
-            ? notificationBody
-            : 'Dosis registrada automáticamente. Próxima dosis en $intervaloHoras horas.',
+        body: hideOnLockScreen
+            ? l10n.privacyHiddenMedBody
+            : (pacienteNombre != null && pacienteNombre.isNotEmpty
+                ? notificationBody
+                : l10n.alarmNotificationBodyAuto('$intervaloHoras')),
+        payload: activePayload,
       );
     }
 
@@ -677,16 +705,18 @@ Future<void> _reprogramarSiguienteDosisOffline(
       final nextNotifId = docId != null
           ? NotificationService.getNotificationIdForDose(docId, siguienteDosis)
           : Random().nextInt(100000);
+      final nextParams = <String, dynamic>{
+        ...params,
+        'doseTime': siguienteDosis.toIso8601String(),
+        'canonicalDoseTime': siguienteDosis.toIso8601String(),
+        'currentNotificationId': nextNotifId,
+        'isSnooze': false,
+        'isMissedCheck': false,
+      }..remove('missedDelayMinutes');
       await NotificationService.scheduleOfflineAlarm(
         scheduleTime: siguienteDosis,
         alarmId: prescriptionAlarmId,
-        params: {
-          ...params,
-          'doseTime': siguienteDosis.toIso8601String(),
-          'canonicalDoseTime': siguienteDosis.toIso8601String(),
-          'currentNotificationId': nextNotifId,
-          'isSnooze': false,
-        },
+        params: nextParams,
       );
       debugPrint("Siguiente dosis reprogramada offline en rejilla exacta para: $siguienteDosis");
     } else {

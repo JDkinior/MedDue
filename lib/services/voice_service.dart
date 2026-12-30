@@ -18,6 +18,7 @@ class VoiceService {
   bool _isRecording = false;
   bool _isSpeaking = false;
   bool _isDisposed = false;
+  bool _nativeTtsErrorOccurred = false;
   int _speakSessionId = 0;
 
   final String _whisperModel = 'whisper-large-v3-turbo';
@@ -63,6 +64,9 @@ class VoiceService {
 
   Future<void> _initTts() async {
     try {
+      _flutterTts.setErrorHandler((_) {
+        _nativeTtsErrorOccurred = true;
+      });
       if (!kIsWeb && Platform.isAndroid) {
         await _selectGoogleTtsEngineIfAvailable();
       }
@@ -84,6 +88,10 @@ class VoiceService {
 
   Future<void> _selectGoogleTtsEngineIfAvailable() async {
     try {
+      final defaultEngine = await _flutterTts.getDefaultEngine;
+      if (defaultEngine?.toString().toLowerCase() == 'com.google.android.tts') {
+        return;
+      }
       final rawEngines = await _flutterTts.getEngines;
       if (rawEngines is List) {
         final hasGoogle = rawEngines.any(
@@ -92,6 +100,8 @@ class VoiceService {
         );
         if (hasGoogle) {
           await _flutterTts.setEngine('com.google.android.tts');
+          // Give Android's TextToSpeech OnInitListener time to finish binding.
+          await Future<void>.delayed(const Duration(milliseconds: 250));
         }
       }
     } catch (_) {
@@ -132,17 +142,7 @@ class VoiceService {
         _lastVoicesLanguage = _currentLanguage;
       }
 
-      final best = NeuralVoiceSelector.pickBestVoice(
-        _availableVoices,
-        preferredName: _preferredVoiceName,
-      );
-
-      if (best != null) {
-        await _applyVoiceProfile(best);
-      } else {
-        activeVoiceNotifier.value = null;
-        await _flutterTts.setLanguage(_defaultTtsLocale);
-      }
+      await _applyCurrentSelectedVoice();
     } catch (_) {
       try {
         await _flutterTts.setLanguage(_defaultTtsLocale);
@@ -150,13 +150,34 @@ class VoiceService {
     }
   }
 
+  Future<void> _applyCurrentSelectedVoice() async {
+    final best = NeuralVoiceSelector.pickBestVoice(
+      _availableVoices,
+      preferredName: _preferredVoiceName,
+    );
+    if (best != null) {
+      await _applyVoiceProfile(best);
+    } else {
+      if (!_isDisposed) {
+        activeVoiceNotifier.value = null;
+      }
+      try {
+        await _flutterTts.setLanguage(_defaultTtsLocale);
+      } catch (_) {}
+    }
+  }
+
   Future<void> _applyVoiceProfile(MidiVoiceProfile profile) async {
-    try {
-      await _flutterTts.setLanguage(profile.locale);
-    } catch (_) {}
+    bool appliedVoice = false;
     try {
       await _flutterTts.setVoice(profile.toTtsVoiceMap());
+      appliedVoice = true;
     } catch (_) {}
+    if (!appliedVoice) {
+      try {
+        await _flutterTts.setLanguage(profile.locale);
+      } catch (_) {}
+    }
     if (!_isDisposed) {
       activeVoiceNotifier.value = profile;
     }
@@ -208,7 +229,9 @@ class VoiceService {
     bool forceRefresh = false,
   }) async {
     await ensureInitialized();
-    if (forceRefresh || _availableVoices.isEmpty || _lastVoicesLanguage != _currentLanguage) {
+    if (forceRefresh ||
+        _availableVoices.isEmpty ||
+        _lastVoicesLanguage != _currentLanguage) {
       await _refreshVoicesAndSelectBest(forceRefresh: true);
     }
     return List<MidiVoiceProfile>.unmodifiable(_availableVoices);
@@ -218,28 +241,37 @@ class VoiceService {
     MidiVoiceProfile profile, {
     String? sampleText,
   }) async {
+    if (_isDisposed) return;
+
+    // Monotonic session token captured BEFORE any await so rapid taps cancel older previews cleanly.
+    final sessionId = ++_speakSessionId;
+    final previewId = '__preview__:${profile.name}';
+    _setSpeakingState(true, previewId);
+
+    try {
+      await _flutterTts.stop();
+    } catch (_) {}
+
+    if (_isDisposed || sessionId != _speakSessionId) return;
     await ensureInitialized();
-    await stopSpeaking();
-    final previousVoice = activeVoiceNotifier.value;
+    if (_isDisposed || sessionId != _speakSessionId) return;
+
     await _applyVoiceProfile(profile);
+    if (_isDisposed || sessionId != _speakSessionId) return;
 
     final text = sampleText ?? _defaultSampleText();
     await _speakChunks(
       text,
-      messageId: '__preview__:${profile.name}',
+      sessionId: sessionId,
+      messageId: previewId,
       invokeCompletionCallback: false,
+      singleUtterance: true,
     );
 
     if (!_isDisposed &&
-        previousVoice != null &&
+        sessionId == _speakSessionId &&
         _preferredVoiceName != profile.name) {
-      final activeAfter = NeuralVoiceSelector.pickBestVoice(
-        _availableVoices,
-        preferredName: _preferredVoiceName,
-      );
-      if (activeAfter != null && activeAfter.name != profile.name) {
-        await _applyVoiceProfile(activeAfter);
-      }
+      await _applyCurrentSelectedVoice();
     }
   }
 
@@ -399,9 +431,19 @@ class VoiceService {
 
   Future<void> speak(String text, {String? messageId}) async {
     if (text.trim().isEmpty || _isDisposed) return;
+
+    final sessionId = ++_speakSessionId;
+    _setSpeakingState(true, messageId);
+
     await ensureInitialized();
+    if (_isDisposed || sessionId != _speakSessionId) return;
+
+    await _applyCurrentSelectedVoice();
+    if (_isDisposed || sessionId != _speakSessionId) return;
+
     await _speakChunks(
       text,
+      sessionId: sessionId,
       messageId: messageId,
       invokeCompletionCallback: true,
     );
@@ -409,20 +451,28 @@ class VoiceService {
 
   Future<void> _speakChunks(
     String rawText, {
+    required int sessionId,
     String? messageId,
     required bool invokeCompletionCallback,
+    bool singleUtterance = false,
   }) async {
     final normalized = VoiceTextNormalizer.normalizeForSpeech(
       rawText,
       language: _currentLanguage,
     );
-    final chunks = VoiceTextNormalizer.splitIntoSentences(normalized);
+    final chunks = singleUtterance
+        ? (normalized.isEmpty ? const <String>[] : <String>[normalized])
+        : VoiceTextNormalizer.splitIntoSentences(
+            normalized,
+            maxChunkLength: 450,
+          );
     if (chunks.isEmpty) {
-      _setSpeakingState(false, null);
+      if (sessionId == _speakSessionId) {
+        _setSpeakingState(false, null);
+      }
       return;
     }
 
-    final sessionId = ++_speakSessionId;
     try {
       await _flutterTts.stop();
     } catch (_) {}
@@ -439,15 +489,23 @@ class VoiceService {
           completedNormally = false;
           break;
         }
+        _nativeTtsErrorOccurred = false;
         try {
-          final result = await _flutterTts.speak(chunk);
-          if (result == 0 && !fellBackOffline && _isCurrentVoiceNetwork()) {
-            fellBackOffline = await _tryOfflineFallback(chunk);
-          }
+          await _flutterTts.speak(chunk);
         } catch (_) {
-          if (!fellBackOffline && _isCurrentVoiceNetwork()) {
-            fellBackOffline = await _tryOfflineFallback(chunk);
-          }
+          _nativeTtsErrorOccurred = true;
+        }
+
+        // CRITICAL: Never fall back or continue if user pressed stop/pause or started another voice!
+        if (_isDisposed || sessionId != _speakSessionId) {
+          completedNormally = false;
+          break;
+        }
+
+        if (_nativeTtsErrorOccurred &&
+            !fellBackOffline &&
+            _isCurrentVoiceNetwork()) {
+          fellBackOffline = await _tryOfflineFallback(chunk, sessionId);
         }
       }
     } finally {
@@ -462,12 +520,14 @@ class VoiceService {
 
   bool _isCurrentVoiceNetwork() => activeVoiceNotifier.value?.isNetwork == true;
 
-  Future<bool> _tryOfflineFallback(String chunk) async {
+  Future<bool> _tryOfflineFallback(String chunk, int sessionId) async {
+    if (_isDisposed || sessionId != _speakSessionId) return false;
     final fallback = NeuralVoiceSelector.pickBestOfflineFallback(
       _availableVoices,
     );
     if (fallback == null) return false;
     await _applyVoiceProfile(fallback);
+    if (_isDisposed || sessionId != _speakSessionId) return false;
     try {
       await _flutterTts.speak(chunk);
     } catch (_) {}
@@ -484,10 +544,10 @@ class VoiceService {
 
   Future<void> stopSpeaking() async {
     _speakSessionId++;
+    _setSpeakingState(false, null);
     try {
       await _flutterTts.stop();
     } catch (_) {}
-    _setSpeakingState(false, null);
   }
 
   Future<void> dispose() async {
