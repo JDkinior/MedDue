@@ -233,7 +233,9 @@ class _NotificacionesOpcionesPageState extends State<NotificacionesOpcionesPage>
                   suffixText: 'min',
                   suffixStyle: TextStyle(color: palette.secondaryTextColor),
                   enabledBorder: UnderlineInputBorder(
-                    borderSide: BorderSide(color: palette.borderColor),
+                    borderSide: (palette.showCardBorder || palette.highContrast)
+                        ? BorderSide(color: palette.borderColor)
+                        : BorderSide.none,
                   ),
                   focusedBorder: UnderlineInputBorder(
                     borderSide: BorderSide(color: palette.primaryColor),
@@ -510,11 +512,13 @@ color: currentMode == DoseReminderMode.alarm
                                 ? const Color(0xFF10B981).withValues(alpha: 0.1)
                                 : const Color(0xFFF59E0B).withValues(alpha: 0.1),
                             borderRadius: BorderRadius.circular(14),
-                            border: Border.all(
-                              color: _allSystemPermissionsOk
-                                  ? const Color(0xFF10B981).withValues(alpha: 0.3)
-                                  : const Color(0xFFF59E0B).withValues(alpha: 0.3),
-                            ),
+                            border: (palette.showCardBorder || palette.highContrast)
+                                ? Border.all(
+                                    color: _allSystemPermissionsOk
+                                        ? const Color(0xFF10B981).withValues(alpha: 0.3)
+                                        : const Color(0xFFF59E0B).withValues(alpha: 0.3),
+                                  )
+                                : null,
                           ),
                           child: Row(
                             children: [
@@ -568,7 +572,12 @@ size: 24,
                             ),
                             style: OutlinedButton.styleFrom(
                               foregroundColor: palette.primaryColor,
-                              side: BorderSide(color: palette.primaryColor),
+                              backgroundColor: (palette.showCardBorder || palette.highContrast)
+                                  ? null
+                                  : palette.primaryColor.withValues(alpha: 0.10),
+                              side: (palette.showCardBorder || palette.highContrast)
+                                  ? BorderSide(color: palette.primaryColor)
+                                  : BorderSide.none,
                               padding: const EdgeInsets.symmetric(vertical: 12),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(12),
@@ -648,7 +657,7 @@ size: 24,
         decoration: BoxDecoration(
           color: palette.surfaceColor,
           borderRadius: BorderRadius.circular(12),
-          border: AppTheme.cardBorderOf(context) ?? Border.all(color: palette.borderColor),
+          border: AppTheme.cardBorderOf(context),
         ),
         child: DropdownButtonHideUnderline(
           child: DropdownButton<int>(
@@ -953,7 +962,12 @@ size: 34,
               ),
               style: OutlinedButton.styleFrom(
                 foregroundColor: palette.primaryColor,
-                side: BorderSide(color: palette.primaryColor),
+                backgroundColor: (palette.showCardBorder || palette.highContrast)
+                    ? null
+                    : palette.primaryColor.withValues(alpha: 0.10),
+                side: (palette.showCardBorder || palette.highContrast)
+                    ? BorderSide(color: palette.primaryColor)
+                    : BorderSide.none,
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
@@ -1490,9 +1504,11 @@ color: _tabIndex == 1
             decoration: BoxDecoration(
               color: palette.primaryColor.withValues(alpha: 0.08),
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(
-                color: palette.primaryColor.withValues(alpha: 0.3),
-              ),
+              border: (palette.showCardBorder || palette.highContrast)
+                  ? Border.all(
+                      color: palette.primaryColor.withValues(alpha: 0.3),
+                    )
+                  : null,
             ),
             child: Row(
               children: [
@@ -1629,12 +1645,14 @@ size: 14,
             ? palette.primaryColor.withValues(alpha: 0.06)
             : palette.surfaceColor,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: isSelected
-              ? palette.primaryColor
-              : palette.borderColor.withValues(alpha: 0.6),
-          width: isSelected ? 1.5 : 1,
-        ),
+        border: (palette.showCardBorder || palette.highContrast)
+            ? Border.all(
+                color: isSelected
+                    ? palette.primaryColor
+                    : palette.borderColor.withValues(alpha: 0.6),
+                width: isSelected ? 1.5 : 1,
+              )
+            : null,
       ),
       child: ListTile(
         onTap: onTap,

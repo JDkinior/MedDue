@@ -633,28 +633,39 @@ class AppTheme {
   static OutlinedButtonThemeData _buildOutlinedButtonTheme(
     AppThemePalette palette, {
     bool largeButtons = false,
-  }) =>
-      OutlinedButtonThemeData(
-        style: OutlinedButton.styleFrom(
-          minimumSize: largeButtons ? const Size(64, 56) : const Size(48, 48),
-          foregroundColor: palette.primaryColor,
-          side: BorderSide(
-            color: palette.highContrast ? palette.borderColor : palette.primaryColor.withValues(alpha: 0.45),
-            width: palette.highContrast ? 1.5 : 1.0,
-          ),
-          textStyle: buttonTextStyle.copyWith(
-            fontSize: largeButtons ? 17 : 15,
-            fontWeight: FontWeight.w600,
-          ),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(defaultBorderRadius),
-          ),
-          padding: EdgeInsets.symmetric(
-            horizontal: largeButtons ? 20 : 16,
-            vertical: largeButtons ? 14 : 12,
-          ),
+  }) {
+    final showBorders = palette.showCardBorder || palette.highContrast;
+    return OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        minimumSize: largeButtons ? const Size(64, 56) : const Size(48, 48),
+        foregroundColor: palette.primaryColor,
+        backgroundColor: showBorders
+            ? null
+            : palette.primaryColor.withValues(
+                alpha: palette.isDark ? 0.14 : 0.08,
+              ),
+        side: showBorders
+            ? BorderSide(
+                color: palette.highContrast
+                    ? palette.borderColor
+                    : palette.primaryColor.withValues(alpha: 0.45),
+                width: palette.highContrast ? 1.5 : 1.0,
+              )
+            : BorderSide.none,
+        textStyle: buttonTextStyle.copyWith(
+          fontSize: largeButtons ? 17 : 15,
+          fontWeight: FontWeight.w600,
         ),
-      );
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(defaultBorderRadius),
+        ),
+        padding: EdgeInsets.symmetric(
+          horizontal: largeButtons ? 20 : 16,
+          vertical: largeButtons ? 14 : 12,
+        ),
+      ),
+    );
+  }
 
   static TextButtonThemeData _buildTextButtonTheme(
     AppThemePalette palette, {

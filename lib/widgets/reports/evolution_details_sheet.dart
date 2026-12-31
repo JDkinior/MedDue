@@ -49,14 +49,18 @@ class EvolutionDetailsSheet extends StatelessWidget {
     required Color color,
   }) {
     return Expanded(
-      child: Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.08),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: color.withValues(alpha: 0.2)),
-        ),
-        child: Column(
+      child: Builder(
+        builder: (context) => Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: color.withValues(alpha: 0.08),
+            borderRadius: BorderRadius.circular(16),
+            border: (AppTheme.of(context).showCardBorder ||
+                    AppTheme.of(context).highContrast)
+                ? Border.all(color: color.withValues(alpha: 0.2))
+                : null,
+          ),
+          child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
@@ -97,6 +101,7 @@ class EvolutionDetailsSheet extends StatelessWidget {
             ],
           ],
         ),
+      ),
       ),
     );
   }
@@ -327,9 +332,12 @@ class EvolutionDetailsSheet extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: Theme.of(context).cardColor,
                         borderRadius: BorderRadius.circular(16),
-                        border: Border.all(
-                          color: AppTheme.borderColor.withValues(alpha: 0.6),
-                        ),
+                        border: (AppTheme.of(context).showCardBorder ||
+                                AppTheme.of(context).highContrast)
+                            ? Border.all(
+                                color: AppTheme.borderColor.withValues(alpha: 0.6),
+                              )
+                            : null,
                         boxShadow: const [
                           BoxShadow(
                             color: Color(0x04000000),

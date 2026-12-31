@@ -3,15 +3,19 @@ import 'dart:math';
 import 'dart:ui' show lerpDouble;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:meditime/models/caregiver_profile.dart';
 import 'package:meditime/notifiers/caregiver_notifier.dart';
 import 'package:meditime/notifiers/preference_notifier.dart';
 
-/// Variantes visuales de Midi según el modo activo de la aplicación.
+/// Variantes visuales y de contexto de Midi según el modo activo de la aplicación.
 enum MidiVariant {
   /// Asistente personal estándar (azul clásico).
   personal,
 
-  /// Asistente para gestión de pacientes / modo cuidador y clínico (índigo).
+  /// Asistente para cuidado familiar en casa (coral cálido).
+  family,
+
+  /// Asistente para gestión clínica de pacientes (índigo).
   patients,
 
   /// Asistente veterinario / modo mascotas (verde esmeralda).
@@ -21,6 +25,7 @@ enum MidiVariant {
   static MidiVariant resolve(BuildContext context, {bool listen = false}) {
     bool isAnimal = false;
     bool isCaregiver = false;
+    CaregiverModeType modeType = CaregiverModeType.familiar;
 
     try {
       isAnimal = listen
@@ -33,15 +38,41 @@ enum MidiVariant {
     if (isAnimal) return MidiVariant.vet;
 
     try {
-      isCaregiver = listen
-          ? context
-              .select<CaregiverNotifier, bool>((c) => c.isCaregiverModeActive)
-          : context.read<CaregiverNotifier>().isCaregiverModeActive;
+      if (listen) {
+        isCaregiver = context
+            .select<CaregiverNotifier, bool>((c) => c.isCaregiverModeActive);
+        modeType = context
+            .select<CaregiverNotifier, CaregiverModeType>((c) => c.modeType);
+      } else {
+        final cn = context.read<CaregiverNotifier>();
+        isCaregiver = cn.isCaregiverModeActive;
+        modeType = cn.modeType;
+      }
     } on ProviderNotFoundException {
       isCaregiver = false;
     }
 
-    return isCaregiver ? MidiVariant.patients : MidiVariant.personal;
+    if (!isCaregiver) return MidiVariant.personal;
+    return modeType == CaregiverModeType.clinico
+        ? MidiVariant.patients
+        : MidiVariant.family;
+  }
+
+  /// Devuelve los Midis habilitados según el plan de suscripción del usuario.
+  static List<MidiVariant> availableForPlan({
+    required bool canUseFamily,
+    required bool canUsePatients,
+    required bool canUseVet,
+    MidiVariant? alwaysInclude,
+  }) {
+    final result = <MidiVariant>[MidiVariant.personal];
+    if (canUseFamily) result.add(MidiVariant.family);
+    if (canUsePatients) result.add(MidiVariant.patients);
+    if (canUseVet) result.add(MidiVariant.vet);
+    if (alwaysInclude != null && !result.contains(alwaysInclude)) {
+      result.add(alwaysInclude);
+    }
+    return result;
   }
 
   /// Paleta diagonal de 3 tonos para la esfera de Midi.
@@ -53,6 +84,13 @@ enum MidiVariant {
           mid: Color(0xFF33A1EB),
           deep: Color(0xFF396DA3),
           accent: Color(0xFF33A1EB),
+        );
+      case MidiVariant.family:
+        return const MidiFacePalette(
+          highlight: Color(0xFFFF9A76),
+          mid: Color(0xFFEC6B56),
+          deep: Color(0xFFB83B4B),
+          accent: Color(0xFFEC6B56),
         );
       case MidiVariant.patients:
         return const MidiFacePalette(

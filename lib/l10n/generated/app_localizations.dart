@@ -12212,6 +12212,262 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Vista general • {count} mascotas'**
   String chatHeaderOverviewPets(int count);
+
+  /// No description provided for @notifChannelDosesName.
+  ///
+  /// In es, this message translates to:
+  /// **'MedDue Recordatorios de Dosis'**
+  String get notifChannelDosesName;
+
+  /// No description provided for @notifChannelDosesDesc.
+  ///
+  /// In es, this message translates to:
+  /// **'Canal para recordatorios de dosis de medicamentos.'**
+  String get notifChannelDosesDesc;
+
+  /// No description provided for @notifChannelActiveName.
+  ///
+  /// In es, this message translates to:
+  /// **'MedDue Dosis Activas'**
+  String get notifChannelActiveName;
+
+  /// No description provided for @notifChannelActiveDesc.
+  ///
+  /// In es, this message translates to:
+  /// **'Canal para notificaciones de dosis que requieren acción del usuario.'**
+  String get notifChannelActiveDesc;
+
+  /// No description provided for @notifChannelSnoozeName.
+  ///
+  /// In es, this message translates to:
+  /// **'MedDue Dosis Aplazadas'**
+  String get notifChannelSnoozeName;
+
+  /// No description provided for @notifChannelSnoozeDesc.
+  ///
+  /// In es, this message translates to:
+  /// **'Canal para recordatorios aplazados.'**
+  String get notifChannelSnoozeDesc;
+
+  /// No description provided for @notifChannelAlarmName.
+  ///
+  /// In es, this message translates to:
+  /// **'MedDue Alarma Despertador'**
+  String get notifChannelAlarmName;
+
+  /// No description provided for @notifChannelAlarmDesc.
+  ///
+  /// In es, this message translates to:
+  /// **'Canal de máxima prioridad para alarmas sonoras continuas de medicamentos.'**
+  String get notifChannelAlarmDesc;
+
+  /// No description provided for @notifSummaryDoses.
+  ///
+  /// In es, this message translates to:
+  /// **'MedDue Dosis'**
+  String get notifSummaryDoses;
+
+  /// No description provided for @notifSummaryAlarm.
+  ///
+  /// In es, this message translates to:
+  /// **'MedDue Alarma'**
+  String get notifSummaryAlarm;
+
+  /// No description provided for @notifSummarySnoozed.
+  ///
+  /// In es, this message translates to:
+  /// **'MedDue Aplazado'**
+  String get notifSummarySnoozed;
+
+  /// No description provided for @notifMissedDefaultPet.
+  ///
+  /// In es, this message translates to:
+  /// **'tu mascota'**
+  String get notifMissedDefaultPet;
+
+  /// No description provided for @notifMissedDefaultFamily.
+  ///
+  /// In es, this message translates to:
+  /// **'Tu familiar'**
+  String get notifMissedDefaultFamily;
+
+  /// No description provided for @notifMissedAnimalTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'⚠️ Dosis pendiente para {name}'**
+  String notifMissedAnimalTitle(String name);
+
+  /// No description provided for @notifMissedHumanTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'⚠️ {name} aún no ha marcado su dosis'**
+  String notifMissedHumanTitle(String name);
+
+  /// No description provided for @notifMissedAnimalBody.
+  ///
+  /// In es, this message translates to:
+  /// **'Pasaron {minutes} min desde las {time} ({med} • {dose} {presentation}). Confirma si ya se le administró.'**
+  String notifMissedAnimalBody(
+    int minutes,
+    String time,
+    String med,
+    String dose,
+    String presentation,
+  );
+
+  /// No description provided for @notifMissedHumanBody.
+  ///
+  /// In es, this message translates to:
+  /// **'Pasaron {minutes} min desde las {time} ({med} • {dose} {presentation}). Puedes marcarla o avisarle.'**
+  String notifMissedHumanBody(
+    int minutes,
+    String time,
+    String med,
+    String dose,
+    String presentation,
+  );
+
+  /// No description provided for @notifMissedFallbackTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'⚠️ Dosis pendiente: {med}'**
+  String notifMissedFallbackTitle(String med);
+
+  /// No description provided for @notifMissedFallbackBody.
+  ///
+  /// In es, this message translates to:
+  /// **'Confirma si ya se administró la dosis.'**
+  String get notifMissedFallbackBody;
+
+  /// No description provided for @notifMissedFallbackProfileBody.
+  ///
+  /// In es, this message translates to:
+  /// **'Revisa si ya se administró {med}.'**
+  String notifMissedFallbackProfileBody(String med);
+
+  /// No description provided for @notifFallbackMedName.
+  ///
+  /// In es, this message translates to:
+  /// **'Medicamento'**
+  String get notifFallbackMedName;
+
+  /// No description provided for @notifEmergencyBody.
+  ///
+  /// In es, this message translates to:
+  /// **'Confirma tu dosis en la aplicación.'**
+  String get notifEmergencyBody;
+
+  /// No description provided for @notifSnoozeAlarmTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'¡ALARMA APLAZADA!'**
+  String get notifSnoozeAlarmTitle;
+
+  /// No description provided for @notifSnoozeReminderTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Recordatorio Aplazado'**
+  String get notifSnoozeReminderTitle;
+
+  /// No description provided for @notifSnoozeBody.
+  ///
+  /// In es, this message translates to:
+  /// **'Es hora de tomar tu dosis de las {time}'**
+  String notifSnoozeBody(String time);
+
+  /// No description provided for @notifFallbackTakeMed.
+  ///
+  /// In es, this message translates to:
+  /// **'Hora de tomar tu medicamento.'**
+  String get notifFallbackTakeMed;
+
+  /// No description provided for @notifFallbackGiveDoseTo.
+  ///
+  /// In es, this message translates to:
+  /// **'Suministrar dosis a {name}.'**
+  String notifFallbackGiveDoseTo(String name);
+
+  /// No description provided for @notifFallbackGiveDoseDetail.
+  ///
+  /// In es, this message translates to:
+  /// **'Suministrar {dose} {presentation} a {name}.'**
+  String notifFallbackGiveDoseDetail(
+    String dose,
+    String presentation,
+    String name,
+  );
+
+  /// No description provided for @notifFallbackConfirmDose.
+  ///
+  /// In es, this message translates to:
+  /// **'Por favor, confirma si tomaste tu dosis.'**
+  String get notifFallbackConfirmDose;
+
+  /// No description provided for @notifOfflineTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Acción registrada'**
+  String get notifOfflineTitle;
+
+  /// No description provided for @notifOfflineTaken.
+  ///
+  /// In es, this message translates to:
+  /// **'Dosis marcada como tomada (sin conexión)'**
+  String get notifOfflineTaken;
+
+  /// No description provided for @notifOfflineSkipped.
+  ///
+  /// In es, this message translates to:
+  /// **'Dosis omitida (sin conexión)'**
+  String get notifOfflineSkipped;
+
+  /// No description provided for @notifOfflineSnoozed.
+  ///
+  /// In es, this message translates to:
+  /// **'Dosis aplazada (sin conexión)'**
+  String get notifOfflineSnoozed;
+
+  /// No description provided for @notifOfflineProcessed.
+  ///
+  /// In es, this message translates to:
+  /// **'Acción procesada (sin conexión)'**
+  String get notifOfflineProcessed;
+
+  /// No description provided for @notifOfflineSyncLater.
+  ///
+  /// In es, this message translates to:
+  /// **'{message}. Se sincronizará cuando tengas conexión.'**
+  String notifOfflineSyncLater(String message);
+
+  /// No description provided for @notifTestTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'PRUEBA: Notificación de Prueba'**
+  String get notifTestTitle;
+
+  /// No description provided for @notifTestBody.
+  ///
+  /// In es, this message translates to:
+  /// **'Presiona un botón para probar el callback'**
+  String get notifTestBody;
+
+  /// No description provided for @notifTestCallbackTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Test Callback'**
+  String get notifTestCallbackTitle;
+
+  /// No description provided for @notifTestCallbackBody.
+  ///
+  /// In es, this message translates to:
+  /// **'Toca esta notificación para probar'**
+  String get notifTestCallbackBody;
+
+  /// No description provided for @notifTestAction.
+  ///
+  /// In es, this message translates to:
+  /// **'Probar'**
+  String get notifTestAction;
 }
 
 class _AppLocalizationsDelegate

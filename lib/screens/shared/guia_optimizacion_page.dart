@@ -344,11 +344,14 @@ size: 20,
                   ? AppTheme.borderColor.withValues(alpha: 0.5)
                   : AppTheme.primaryColor.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(
-                color: isOk
-                    ? AppTheme.borderColor
-                    : AppTheme.primaryColor.withValues(alpha: 0.3),
-              ),
+              border: (AppTheme.of(context).showCardBorder ||
+                      AppTheme.of(context).highContrast)
+                  ? Border.all(
+                      color: isOk
+                          ? AppTheme.borderColor
+                          : AppTheme.primaryColor.withValues(alpha: 0.3),
+                    )
+                  : null,
             ),
             child: Text(
               actionLabel,

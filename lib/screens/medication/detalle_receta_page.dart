@@ -671,6 +671,7 @@ color: AppTheme.primaryTextColor,
                     ],
           ),
           child: Center(
+            heightFactor: 1.0,
             child:
                 _isProcessing
                     ? const SizedBox(
@@ -1037,7 +1038,10 @@ size: 24,
                   child: Container(
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: AppTheme.borderColor),
+                      border: (AppTheme.of(context).showCardBorder ||
+                              AppTheme.of(context).highContrast)
+                          ? Border.all(color: AppTheme.borderColor)
+                          : null,
                     ),
                     child: Column(
                       children: [

@@ -306,11 +306,17 @@ class _AddCaregiverProfileDialogState extends State<AddCaregiverProfileDialog> w
       filled: true,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(20),
-        borderSide: BorderSide(color: AppTheme.borderColor),
+        borderSide: (AppTheme.of(context).showCardBorder ||
+                AppTheme.of(context).highContrast)
+            ? BorderSide(color: AppTheme.borderColor)
+            : BorderSide.none,
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(20),
-        borderSide: BorderSide(color: AppTheme.borderColor),
+        borderSide: (AppTheme.of(context).showCardBorder ||
+                AppTheme.of(context).highContrast)
+            ? BorderSide(color: AppTheme.borderColor)
+            : BorderSide.none,
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: const BorderRadius.all(Radius.circular(20)),

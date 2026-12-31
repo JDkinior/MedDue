@@ -18,9 +18,11 @@ class IndefiniteTreatmentInfo extends StatelessWidget {
       decoration: BoxDecoration(
         color: palette.primaryColor.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: palette.primaryColor.withValues(alpha: 0.2),
-        ),
+        border: (palette.showCardBorder || palette.highContrast)
+            ? Border.all(
+                color: palette.primaryColor.withValues(alpha: 0.2),
+              )
+            : null,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

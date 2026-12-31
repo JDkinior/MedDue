@@ -5,16 +5,52 @@ import 'package:meditime/widgets/midi_blinking_icon.dart';
 
 void main() {
   group('MidiVariant & MidiFaceAvatar', () {
-    test('personal, patients and vet variants have distinct palettes', () {
+    test('personal, family, patients and vet variants have distinct palettes', () {
       final personal = MidiVariant.personal.palette;
+      final family = MidiVariant.family.palette;
       final patients = MidiVariant.patients.palette;
       final vet = MidiVariant.vet.palette;
 
+      expect(personal, isNot(equals(family)));
       expect(personal, isNot(equals(patients)));
       expect(personal, isNot(equals(vet)));
+      expect(family, isNot(equals(patients)));
+      expect(family, isNot(equals(vet)));
       expect(patients, isNot(equals(vet)));
-      expect(personal.accent, isNot(equals(patients.accent)));
+      expect(family.accent, isNot(equals(patients.accent)));
       expect(patients.accent, isNot(equals(vet.accent)));
+    });
+
+    test('availableForPlan filters variants by subscription capabilities', () {
+      expect(
+        MidiVariant.availableForPlan(
+          canUseFamily: false,
+          canUsePatients: false,
+          canUseVet: false,
+        ),
+        equals([MidiVariant.personal]),
+      );
+      expect(
+        MidiVariant.availableForPlan(
+          canUseFamily: true,
+          canUsePatients: false,
+          canUseVet: true,
+        ),
+        equals([MidiVariant.personal, MidiVariant.family, MidiVariant.vet]),
+      );
+      expect(
+        MidiVariant.availableForPlan(
+          canUseFamily: true,
+          canUsePatients: true,
+          canUseVet: true,
+        ),
+        equals([
+          MidiVariant.personal,
+          MidiVariant.family,
+          MidiVariant.patients,
+          MidiVariant.vet,
+        ]),
+      );
     });
 
     testWidgets('MidiFaceAvatar renders cleanly across variants and blink states',

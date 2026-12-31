@@ -704,9 +704,12 @@ class _CalendarioContenidoState extends State<_CalendarioContenido> with SingleT
         child: Container(
           decoration: BoxDecoration(
             color: AppTheme.primaryColor.withValues(alpha: 0.05),
-            border: Border.all(
-              color: AppTheme.primaryColor.withValues(alpha: 0.15),
-            ),
+            border: (AppTheme.of(context).showCardBorder ||
+                    AppTheme.of(context).highContrast)
+                ? Border.all(
+                    color: AppTheme.primaryColor.withValues(alpha: 0.15),
+                  )
+                : null,
             borderRadius: BorderRadius.circular(12),
           ),
           alignment: Alignment.center,
@@ -847,9 +850,12 @@ size: 24,
                     decoration: BoxDecoration(
                       color: AppTheme.successColor.withValues(alpha: 0.08),
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(
-                        color: AppTheme.successColor.withValues(alpha: 0.2),
-                      ),
+                      border: (AppTheme.of(context).showCardBorder ||
+                              AppTheme.of(context).highContrast)
+                          ? Border.all(
+                              color: AppTheme.successColor.withValues(alpha: 0.2),
+                            )
+                          : null,
                     ),
                     padding: const EdgeInsets.all(16),
                     child: Row(
@@ -907,9 +913,12 @@ size: 24,
                 child: Container(
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: isDark ? AppTheme.borderColor : const Color(0xFFE5E9F0),
-                    ),
+                    border: (AppTheme.of(context).showCardBorder ||
+                            AppTheme.of(context).highContrast)
+                        ? Border.all(
+                            color: isDark ? AppTheme.borderColor : const Color(0xFFE5E9F0),
+                          )
+                        : null,
                   ),
                   child: Column(
                     children: [
@@ -1358,7 +1367,10 @@ size: 24,
                   child: Container(
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: AppTheme.borderColor),
+                      border: (AppTheme.of(context).showCardBorder ||
+                              AppTheme.of(context).highContrast)
+                          ? Border.all(color: AppTheme.borderColor)
+                          : null,
                     ),
                     child: Column(
                       children: [
@@ -1654,24 +1666,31 @@ size: 20,
               height: 28,
               child: Builder(
                 builder: (context) {
+                  final isModern =
+                      context.watch<PreferenceNotifier>().interfaceStyle ==
+                      'modern';
                   if (flatDoses.isEmpty) {
-                    return Center(
-                      child: SingleChildScrollView(
-                        primary: false,
-                        child: EstadoVista(
-                          state: ViewState.empty,
-                          emptyMessage:
-                              l10n?.calendarNoEvents ??
-                              'No hay dosis programadas para este día.',
-                          child: const SizedBox.shrink(),
+                    return Padding(
+                      padding: EdgeInsets.only(
+                        bottom: isModern
+                            ? MediaQuery.paddingOf(context).bottom
+                            : 0.0,
+                      ),
+                      child: Center(
+                        child: SingleChildScrollView(
+                          primary: false,
+                          child: EstadoVista(
+                            state: ViewState.empty,
+                            emptyMessage:
+                                l10n?.calendarNoEvents ??
+                                'No hay dosis programadas para este día.',
+                            child: const SizedBox.shrink(),
+                          ),
                         ),
                       ),
                     );
                   }
 
-                  final isModern =
-                      context.watch<PreferenceNotifier>().interfaceStyle ==
-                      'modern';
                   return ListView.builder(
                     key: const PageStorageKey('calendar-day-doses'),
                     padding: EdgeInsets.only(
@@ -2317,17 +2336,20 @@ color:
                                             borderRadius: BorderRadius.circular(
                                               4,
                                             ),
-                                            border: Border.all(
-                                              color: Color(
-                                                int.parse(
-                                                  profile.colorHex.replaceFirst(
-                                                    '#',
-                                                    'FF',
-                                                  ),
-                                                  radix: 16,
-                                                ),
-                                              ).withValues(alpha: 0.2),
-                                            ),
+                                            border: (AppTheme.of(context).showCardBorder ||
+                                                    AppTheme.of(context).highContrast)
+                                                ? Border.all(
+                                                    color: Color(
+                                                      int.parse(
+                                                        profile.colorHex.replaceFirst(
+                                                          '#',
+                                                          'FF',
+                                                        ),
+                                                        radix: 16,
+                                                      ),
+                                                    ).withValues(alpha: 0.2),
+                                                  )
+                                                : null,
                                           ),
                                           child: Row(
                                             mainAxisSize: MainAxisSize.min,

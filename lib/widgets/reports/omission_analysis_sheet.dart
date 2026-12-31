@@ -168,6 +168,7 @@ class OmissionAnalysisSheet extends StatelessWidget {
     final isModern = pref?.interfaceStyle == 'modern';
     final highContrast = palette.highContrast;
     final useGlass = isModern && !highContrast;
+    final showBorders = (pref?.showCardBorder ?? false) || highContrast;
     final borderColor = AppTheme.sheetBorderColorOf(context, useGlass: useGlass);
 
     return DraggableScrollableSheet(
@@ -251,7 +252,7 @@ class OmissionAnalysisSheet extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: AppTheme.surfaceColor,
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: AppTheme.borderColor),
+                    border: showBorders ? Border.all(color: AppTheme.borderColor) : null,
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -300,7 +301,7 @@ class OmissionAnalysisSheet extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: AppTheme.surfaceColor,
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: AppTheme.borderColor),
+                      border: showBorders ? Border.all(color: AppTheme.borderColor) : null,
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -356,9 +357,11 @@ class OmissionAnalysisSheet extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: AppTheme.primaryColor.withValues(alpha: 0.06),
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: AppTheme.primaryColor.withValues(alpha: 0.2),
-                    ),
+                    border: showBorders
+                        ? Border.all(
+                            color: AppTheme.primaryColor.withValues(alpha: 0.2),
+                          )
+                        : null,
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,

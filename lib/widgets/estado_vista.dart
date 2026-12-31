@@ -82,6 +82,7 @@ class EstadoVista extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(32.0),
         child: Column(
+          mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             AppIcon(icon: icon, size: 80, color: iconColor),

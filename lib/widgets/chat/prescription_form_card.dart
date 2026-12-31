@@ -194,13 +194,16 @@ class PrescriptionFormCardState extends State<PrescriptionFormCard> {
       decoration: BoxDecoration(
         color: Theme.of(context).cardColor,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color:
-              isSaved
-                  ? Colors.green.withValues(alpha: 0.4)
-                  : AppTheme.primaryColor.withValues(alpha: 0.2),
-          width: isSaved ? 2 : 1,
-        ),
+        border: (AppTheme.of(context).showCardBorder ||
+                AppTheme.of(context).highContrast)
+            ? Border.all(
+                color:
+                    isSaved
+                        ? Colors.green.withValues(alpha: 0.4)
+                        : AppTheme.primaryColor.withValues(alpha: 0.2),
+                width: isSaved ? 2 : 1,
+              )
+            : null,
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.04),
@@ -247,10 +250,13 @@ color: isSaved ? Colors.green : AppTheme.primaryColor,
                   color: (isAnimal ? Colors.teal : AppTheme.primaryColor)
                       .withValues(alpha: 0.08),
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: (isAnimal ? Colors.teal : AppTheme.primaryColor)
-                        .withValues(alpha: 0.25),
-                  ),
+                  border: (AppTheme.of(context).showCardBorder ||
+                          AppTheme.of(context).highContrast)
+                      ? Border.all(
+                          color: (isAnimal ? Colors.teal : AppTheme.primaryColor)
+                              .withValues(alpha: 0.25),
+                        )
+                      : null,
                 ),
                 child: Row(
                   children: [
@@ -415,7 +421,10 @@ color: Colors.grey,
                         ),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(10),
-                          borderSide: BorderSide(color: AppTheme.borderColor),
+                          borderSide: (AppTheme.of(context).showCardBorder ||
+                                  AppTheme.of(context).highContrast)
+                              ? BorderSide(color: AppTheme.borderColor)
+                              : BorderSide.none,
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(10),
@@ -426,7 +435,10 @@ color: Colors.grey,
                         ),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(10),
-                          borderSide: BorderSide(color: AppTheme.borderColor),
+                          borderSide: (AppTheme.of(context).showCardBorder ||
+                                  AppTheme.of(context).highContrast)
+                              ? BorderSide(color: AppTheme.borderColor)
+                              : BorderSide.none,
                         ),
                       ),
                     ),
@@ -475,7 +487,10 @@ color: Colors.grey,
               ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(10),
-                borderSide: BorderSide(color: AppTheme.borderColor),
+                borderSide: (AppTheme.of(context).showCardBorder ||
+                        AppTheme.of(context).highContrast)
+                    ? BorderSide(color: AppTheme.borderColor)
+                    : BorderSide.none,
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(10),
@@ -483,7 +498,10 @@ color: Colors.grey,
               ),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(10),
-                borderSide: BorderSide(color: AppTheme.borderColor),
+                borderSide: (AppTheme.of(context).showCardBorder ||
+                        AppTheme.of(context).highContrast)
+                    ? BorderSide(color: AppTheme.borderColor)
+                    : BorderSide.none,
               ),
             ),
           ),
@@ -624,7 +642,10 @@ color: Colors.grey,
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),
-              borderSide: BorderSide(color: AppTheme.borderColor),
+              borderSide: (AppTheme.of(context).showCardBorder ||
+                      AppTheme.of(context).highContrast)
+                  ? BorderSide(color: AppTheme.borderColor)
+                  : BorderSide.none,
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),
@@ -632,11 +653,17 @@ color: Colors.grey,
             ),
             disabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),
-              borderSide: BorderSide(color: AppTheme.borderColor),
+              borderSide: (AppTheme.of(context).showCardBorder ||
+                      AppTheme.of(context).highContrast)
+                  ? BorderSide(color: AppTheme.borderColor)
+                  : BorderSide.none,
             ),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),
-              borderSide: BorderSide(color: AppTheme.borderColor),
+              borderSide: (AppTheme.of(context).showCardBorder ||
+                      AppTheme.of(context).highContrast)
+                  ? BorderSide(color: AppTheme.borderColor)
+                  : BorderSide.none,
             ),
           ),
         ),

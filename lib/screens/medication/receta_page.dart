@@ -1,7 +1,7 @@
-import 'package:meditime/widgets/frosted_glass_bottom_sheet.dart';
+import 'package:meditime/widgets/dose_options_sheet.dart';
 // lib/screens/medication/receta_page.dart
 import 'package:meditime/widgets/medication/receta_summary_card.dart';
-import 'package:flutter/foundation.dart' show kReleaseMode;
+import 'package:flutter/foundation.dart' show kReleaseMode, ValueListenable;
 import 'package:flutter/material.dart';
 import 'dart:async';
 import 'package:intl/intl.dart';
@@ -11,7 +11,6 @@ import 'package:meditime/theme/app_theme.dart';
 import 'package:meditime/core/utils.dart';
 import 'package:meditime/l10n/generated/app_localizations.dart';
 import 'package:provider/provider.dart';
-import 'package:meditime/services/notification_service.dart';
 import 'package:meditime/services/auth_service.dart';
 import 'package:meditime/services/firestore_service.dart';
 import 'package:meditime/services/tratamiento_service.dart';
@@ -22,7 +21,6 @@ import 'package:meditime/notifiers/caregiver_notifier.dart';
 import 'package:showcaseview/showcaseview.dart';
 import 'agregar_receta_page.dart';
 import 'detalle_receta_page.dart';
-import 'editar_tratamiento_page.dart';
 import 'package:meditime/widgets/container_transform_card.dart';
 import 'package:meditime/widgets/estado_vista.dart';
 import 'package:meditime/enums/view_state.dart';
@@ -38,19 +36,110 @@ class RecetaPage extends StatefulWidget {
   final GlobalKey? fabKey;
   final GlobalKey? summaryKey;
   final GlobalKey? dateKey;
+  final ValueListenable<({String treatmentId, DateTime doseTime})?>?
+  highlightedDoseListenable;
+  final VoidCallback? onHighlightConsumed;
 
-  const RecetaPage({super.key, this.fabKey, this.summaryKey, this.dateKey});
+  const RecetaPage({
+    super.key,
+    this.fabKey,
+    this.summaryKey,
+    this.dateKey,
+    this.highlightedDoseListenable,
+    this.onHighlightConsumed,
+  });
 
   @override
   State<RecetaPage> createState() => _RecetaPageState();
 }
 
 class _RecetaPageState extends State<RecetaPage>
-    with AutomaticKeepAliveClientMixin {
+    with AutomaticKeepAliveClientMixin, SingleTickerProviderStateMixin {
   @override
   bool get wantKeepAlive => true;
 
   DateTime _selectedDate = DateTime.now();
+  late final AnimationController _highlightController;
+  late final Animation<double> _highlightIntensity;
+  ({String treatmentId, DateTime doseTime})? _activeHighlightTarget;
+  final GlobalKey _highlightedDoseKey = GlobalKey();
+  bool _highlightTriggered = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _highlightController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1450),
+    );
+    _highlightIntensity = TweenSequence<double>([
+      TweenSequenceItem(
+        tween: Tween(begin: 0.0, end: 1.0)
+            .chain(CurveTween(curve: Curves.easeOutCubic)),
+        weight: 18,
+      ),
+      TweenSequenceItem(tween: ConstantTween(1.0), weight: 47),
+      TweenSequenceItem(
+        tween: Tween(begin: 1.0, end: 0.0)
+            .chain(CurveTween(curve: Curves.easeOut)),
+        weight: 35,
+      ),
+    ]).animate(_highlightController);
+    _highlightController.addStatusListener((status) {
+      if (status == AnimationStatus.completed) {
+        _activeHighlightTarget = null;
+        _highlightTriggered = false;
+        widget.onHighlightConsumed?.call();
+        if (mounted) setState(() {});
+      }
+    });
+    widget.highlightedDoseListenable?.addListener(_onHighlightedDoseChanged);
+    _applyHighlightTarget(
+      widget.highlightedDoseListenable?.value,
+      notify: false,
+    );
+  }
+
+  @override
+  void didUpdateWidget(RecetaPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.highlightedDoseListenable !=
+        widget.highlightedDoseListenable) {
+      oldWidget.highlightedDoseListenable?.removeListener(
+        _onHighlightedDoseChanged,
+      );
+      widget.highlightedDoseListenable?.addListener(_onHighlightedDoseChanged);
+      _applyHighlightTarget(widget.highlightedDoseListenable?.value);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.highlightedDoseListenable?.removeListener(_onHighlightedDoseChanged);
+    _highlightController.dispose();
+    super.dispose();
+  }
+
+  void _onHighlightedDoseChanged() {
+    _applyHighlightTarget(widget.highlightedDoseListenable?.value);
+  }
+
+  void _applyHighlightTarget(
+    ({String treatmentId, DateTime doseTime})? target, {
+    bool notify = true,
+  }) {
+    if (target == null) return;
+    _activeHighlightTarget = target;
+    _highlightTriggered = false;
+    _selectedDate = DateTime(
+      target.doseTime.year,
+      target.doseTime.month,
+      target.doseTime.day,
+    );
+    if (notify && mounted) {
+      setState(() {});
+    }
+  }
   List<Map<String, String>> _aiTips = [];
   bool _isLoadingAiTips = false;
   int _tipsRequestEpoch = 0;
@@ -290,846 +379,6 @@ class _RecetaPageState extends State<RecetaPage>
           (a['doseTime'] as DateTime).compareTo(b['doseTime'] as DateTime),
     );
     return hoyDosis;
-  }
-
-  void _showDoseOptionsDialog(
-    BuildContext context,
-    Tratamiento tratamiento,
-    DateTime doseTime,
-    DoseStatus status,
-  ) {
-    final authService = Provider.of<AuthService>(context, listen: false);
-    final firestoreService = Provider.of<FirestoreService>(
-      context,
-      listen: false,
-    );
-    final caregiverNotifier = Provider.of<CaregiverNotifier>(
-      context,
-      listen: false,
-    );
-    final preferenceNotifier = Provider.of<PreferenceNotifier>(
-      context,
-      listen: false,
-    );
-    final user = authService.currentUser;
-    if (user == null) return;
-
-    final isAnimal = preferenceNotifier.isAnimalMode;
-    final isManagedMode = caregiverNotifier.isCaregiverModeActive || isAnimal;
-    final activeProfile =
-        isManagedMode
-            ? caregiverNotifier.getEffectiveActiveProfile(
-              isAnimalMode: isAnimal,
-            )
-            : null;
-    final scaffoldMessenger = ScaffoldMessenger.of(context);
-    final l10n = AppLocalizations.of(context);
-
-    Widget buildDeferOption(BuildContext ctx, int minutes, String label) {
-      return InkWell(
-        onTap: () => Navigator.pop(ctx, minutes),
-        borderRadius: BorderRadius.circular(12),
-        child: Container(
-          decoration: BoxDecoration(
-            color: AppTheme.primaryColor.withValues(alpha: 0.05),
-            border: Border.all(
-              color: AppTheme.primaryColor.withValues(alpha: 0.15),
-            ),
-            borderRadius: BorderRadius.circular(12),
-          ),
-          alignment: Alignment.center,
-          child: Text(
-            label,
-            style: TextStyle(
-              color: AppTheme.primaryColor,
-              fontWeight: FontWeight.bold,
-              fontSize: 15,
-            ),
-          ),
-        ),
-      );
-    }
-
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      barrierColor: Colors.black.withValues(alpha: 0.35),
-      builder: (BuildContext sheetCtx) {
-        final isDark = Theme.of(sheetCtx).brightness == Brightness.dark;
-        return FrostedGlassBottomSheet(
-          padding: EdgeInsets.only(
-            top: 8,
-            left: 20,
-            right: 20,
-            bottom: MediaQuery.of(sheetCtx).padding.bottom + 16,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // Drag Handle
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: Colors.grey[300],
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                  margin: const EdgeInsets.only(bottom: 20),
-                ),
-              ),
-              // Header
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: AppTheme.primaryColor.withValues(alpha: 0.1),
-                      shape: BoxShape.circle,
-                    ),
-                    child: AppIcon(
-icon: HugeIcons.strokeRoundedFirstAidKit,
-color: AppTheme.primaryColor,
-size: 24,
-),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          l10n?.doseOptionsTitle ?? 'Opciones de la Dosis',
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                            color: AppTheme.primaryTextColor,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          '${tratamiento.nombreMedicamento} • ${AppUtils.formatDoseTime(doseTime)}',
-                          style: TextStyle(
-                            fontSize: 14,
-                            color: AppTheme.secondaryTextColor,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 24),
-
-              // Section 1: Main Completion Action
-              if (status != DoseStatus.tomada) ...[
-                InkWell(
-                  onTap: () async {
-                    Navigator.of(sheetCtx).pop();
-                    await NotificationService.cancelSnoozeForTreatment(
-                      docId: tratamiento.id,
-                      doseTime: doseTime,
-                    );
-                    final inventoryResult = await firestoreService
-                        .updateDoseStatus(
-                          user.uid,
-                          tratamiento.id,
-                          doseTime,
-                          DoseStatus.tomada,
-                          activeProfile,
-                        );
-                    await NotificationService.rescheduleNextPendingDose(
-                      tratamiento,
-                      user.uid,
-                      activeProfile,
-                    );
-                    if (inventoryResult?.stockBajo == true) {
-                      scaffoldMessenger.showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            l10n?.lowStockWarning(
-                                  inventoryResult!.dosisRestantes,
-                                ) ??
-                                'Stock bajo: te quedan ${inventoryResult!.dosisRestantes} dosis',
-                          ),
-                        ),
-                      );
-                    } else {
-                      scaffoldMessenger.showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            l10n?.doseMarkedTaken ??
-                                'Dosis marcada como tomada.',
-                          ),
-                        ),
-                      );
-                    }
-                  },
-                  borderRadius: BorderRadius.circular(16),
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: AppTheme.successColor.withValues(alpha: 0.08),
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(
-                        color: AppTheme.successColor.withValues(alpha: 0.2),
-                      ),
-                    ),
-                    padding: const EdgeInsets.all(16),
-                    child: Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(8),
-                          decoration: BoxDecoration(
-                            color: AppTheme.successColor.withValues(alpha: 0.2),
-                            shape: BoxShape.circle,
-                          ),
-                          child: const AppIcon(
-icon: HugeIcons.strokeRoundedTick02,
-color: AppTheme.successColor,
-size: 24,
-),
-                        ),
-                        const SizedBox(width: 16),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                l10n?.markAsTaken ?? 'Marcar como tomada',
-                                style: const TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.bold,
-                                  color: AppTheme.successColor,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                l10n?.markAsTakenDesc ??
-                                    'Descuenta del inventario automáticamente',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: AppTheme.secondaryTextColor,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-              ],
-
-              // Section 2: Quick Adjustments Group
-              Material(
-                color: isDark ? AppTheme.surfaceColor : const Color(0xFFF4F6F9),
-                borderRadius: BorderRadius.circular(16),
-                child: Container(
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: isDark ? AppTheme.borderColor : const Color(0xFFE5E9F0),
-                    ),
-                  ),
-                  child: Column(
-                    children: [
-                      ListTile(
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 4,
-                        ),
-                        leading: CircleAvatar(
-                          backgroundColor: isDark
-                              ? AppTheme.errorColor.withValues(alpha: 0.1)
-                              : const Color(0xFFE8ECF2),
-                          child: const AppIcon(
-icon: HugeIcons.strokeRoundedCancel01,
-color: AppTheme.errorColor,
-size: 20,
-),
-                        ),
-                        title: Text(
-                          l10n?.markAsSkipped ?? 'Marcar como omitida',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w600,
-                            color: AppTheme.primaryTextColor,
-                          ),
-                        ),
-                        subtitle: Text(
-                          l10n?.markAsSkippedDesc ??
-                              'No descontará inventario pero registrará la omisión',
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: AppTheme.secondaryTextColor,
-                          ),
-                        ),
-                        onTap: () async {
-                          Navigator.of(sheetCtx).pop();
-                          await NotificationService.cancelSnoozeForTreatment(
-                            docId: tratamiento.id,
-                            doseTime: doseTime,
-                          );
-                          await firestoreService.updateDoseStatus(
-                            user.uid,
-                            tratamiento.id,
-                            doseTime,
-                            DoseStatus.omitida,
-                            activeProfile,
-                          );
-                          await NotificationService.rescheduleNextPendingDose(
-                            tratamiento,
-                            user.uid,
-                            activeProfile,
-                          );
-                          scaffoldMessenger.showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                l10n?.doseMarkedSkipped ??
-                                    'Dosis marcada como omitida.',
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-                      Divider(
-                        height: 1,
-                        color: isDark ? AppTheme.borderColor : const Color(0xFFEAECEF),
-                      ),
-                      ListTile(
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 4,
-                        ),
-                        leading: CircleAvatar(
-                          backgroundColor: isDark
-                              ? Colors.orange.withValues(alpha: 0.1)
-                              : const Color(0xFFE8ECF2),
-                          child: const AppIcon(
-icon: HugeIcons.strokeRoundedNotificationSnooze01,
-color: Colors.orange,
-size: 20,
-),
-                        ),
-                        title: Text(
-                          l10n?.deferDose ?? 'Aplazar dosis',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w600,
-                            color: AppTheme.primaryTextColor,
-                          ),
-                        ),
-                        subtitle: Text(
-                          l10n?.deferDoseDesc ??
-                              'Pospone la toma 10, 15, 30 o 60 minutos',
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: AppTheme.secondaryTextColor,
-                          ),
-                        ),
-                        onTap: () async {
-                          Navigator.of(sheetCtx).pop();
-                          final minutes = await showModalBottomSheet<int>(
-                            context: context,
-                            backgroundColor: Colors.transparent,
-                            barrierColor: Colors.black.withValues(alpha: 0.35),
-                            builder:
-                                (ctx) => FrostedGlassBottomSheet(
-                                  padding: const EdgeInsets.all(20),
-                                  child: Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.stretch,
-                                    children: [
-                                      Center(
-                                        child: Container(
-                                          width: 40,
-                                          height: 4,
-                                          decoration: BoxDecoration(
-                                            color: Colors.grey[300],
-                                            borderRadius: BorderRadius.circular(
-                                              2,
-                                            ),
-                                          ),
-                                          margin: const EdgeInsets.only(
-                                            bottom: 20,
-                                          ),
-                                        ),
-                                      ),
-                                      Text(
-                                        l10n?.deferDose ?? 'Aplazar dosis',
-                                        style: TextStyle(
-                                          fontSize: 18,
-                                          fontWeight: FontWeight.bold,
-                                          color: AppTheme.primaryTextColor,
-                                        ),
-                                        textAlign: TextAlign.center,
-                                      ),
-                                      const SizedBox(height: 8),
-                                      Text(
-                                        l10n?.deferSelectTime ??
-                                            'Selecciona cuánto tiempo deseas posponer la toma:',
-                                        style: TextStyle(
-                                          fontSize: 13,
-                                          color: AppTheme.secondaryTextColor,
-                                        ),
-                                        textAlign: TextAlign.center,
-                                      ),
-                                      const SizedBox(height: 20),
-                                      GridView.count(
-                                        crossAxisCount: 2,
-                                        shrinkWrap: true,
-                                        physics:
-                                            const NeverScrollableScrollPhysics(),
-                                        mainAxisSpacing: 12,
-                                        crossAxisSpacing: 12,
-                                        childAspectRatio: 2.2,
-                                        children: [
-                                          for (final mins in <int>{
-                                            preferenceNotifier.snoozeDuration,
-                                            10,
-                                            15,
-                                            30,
-                                            60,
-                                          }.take(4))
-                                            buildDeferOption(
-                                              ctx,
-                                              mins,
-                                              mins == 60
-                                                  ? (l10n?.deferPlusOneHour ??
-                                                      '+1 hora')
-                                                  : (l10n?.deferPlusMinutes(
-                                                        mins,
-                                                      ) ??
-                                                      '+$mins min'),
-                                            ),
-                                        ],
-                                      ),
-                                      const SizedBox(height: 12),
-                                    ],
-                                  ),
-                                ),
-                          );
-
-                          if (minutes != null) {
-                            final newDoseTime = doseTime.add(
-                              Duration(minutes: minutes),
-                            );
-                            await NotificationService.cancelSnoozeForTreatment(
-                              docId: tratamiento.id,
-                              doseTime: doseTime,
-                            );
-                            final updatedTratamiento = await firestoreService
-                                .deferOrMoveSingleDose(
-                                  userId: user.uid,
-                                  docId: tratamiento.id,
-                                  oldDoseTime: doseTime,
-                                  newDoseTime: newDoseTime,
-                                  newStatus: DoseStatus.aplazada,
-                                  profile: activeProfile,
-                                );
-                            await NotificationService.rescheduleNextPendingDose(
-                              updatedTratamiento ?? tratamiento,
-                              user.uid,
-                              activeProfile,
-                            );
-                            scaffoldMessenger.showSnackBar(
-                              SnackBar(
-                                content: Text(
-                                  l10n?.doseDeferredMinutes(minutes) ??
-                                      'Dosis aplazada por $minutes minutos.',
-                                ),
-                              ),
-                            );
-                          }
-                        },
-                      ),
-                      Divider(
-                        height: 1,
-                        color: isDark ? AppTheme.borderColor : const Color(0xFFEAECEF),
-                      ),
-                      ListTile(
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 4,
-                        ),
-                        leading: CircleAvatar(
-                          backgroundColor: isDark
-                              ? AppTheme.primaryColor.withValues(alpha: 0.1)
-                              : const Color(0xFFE8ECF2),
-                          child: AppIcon(
-icon: HugeIcons.strokeRoundedPencilEdit02,
-color: AppTheme.primaryColor,
-size: 20,
-),
-                        ),
-                        title: Text(
-                          l10n?.editTreatment ?? 'Editar tratamiento',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w600,
-                            color: AppTheme.primaryTextColor,
-                          ),
-                        ),
-                        subtitle: Text(
-                          l10n?.editTreatmentDesc ??
-                              'Modificar solo esta dosis o el tratamiento completo',
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: AppTheme.secondaryTextColor,
-                          ),
-                        ),
-                        onTap: () {
-                          Navigator.of(sheetCtx).pop();
-                          _showEditOptionsDialog(
-                            context: context,
-                            tratamiento: tratamiento,
-                            doseTime: doseTime,
-                            activeProfile: activeProfile,
-                            user: user,
-                            scaffoldMessenger: scaffoldMessenger,
-                            firestoreService: firestoreService,
-                          );
-                        },
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-
-              // Section 3: Destructive Action
-              ListTile(
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                tileColor: AppTheme.errorColor.withValues(alpha: 0.08),
-                leading: Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: AppTheme.errorColor.withValues(alpha: 0.15),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const AppIcon(
-icon: HugeIcons.strokeRoundedDelete02,
-color: AppTheme.errorColor,
-size: 20,
-),
-                ),
-                title: Text(
-                  l10n?.deleteTreatment ?? 'Eliminar tratamiento',
-                  style: const TextStyle(
-                    color: AppTheme.errorColor,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                subtitle: Text(
-                  l10n?.deleteTreatmentDesc ??
-                      'Remueve este tratamiento y todas sus alarmas',
-                  style: const TextStyle(
-                    fontSize: 11,
-                    color: AppTheme.errorColor,
-                  ),
-                ),
-                onTap: () async {
-                  Navigator.of(sheetCtx).pop();
-                  showDialog(
-                    context: context,
-                    builder: (BuildContext dialogCtx) {
-                      return AlertDialog(
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                        title: Text(
-                          l10n?.confirmDeleteTitle ?? 'Confirmar eliminación',
-                          style: const TextStyle(
-                            color: AppTheme.errorColor,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        content: Text(
-                          l10n?.confirmDeleteMessage ??
-                              '¿Estás seguro de que deseas eliminar este tratamiento?',
-                        ),
-                        actions: <Widget>[
-                          TextButton(
-                            child: Text(l10n?.cancel ?? 'Cancelar'),
-                            onPressed: () {
-                              Navigator.of(dialogCtx).pop();
-                            },
-                          ),
-                          TextButton(
-                            style: TextButton.styleFrom(
-                              foregroundColor: AppTheme.errorColor,
-                            ),
-                            child: Text(l10n?.commonDelete ?? 'Eliminar'),
-                            onPressed: () async {
-                              Navigator.of(dialogCtx).pop();
-                              await NotificationService.revokeTreatmentLocally(
-                                user.uid,
-                                tratamiento.id,
-                              );
-                              await NotificationService.cancelTreatmentAlarms(
-                                tratamiento.prescriptionAlarmId,
-                                docId: tratamiento.id,
-                              );
-                              await firestoreService.deleteTratamiento(
-                                user.uid,
-                                tratamiento.id,
-                                activeProfile,
-                              );
-                              scaffoldMessenger.showSnackBar(
-                                SnackBar(
-                                  content: Text(
-                                    l10n?.treatmentDeleted ??
-                                        'Tratamiento eliminado.',
-                                  ),
-                                ),
-                              );
-                            },
-                          ),
-                        ],
-                      );
-                    },
-                  );
-                },
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  void _showEditOptionsDialog({
-    required BuildContext context,
-    required Tratamiento tratamiento,
-    required DateTime doseTime,
-    CaregiverProfile? activeProfile,
-    required dynamic user,
-    required ScaffoldMessengerState scaffoldMessenger,
-    required FirestoreService firestoreService,
-  }) async {
-    final l10n = AppLocalizations.of(context);
-    final formattedDoseTime = AppUtils.formatDoseTime(doseTime);
-    final option = await showModalBottomSheet<String>(
-      context: context,
-      backgroundColor: Colors.transparent,
-      barrierColor: Colors.black.withValues(alpha: 0.35),
-      builder:
-          (BuildContext sheetCtx) => FrostedGlassBottomSheet(
-            padding: EdgeInsets.only(
-              top: 12,
-              left: 20,
-              right: 20,
-              bottom: MediaQuery.of(sheetCtx).padding.bottom + 20,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: Colors.grey[400],
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                  margin: const EdgeInsets.only(bottom: 18),
-                ),
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: AppTheme.primaryColor.withValues(alpha: 0.1),
-                        shape: BoxShape.circle,
-                      ),
-                      child: AppIcon(
-icon: HugeIcons.strokeRoundedNoteEdit,
-color: AppTheme.primaryColor,
-size: 24,
-),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            l10n?.whatToEdit ?? '¿Qué deseas editar?',
-                            style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                              color: AppTheme.primaryTextColor,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            '${tratamiento.nombreMedicamento} • $formattedDoseTime',
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: AppTheme.secondaryTextColor,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 20),
-                Material(
-                  color: AppTheme.surfaceColor,
-                  borderRadius: BorderRadius.circular(16),
-                  child: Container(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: AppTheme.borderColor),
-                    ),
-                    child: Column(
-                      children: [
-                        ListTile(
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 4,
-                          ),
-                          shape: const RoundedRectangleBorder(
-                            borderRadius: BorderRadius.vertical(
-                              top: Radius.circular(16),
-                            ),
-                          ),
-                          leading: CircleAvatar(
-                            backgroundColor: AppTheme.primaryColor.withValues(
-                              alpha: 0.1,
-                            ),
-                            child: AppIcon(
-icon: HugeIcons.strokeRoundedCalendar04,
-color: AppTheme.primaryColor,
-size: 20,
-),
-                          ),
-                          title: Text(
-                            l10n?.editSingleDose ?? 'Editar solo esta dosis',
-                            style: TextStyle(
-                              fontWeight: FontWeight.w600,
-                              color: AppTheme.primaryTextColor,
-                              fontSize: 14,
-                            ),
-                          ),
-                          subtitle: Text(
-                            l10n?.editSingleDoseDesc(formattedDoseTime) ??
-                                'Cambiar la hora programada para esta toma ($formattedDoseTime)',
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: AppTheme.secondaryTextColor,
-                            ),
-                          ),
-                          trailing: const AppIcon(icon: HugeIcons.strokeRoundedArrowRight01, size: 20),
-                          onTap:
-                              () => Navigator.of(sheetCtx).pop('single_dose'),
-                        ),
-                        Divider(height: 1, color: AppTheme.borderColor),
-                        ListTile(
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 4,
-                          ),
-                          shape: const RoundedRectangleBorder(
-                            borderRadius: BorderRadius.vertical(
-                              bottom: Radius.circular(16),
-                            ),
-                          ),
-                          leading: CircleAvatar(
-                            backgroundColor: AppTheme.primaryColor.withValues(
-                              alpha: 0.1,
-                            ),
-                            child: AppIcon(
-icon: HugeIcons.strokeRoundedPill,
-color: AppTheme.primaryColor,
-size: 20,
-),
-                          ),
-                          title: Text(
-                            l10n?.editFullTreatment ??
-                                'Editar tratamiento completo',
-                            style: TextStyle(
-                              fontWeight: FontWeight.w600,
-                              color: AppTheme.primaryTextColor,
-                              fontSize: 14,
-                            ),
-                          ),
-                          subtitle: Text(
-                            l10n?.editFullTreatmentDesc ??
-                                'Modificar medicamento, horarios, duración e inventario',
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: AppTheme.secondaryTextColor,
-                            ),
-                          ),
-                          trailing: const AppIcon(icon: HugeIcons.strokeRoundedArrowRight01, size: 20),
-                          onTap:
-                              () =>
-                                  Navigator.of(sheetCtx).pop('full_treatment'),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-    );
-
-    if (option == 'single_dose') {
-      if (!context.mounted) return;
-      final pickedTime = await showTimePicker(
-        context: context,
-        initialTime: TimeOfDay.fromDateTime(doseTime),
-      );
-      if (pickedTime != null) {
-        final newDoseTime = DateTime(
-          doseTime.year,
-          doseTime.month,
-          doseTime.day,
-          pickedTime.hour,
-          pickedTime.minute,
-        );
-        await NotificationService.cancelSnoozeForTreatment(
-          docId: tratamiento.id,
-          doseTime: doseTime,
-        );
-        final updatedTratamiento = await firestoreService.deferOrMoveSingleDose(
-          userId: user.uid,
-          docId: tratamiento.id,
-          oldDoseTime: doseTime,
-          newDoseTime: newDoseTime,
-          profile: activeProfile,
-        );
-        await NotificationService.rescheduleNextPendingDose(
-          updatedTratamiento ?? tratamiento,
-          user.uid,
-          activeProfile,
-        );
-        scaffoldMessenger.showSnackBar(
-          SnackBar(
-            content: Text(
-              l10n?.doseTimeChanged ?? 'Hora de la dosis modificada.',
-            ),
-          ),
-        );
-      }
-    } else if (option == 'full_treatment') {
-      if (!context.mounted) return;
-      Navigator.of(context).push(
-        MaterialPageRoute(
-          builder:
-              (_) => EditarTratamientoPage(
-                tratamiento: tratamiento,
-                profile: activeProfile,
-              ),
-        ),
-      );
-    }
   }
 
   @override
@@ -1426,133 +675,164 @@ color: AppTheme.primaryColor,
 
           return ModernContentFade(
             height: rawStatusBarHeight > 0 ? (rawStatusBarHeight + 6.0) : 28.0,
-            child: ListView(
-              padding: EdgeInsets.only(
-                left: 20.0,
-                right: 20.0,
-                top: topListPadding,
-                bottom: isModern ? 100.0 : 16.0,
-              ),
-              children: [
-                // Header/Saludo Section
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      l10n?.helloUser(firstName) ?? 'Hola, $firstName',
-                      style: TextStyle(
-                        fontSize: 26,
-                        fontWeight: FontWeight.bold,
-                        color: AppTheme.primaryTextColor,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      _esHoy(_selectedDate)
-                          ? (l10n?.planForToday ?? 'Aquí está tu plan para hoy')
-                          : (l10n?.planForDay ??
-                              'Aquí está tu plan para este día'),
-                      style: TextStyle(
-                        fontSize: 15,
-                        color: AppTheme.secondaryTextColor,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    // Date Pill (Clickable) wrapped with Showcase
-                    widget.dateKey != null
-                        ? Showcase.withWidget(
-                          key: widget.dateKey!,
-                          height: 160,
-                          width: 320,
-                          disableDefaultTargetGestures: true,
-                          container: TutorialTooltip(
-                            icon: HugeIcons.strokeRoundedCalendar04,
-                            title:
-                                l10n?.tutorialStep4Title ??
-                                'Selector de Fechas',
-                            description:
-                                l10n?.tutorialStep4Desc ??
-                                'Navega en el tiempo: toca la fecha para planificar o registrar medicamentos de días anteriores o futuros.',
-                            stepNumber: 4,
-                            totalSteps: 11,
-                          ),
-                          targetShapeBorder: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          targetPadding: const EdgeInsets.all(4),
-                          child: datePill,
-                        )
-                        : datePill,
-                  ],
-                ),
-                const SizedBox(height: 24),
+            child: CustomScrollView(
+              slivers: [
+                SliverPadding(
+                  padding: EdgeInsets.only(
+                    left: 20.0,
+                    right: 20.0,
+                    top: topListPadding,
+                  ),
+                  sliver: SliverToBoxAdapter(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // Header/Saludo Section
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              l10n?.helloUser(firstName) ?? 'Hola, $firstName',
+                              style: TextStyle(
+                                fontSize: 26,
+                                fontWeight: FontWeight.bold,
+                                color: AppTheme.primaryTextColor,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              _esHoy(_selectedDate)
+                                  ? (l10n?.planForToday ??
+                                      'Aquí está tu plan para hoy')
+                                  : (l10n?.planForDay ??
+                                      'Aquí está tu plan para este día'),
+                              style: TextStyle(
+                                fontSize: 15,
+                                color: AppTheme.secondaryTextColor,
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            // Date Pill (Clickable) wrapped with Showcase
+                            widget.dateKey != null
+                                ? Showcase.withWidget(
+                                  key: widget.dateKey!,
+                                  height: 160,
+                                  width: 320,
+                                  disableDefaultTargetGestures: true,
+                                  container: TutorialTooltip(
+                                    icon: HugeIcons.strokeRoundedCalendar04,
+                                    title:
+                                        l10n?.tutorialStep4Title ??
+                                        'Selector de Fechas',
+                                    description:
+                                        l10n?.tutorialStep4Desc ??
+                                        'Navega en el tiempo: toca la fecha para planificar o registrar medicamentos de días anteriores o futuros.',
+                                    stepNumber: 4,
+                                    totalSteps: 11,
+                                  ),
+                                  targetShapeBorder: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(20),
+                                  ),
+                                  targetPadding: const EdgeInsets.all(4),
+                                  child: datePill,
+                                )
+                                : datePill,
+                          ],
+                        ),
+                        const SizedBox(height: 24),
 
-                // Resumen de hoy Card wrapped with Showcase
-                widget.summaryKey != null
-                    ? Showcase.withWidget(
-                      key: widget.summaryKey!,
-                      height: 160,
-                      width: 320,
-                      disableDefaultTargetGestures: true,
-                      container: TutorialTooltip(
-                        icon: HugeIcons.strokeRoundedChartNoAxesColumn,
-                        title: l10n?.tutorialStep3Title ?? 'Resumen Diario',
-                        description:
-                            l10n?.tutorialStep3Desc ??
-                            'Monitorea tu nivel de adherencia hoy y visualiza de un vistazo las dosis pendientes y tomadas del día.',
-                        stepNumber: 3,
-                        totalSteps: 11,
-                      ),
-                      targetShapeBorder: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      targetPadding: const EdgeInsets.all(4),
-                      child: summaryCard,
-                    )
-                    : summaryCard,
-                const SizedBox(height: 32),
+                        // Resumen de hoy Card wrapped with Showcase
+                        widget.summaryKey != null
+                            ? Showcase.withWidget(
+                              key: widget.summaryKey!,
+                              height: 160,
+                              width: 320,
+                              disableDefaultTargetGestures: true,
+                              container: TutorialTooltip(
+                                icon: HugeIcons.strokeRoundedChartNoAxesColumn,
+                                title:
+                                    l10n?.tutorialStep3Title ??
+                                    'Resumen Diario',
+                                description:
+                                    l10n?.tutorialStep3Desc ??
+                                    'Monitorea tu nivel de adherencia hoy y visualiza de un vistazo las dosis pendientes y tomadas del día.',
+                                stepNumber: 3,
+                                totalSteps: 11,
+                              ),
+                              targetShapeBorder: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              targetPadding: const EdgeInsets.all(4),
+                              child: summaryCard,
+                            )
+                            : summaryCard,
+                        const SizedBox(height: 32),
 
-                // Timeline Title
-                Text(
-                  _esHoy(_selectedDate)
-                      ? (l10n?.upcomingDoses ?? 'Próximas dosis')
-                      : (l10n?.dosesOfTheDay ?? 'Dosis del día'),
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: AppTheme.primaryTextColor,
+                        // Timeline Title
+                        Text(
+                          _esHoy(_selectedDate)
+                              ? (l10n?.upcomingDoses ?? 'Próximas dosis')
+                              : (l10n?.dosesOfTheDay ?? 'Dosis del día'),
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                            color: AppTheme.primaryTextColor,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-                const SizedBox(height: 16),
 
                 // Timeline List
                 if (hoyDosis.isEmpty)
-                  Center(
+                  SliverFillRemaining(
+                    hasScrollBody: false,
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 32.0),
-                      child: Text(
-                        _esHoy(_selectedDate)
-                            ? (l10n?.noDosesToday ??
-                                'No tienes dosis programadas para hoy.')
-                            : (l10n?.noDosesDay ??
-                                'No tienes dosis programadas para este día.'),
-                        style: TextStyle(color: AppTheme.secondaryTextColor),
+                      padding: EdgeInsets.only(
+                        left: 20.0,
+                        right: 20.0,
+                        bottom: isModern
+                            ? MediaQuery.paddingOf(context).bottom
+                            : 16.0,
+                      ),
+                      child: Center(
+                        child: EstadoVista(
+                          state: ViewState.empty,
+                          emptyMessage:
+                              _esHoy(_selectedDate)
+                                  ? (l10n?.noDosesToday ??
+                                      'No tienes dosis programadas para hoy.')
+                                  : (l10n?.noDosesDay ??
+                                      'No tienes dosis programadas para este día.'),
+                          child: const SizedBox.shrink(),
+                        ),
                       ),
                     ),
                   )
                 else
-                  Column(
-                    children: List.generate(hoyDosis.length, (index) {
-                      final dose = hoyDosis[index];
-                      final isFirst = index == 0;
-                      final isLast = index == hoyDosis.length - 1;
-                      return _buildTimelineRow(
-                        dose,
-                        isFirst,
-                        isLast,
-                        activeProfile,
-                      );
-                    }),
+                  SliverPadding(
+                    padding: EdgeInsets.only(
+                      left: 20.0,
+                      right: 20.0,
+                      top: 16.0,
+                      bottom: isModern ? 100.0 : 16.0,
+                    ),
+                    sliver: SliverToBoxAdapter(
+                      child: Column(
+                        children: List.generate(hoyDosis.length, (index) {
+                          final dose = hoyDosis[index];
+                          final isFirst = index == 0;
+                          final isLast = index == hoyDosis.length - 1;
+                          return _buildTimelineRow(
+                            dose,
+                            isFirst,
+                            isLast,
+                            activeProfile,
+                          );
+                        }),
+                      ),
+                    ),
                   ),
               ],
             ),
@@ -1643,41 +923,37 @@ size: 14,
       );
     }
 
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Timeline indicator (Left)
-          SizedBox(
-            width: 24,
-            child: Column(
-              children: [
-                if (isFirst)
-                  const SizedBox(height: 22)
-                else
-                  Container(
-                    width: 2,
-                    height: 22,
-                    color: const Color(0xFFC3C6D7).withValues(alpha: 0.4),
-                  ),
-                nodeWidget,
-                if (!isLast)
-                  Expanded(
-                    child: Container(
-                      width: 2,
-                      color: const Color(0xFFC3C6D7).withValues(alpha: 0.4),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 14),
+    final target = _activeHighlightTarget;
+    final isHighlighted =
+        target != null &&
+        tratamiento.id == target.treatmentId &&
+        doseTime.difference(target.doseTime).inMinutes.abs() <= 1;
 
-          // Dose Card (Right)
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.only(bottom: 16.0),
-              child: ContainerTransformCard<void>(
+    if (isHighlighted && !_highlightTriggered) {
+      _highlightTriggered = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final ctx = _highlightedDoseKey.currentContext;
+        if (ctx != null) {
+          Scrollable.ensureVisible(
+            ctx,
+            duration: const Duration(milliseconds: 320),
+            curve: Curves.easeOutCubic,
+            alignment: 0.45,
+          );
+        }
+        if (MediaQuery.disableAnimationsOf(context)) {
+          _activeHighlightTarget = null;
+          _highlightTriggered = false;
+          widget.onHighlightConsumed?.call();
+          setState(() {});
+        } else {
+          _highlightController.forward(from: 0.0);
+        }
+      });
+    }
+
+    final Widget doseCard = ContainerTransformCard<void>(
                 openBuilder:
                     (context, _) => DetalleRecetaPage(
                       tratamiento: tratamiento,
@@ -1829,11 +1105,12 @@ color: AppTheme.secondaryTextColor,
                         // Entire Right Strip (Opens Dose Options Dialog)
                         InkWell(
                           onTap:
-                              () => _showDoseOptionsDialog(
+                              () => showDoseOptionsSheet(
                                 context,
-                                tratamiento,
-                                doseTime,
-                                status,
+                                tratamiento: tratamiento,
+                                doseTime: doseTime,
+                                status: status,
+                                profile: activeProfile,
                               ),
                           borderRadius: const BorderRadius.horizontal(
                             right: Radius.circular(20),
@@ -1855,7 +1132,107 @@ color: AppTheme.secondaryTextColor,
                     ),
                   );
                 },
+              );
+
+    final Color highlightColor =
+        activeProfile != null
+            ? Color(
+              int.parse(
+                activeProfile.colorHex.replaceFirst('#', 'FF'),
+                radix: 16,
               ),
+            )
+            : AppTheme.primaryColor;
+
+    final Widget renderedCard =
+        isHighlighted
+            ? RepaintBoundary(
+              child: AnimatedBuilder(
+                animation: _highlightIntensity,
+                child: doseCard,
+                builder: (context, child) {
+                  final intensity = _highlightIntensity.value;
+                  return DecoratedBox(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(20),
+                      boxShadow:
+                          intensity > 0.01
+                              ? [
+                                BoxShadow(
+                                  color: highlightColor.withValues(
+                                    alpha: 0.35 * intensity,
+                                  ),
+                                  blurRadius: 16 * intensity,
+                                  spreadRadius: 1 * intensity,
+                                ),
+                              ]
+                              : null,
+                    ),
+                    child: Stack(
+                      children: [
+                        child!,
+                        Positioned.fill(
+                          child: IgnorePointer(
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(20),
+                                color: highlightColor.withValues(
+                                  alpha: 0.14 * intensity,
+                                ),
+                                border: Border.all(
+                                  color: highlightColor.withValues(
+                                    alpha: 0.85 * intensity,
+                                  ),
+                                  width: 2.0,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            )
+            : doseCard;
+
+    return IntrinsicHeight(
+      key: isHighlighted ? _highlightedDoseKey : null,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Timeline indicator (Left)
+          SizedBox(
+            width: 24,
+            child: Column(
+              children: [
+                if (isFirst)
+                  const SizedBox(height: 22)
+                else
+                  Container(
+                    width: 2,
+                    height: 22,
+                    color: const Color(0xFFC3C6D7).withValues(alpha: 0.4),
+                  ),
+                nodeWidget,
+                if (!isLast)
+                  Expanded(
+                    child: Container(
+                      width: 2,
+                      color: const Color(0xFFC3C6D7).withValues(alpha: 0.4),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 14),
+
+          // Dose Card (Right)
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 16.0),
+              child: renderedCard,
             ),
           ),
         ],

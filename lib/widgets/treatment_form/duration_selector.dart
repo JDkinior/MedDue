@@ -121,9 +121,12 @@ class DurationSelector extends StatelessWidget {
               decoration: BoxDecoration(
                 color: isDark ? AppTheme.primaryColor.withValues(alpha: 0.15) : AppTheme.surfaceColor,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: AppTheme.primaryColor.withValues(alpha: 0.2),
-                ),
+                border: (AppTheme.of(context).showCardBorder ||
+                        AppTheme.of(context).highContrast)
+                    ? Border.all(
+                        color: AppTheme.primaryColor.withValues(alpha: 0.2),
+                      )
+                    : null,
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

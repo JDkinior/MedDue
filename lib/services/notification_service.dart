@@ -24,6 +24,7 @@ import 'package:meditime/firebase_options.dart';
 
 import 'package:meditime/core/l10n_helper.dart';
 import 'package:meditime/core/navigator_key.dart';
+import 'package:meditime/core/utils.dart';
 import 'package:meditime/screens/medication/detalle_receta_page.dart';
 import 'package:meditime/screens/alarm/alarm_ringing_page.dart';
 
@@ -436,8 +437,8 @@ class NotificationService {
 
     AndroidNotificationDetails androidDetails = AndroidNotificationDetails(
       'meditime_dosis_channel',
-      'MedDue Recordatorios de Dosis',
-      channelDescription: 'Canal para recordatorios de dosis de medicamentos.',
+      l10n.notifChannelDosesName,
+      channelDescription: l10n.notifChannelDosesDesc,
       importance: Importance.max,
       priority: Priority.high,
       enableVibration: true,
@@ -579,11 +580,16 @@ class NotificationService {
       resourceName: resourceName,
     );
 
+    String langCode = 'system';
+    try {
+      langCode = await PreferenceService().getLanguageCode(reload: false);
+    } catch (_) {}
+    final l10n = resolveAppLocalizations(langCode);
+
     final AndroidNotificationChannel alarmChannel = AndroidNotificationChannel(
       channelId,
-      'MedDue Alarma Despertador',
-      description:
-          'Canal de máxima prioridad para alarmas sonoras continuas de medicamentos.',
+      l10n.notifChannelAlarmName,
+      description: l10n.notifChannelAlarmDesc,
       importance: Importance.max,
       playSound: true,
       sound: channelSound,
@@ -669,6 +675,17 @@ class NotificationService {
     }
   }
 
+  /// Refresca los nombres y descripciones de los canales de notificación de Android
+  /// según el idioma activo cuando el servicio ya está inicializado.
+  static Future<void> refreshLocalizedChannels() async {
+    if (!_isCoreInitialized) return;
+    try {
+      await _createNotificationChannels();
+    } catch (e) {
+      debugPrint('Aviso refrescando canales localizados: $e');
+    }
+  }
+
   static Future<void> _createNotificationChannels() async {
     final AndroidFlutterLocalNotificationsPlugin? androidImplementation =
         _notificationsPlugin
@@ -677,46 +694,51 @@ class NotificationService {
             >();
 
     if (androidImplementation != null) {
+      String langCode = 'system';
+      try {
+        langCode = await PreferenceService().getLanguageCode(reload: false);
+      } catch (_) {}
+      final l10n = resolveAppLocalizations(langCode);
+
       // Canal para notificaciones simples
-      const AndroidNotificationChannel simpleChannel =
+      final AndroidNotificationChannel simpleChannel =
           AndroidNotificationChannel(
             'meditime_dosis_channel',
-            'MedDue Recordatorios de Dosis',
-            description: 'Canal para recordatorios de dosis de medicamentos.',
+            l10n.notifChannelDosesName,
+            description: l10n.notifChannelDosesDesc,
             importance: Importance.max,
             playSound: true,
             enableVibration: true,
             enableLights: true,
-            ledColor: Color.fromARGB(255, 255, 0, 0),
+            ledColor: const Color.fromARGB(255, 255, 0, 0),
             showBadge: true,
           );
 
       // Canal para notificaciones activas
-      const AndroidNotificationChannel activeChannel =
+      final AndroidNotificationChannel activeChannel =
           AndroidNotificationChannel(
             'meditime_active_dosis_channel',
-            'MedDue Dosis Activas',
-            description:
-                'Canal para notificaciones de dosis que requieren acción del usuario.',
+            l10n.notifChannelActiveName,
+            description: l10n.notifChannelActiveDesc,
             importance: Importance.max,
             playSound: true,
             enableVibration: true,
             enableLights: true,
-            ledColor: Color.fromARGB(255, 255, 0, 0),
+            ledColor: const Color.fromARGB(255, 255, 0, 0),
             showBadge: true,
           );
 
       // Canal para notificaciones aplazadas
-      const AndroidNotificationChannel snoozeChannel =
+      final AndroidNotificationChannel snoozeChannel =
           AndroidNotificationChannel(
             'meditime_snooze_channel',
-            'MedDue Dosis Aplazadas',
-            description: 'Canal para recordatorios aplazados.',
+            l10n.notifChannelSnoozeName,
+            description: l10n.notifChannelSnoozeDesc,
             importance: Importance.max,
             playSound: true,
             enableVibration: true,
             enableLights: true,
-            ledColor: Color.fromARGB(255, 255, 0, 0),
+            ledColor: const Color.fromARGB(255, 255, 0, 0),
             showBadge: true,
           );
 
@@ -837,9 +859,8 @@ class NotificationService {
 
     final AndroidNotificationDetails androidDetails = AndroidNotificationDetails(
       channelId,
-      'MedDue Alarma Despertador',
-      channelDescription:
-          'Canal de máxima prioridad para alarmas sonoras continuas de medicamentos.',
+      l10n.notifChannelAlarmName,
+      channelDescription: l10n.notifChannelAlarmDesc,
       importance: Importance.max,
       priority: Priority.max,
       enableVibration: true,
@@ -864,7 +885,7 @@ class NotificationService {
         contentTitle: displayTitle,
         htmlFormatBigText: false,
         htmlFormatContentTitle: false,
-        summaryText: 'MedDue Alarma',
+        summaryText: l10n.notifSummaryAlarm,
       ),
       silent: false,
       enableLights: true,
@@ -956,9 +977,8 @@ class NotificationService {
     final AndroidNotificationDetails
     androidDetails = AndroidNotificationDetails(
       'meditime_active_dosis_channel',
-      'MedDue Dosis Activas',
-      channelDescription:
-          'Canal para notificaciones de dosis que requieren acción del usuario.',
+      l10n.notifChannelActiveName,
+      channelDescription: l10n.notifChannelActiveDesc,
       importance: Importance.max,
       priority: Priority.high,
       enableVibration: true,
@@ -981,7 +1001,7 @@ class NotificationService {
         contentTitle: displayTitle,
         htmlFormatBigText: false,
         htmlFormatContentTitle: false,
-        summaryText: 'MedDue Dosis',
+        summaryText: l10n.notifSummaryDoses,
       ),
       silent: false,
       enableLights: true,
@@ -1169,15 +1189,21 @@ class NotificationService {
         'isSnooze': false,
       };
 
+      String langCode = 'system';
+      try {
+        langCode = await PreferenceService().getLanguageCode(reload: false);
+      } catch (_) {}
+      final l10n = resolveAppLocalizations(langCode);
+
       if (targetTime.isAfter(now)) {
         await scheduleAlarmResilient(
           scheduleTime: targetTime,
           alarmId: missedCheckAlarmId,
           params: missedParams,
           rescheduleOnReboot: true,
-          fallbackTitle: '⚠️ Dosis pendiente para ${profile.name}',
-          fallbackBody:
-              'Revisa si ya se administró ${tratamiento.nombreMedicamento}.',
+          fallbackTitle: l10n.notifMissedAnimalTitle(profile.name),
+          fallbackBody: l10n
+              .notifMissedFallbackProfileBody(tratamiento.nombreMedicamento),
           fallbackPayload:
               'active_notification|$userId|${tratamiento.id}|${recentDueDose.toIso8601String()}|${profile.id}',
         );
@@ -1191,9 +1217,9 @@ class NotificationService {
           alarmId: missedCheckAlarmId,
           params: missedParams,
           rescheduleOnReboot: false,
-          fallbackTitle: '⚠️ Dosis pendiente para ${profile.name}',
-          fallbackBody:
-              'Revisa si ya se administró ${tratamiento.nombreMedicamento}.',
+          fallbackTitle: l10n.notifMissedAnimalTitle(profile.name),
+          fallbackBody: l10n
+              .notifMissedFallbackProfileBody(tratamiento.nombreMedicamento),
           fallbackPayload:
               'active_notification|$userId|${tratamiento.id}|${recentDueDose.toIso8601String()}|${profile.id}',
         );
@@ -1357,6 +1383,7 @@ class NotificationService {
     // Fallback a zonedSchedule (por ejemplo en iOS o entorno de prueba sin AlarmManager)
     final bool isAlarmMode = payload.startsWith('alarm_mode');
     bool hideOnLockScreen = false;
+    String langCode = 'system';
     String soundType = 'system_alarm';
     String? soundUri;
     String? soundResource;
@@ -1364,10 +1391,21 @@ class NotificationService {
     try {
       final pref = PreferenceService();
       hideOnLockScreen = await pref.getHideMedicineNameOnLockScreen();
+      langCode = await pref.getLanguageCode(reload: false);
       soundType = await pref.getAlarmSoundType(reload: false);
       soundUri = await pref.getAlarmSoundUri(reload: false);
       soundResource = await pref.getAlarmSoundResource(reload: false);
     } catch (_) {}
+
+    final l10n = resolveAppLocalizations(langCode);
+    final snoozeTitle = hideOnLockScreen
+        ? l10n.privacyHiddenMedTitle
+        : (isAlarmMode
+            ? l10n.notifSnoozeAlarmTitle
+            : l10n.notifSnoozeReminderTitle);
+    final snoozeBody = hideOnLockScreen
+        ? l10n.privacyHiddenMedBody
+        : l10n.notifSnoozeBody(DateFormat('hh:mm a').format(originalDoseTime));
 
     final androidImplementation = _notificationsPlugin
         .resolvePlatformSpecificImplementation<
@@ -1393,10 +1431,10 @@ class NotificationService {
 
     final AndroidNotificationDetails androidDetails = AndroidNotificationDetails(
       channelId,
-      isAlarmMode ? 'MedDue Alarma Despertador' : 'MedDue Dosis Aplazadas',
+      isAlarmMode ? l10n.notifChannelAlarmName : l10n.notifChannelSnoozeName,
       channelDescription: isAlarmMode
-          ? 'Canal de máxima prioridad para alarmas sonoras continuas de medicamentos.'
-          : 'Canal para recordatorios aplazados.',
+          ? l10n.notifChannelAlarmDesc
+          : l10n.notifChannelSnoozeDesc,
       importance: Importance.max,
       priority: isAlarmMode ? Priority.max : Priority.high,
       playSound: true,
@@ -1411,28 +1449,28 @@ class NotificationService {
       additionalFlags: isAlarmMode ? Int32List.fromList([4]) : null,
       enableVibration: true,
       styleInformation: BigTextStyleInformation(
-        'Es hora de tomar tu dosis de las ${DateFormat('hh:mm a').format(originalDoseTime)}',
-        contentTitle: isAlarmMode ? '¡ALARMA APLAZADA!' : 'Recordatorio Aplazado',
+        snoozeBody,
+        contentTitle: snoozeTitle,
         htmlFormatBigText: false,
         htmlFormatContentTitle: false,
-        summaryText: 'MedDue Aplazado',
+        summaryText: l10n.notifSummarySnoozed,
       ),
       actions: [
         AndroidNotificationAction(
           'TOMAR_ACTION',
-          'Tomar',
+          l10n.actionTake,
           showsUserInterface: false,
           cancelNotification: true,
         ),
         AndroidNotificationAction(
           'OMITIR_ACTION',
-          'Omitir',
+          l10n.actionSkip,
           showsUserInterface: false,
           cancelNotification: true,
         ),
         AndroidNotificationAction(
           'APLAZAR_ACTION',
-          'Aplazar $safeMinutes min',
+          l10n.alarmActionSnooze('$safeMinutes'),
           showsUserInterface: false,
           cancelNotification: true,
         ),
@@ -1441,8 +1479,8 @@ class NotificationService {
 
     await _notificationsPlugin.zonedSchedule(
       effectiveId,
-      isAlarmMode ? '¡ALARMA APLAZADA!' : 'Recordatorio Aplazado',
-      'Es hora de tomar tu dosis de las ${DateFormat('hh:mm a').format(originalDoseTime)}',
+      snoozeTitle,
+      snoozeBody,
       snoozeTzTime,
       NotificationDetails(android: androidDetails),
       androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
@@ -2170,6 +2208,11 @@ class NotificationService {
 
     if (fallbackTitle != null && fallbackTitle.isNotEmpty) {
       try {
+        String langCode = 'system';
+        try {
+          langCode = await PreferenceService().getLanguageCode(reload: false);
+        } catch (_) {}
+        final l10n = resolveAppLocalizations(langCode);
         final tzTime = tz.TZDateTime.from(scheduleTime, tz.local);
         final safeTzTime = tzTime.isAfter(tz.TZDateTime.now(tz.local))
             ? tzTime
@@ -2177,14 +2220,13 @@ class NotificationService {
         await _notificationsPlugin.zonedSchedule(
           alarmId.abs() % 2147483647,
           fallbackTitle,
-          fallbackBody ?? 'Hora de tomar tu medicamento.',
+          fallbackBody ?? l10n.notifFallbackTakeMed,
           safeTzTime,
-          const NotificationDetails(
+          NotificationDetails(
             android: AndroidNotificationDetails(
               'meditime_active_dosis_channel',
-              'MedDue Dosis Activas',
-              channelDescription:
-                  'Canal para notificaciones de dosis que requieren acción del usuario.',
+              l10n.notifChannelActiveName,
+              channelDescription: l10n.notifChannelActiveDesc,
               importance: Importance.max,
               priority: Priority.high,
               playSound: true,
@@ -2219,7 +2261,13 @@ class NotificationService {
   }) async {
     try {
       await PreferenceService().saveTreatmentScheduleCache(params);
-      final nombreMed = (params['nombreMedicamento'] as String?) ?? 'Medicamento';
+      String langCode = 'system';
+      try {
+        langCode = await PreferenceService().getLanguageCode(reload: false);
+      } catch (_) {}
+      final l10n = resolveAppLocalizations(langCode);
+      final nombreMed = (params['nombreMedicamento'] as String?) ??
+          l10n.notifFallbackMedName;
       final userId = (params['userId'] as String?) ?? '';
       final docId = (params['docId'] as String?) ?? '';
       final profileId = (params['profileId'] as String?) ?? '';
@@ -2229,10 +2277,10 @@ class NotificationService {
         alarmId: alarmId,
         params: params,
         rescheduleOnReboot: true,
-        fallbackTitle: 'Hora de tomar: $nombreMed',
+        fallbackTitle: l10n.alarmNotificationTitle(nombreMed),
         fallbackBody: (paciente != null && paciente.isNotEmpty)
-            ? 'Suministrar dosis a $paciente.'
-            : 'Por favor, confirma si tomaste tu dosis.',
+            ? l10n.notifFallbackGiveDoseTo(paciente)
+            : l10n.notifFallbackConfirmDose,
         fallbackPayload:
             'active_notification|$userId|$docId|${scheduleTime.toIso8601String()}|$profileId',
       );
@@ -2373,15 +2421,29 @@ class NotificationService {
 
     await pref.saveTreatmentScheduleCache(params);
 
+    String langCode = 'system';
+    try {
+      langCode = await pref.getLanguageCode(reload: false);
+    } catch (_) {}
+    final l10n = resolveAppLocalizations(langCode);
+    final localizedPresentation = AppUtils.localizePresentationWithL10n(
+      l10n,
+      tratamiento.presentacion,
+    );
+
     await scheduleAlarmResilient(
       scheduleTime: scheduleTime,
       alarmId: tratamiento.prescriptionAlarmId,
       params: params,
       rescheduleOnReboot: true,
-      fallbackTitle: 'Hora de tomar: ${tratamiento.nombreMedicamento}',
+      fallbackTitle: l10n.alarmNotificationTitle(tratamiento.nombreMedicamento),
       fallbackBody: profile != null
-          ? 'Suministrar ${tratamiento.dosisPorToma} ${tratamiento.presentacion} a ${profile.name}.'
-          : 'Por favor, confirma si tomaste tu dosis.',
+          ? l10n.notifFallbackGiveDoseDetail(
+              '${tratamiento.dosisPorToma}',
+              localizedPresentation,
+              profile.name,
+            )
+          : l10n.notifFallbackConfirmDose,
       fallbackPayload:
           'active_notification|$userId|${tratamiento.id}|${effectiveCanonical.toIso8601String()}|${profile?.id ?? ""}',
     );
@@ -2490,25 +2552,31 @@ class NotificationService {
         await cancelFlutterLocalNotificationById(notificationId);
       }
 
+      String langCode = 'system';
+      try {
+        langCode = await PreferenceService().getLanguageCode(reload: false);
+      } catch (_) {}
+      final l10n = resolveAppLocalizations(langCode);
+
       final String confirmationMessage;
       switch (actionId) {
         case 'TOMAR_ACTION':
-          confirmationMessage = 'Dosis marcada como tomada (sin conexión)';
+          confirmationMessage = l10n.notifOfflineTaken;
           break;
         case 'OMITIR_ACTION':
-          confirmationMessage = 'Dosis omitida (sin conexión)';
+          confirmationMessage = l10n.notifOfflineSkipped;
           break;
         case 'APLAZAR_ACTION':
-          confirmationMessage = 'Dosis aplazada (sin conexión)';
+          confirmationMessage = l10n.notifOfflineSnoozed;
           break;
         default:
-          confirmationMessage = 'Acción procesada (sin conexión)';
+          confirmationMessage = l10n.notifOfflineProcessed;
       }
 
       await showSimpleNotification(
         id: Random().nextInt(100000),
-        title: 'Acción registrada',
-        body: '$confirmationMessage. Se sincronizará cuando tengas conexión.',
+        title: l10n.notifOfflineTitle,
+        body: l10n.notifOfflineSyncLater(confirmationMessage),
       );
     } catch (e) {
       debugPrint('ERROR en fallback: $e');
@@ -2535,20 +2603,32 @@ class NotificationService {
 
   /// Muestra una notificación de prueba para fines de depuración.
   static Future<void> showTestNotification() async {
+    String langCode = 'system';
+    try {
+      langCode = await PreferenceService().getLanguageCode(reload: false);
+    } catch (_) {}
+    final l10n = resolveAppLocalizations(langCode);
+
     await showActiveNotification(
       id: 99999,
-      title: 'PRUEBA: Notificación de Prueba',
-      body: 'Presiona un botón para probar el callback',
+      title: l10n.notifTestTitle,
+      body: l10n.notifTestBody,
       payload: 'active_notification|test_user|test_doc|${DateTime.now().toIso8601String()}',
     );
   }
 
   /// Muestra una notificación de prueba para diagnosticar el funcionamiento de los callbacks.
   static Future<void> checkNotificationCallbacks() async {
+    String langCode = 'system';
+    try {
+      langCode = await PreferenceService().getLanguageCode(reload: false);
+    } catch (_) {}
+    final l10n = resolveAppLocalizations(langCode);
+
     await _notificationsPlugin.show(
       88888,
-      'Test Callback',
-      'Toca esta notificación para probar',
+      l10n.notifTestCallbackTitle,
+      l10n.notifTestCallbackBody,
       NotificationDetails(
         android: AndroidNotificationDetails(
           'test_channel',
@@ -2558,7 +2638,7 @@ class NotificationService {
           actions: [
             AndroidNotificationAction(
               'TEST_ACTION',
-              'Probar',
+              l10n.notifTestAction,
               showsUserInterface: false,
             ),
           ],

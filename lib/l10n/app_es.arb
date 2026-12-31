@@ -3570,5 +3570,145 @@
         "type": "int"
       }
     }
-  }
+  },
+  "notifChannelDosesName": "MedDue Recordatorios de Dosis",
+  "notifChannelDosesDesc": "Canal para recordatorios de dosis de medicamentos.",
+  "notifChannelActiveName": "MedDue Dosis Activas",
+  "notifChannelActiveDesc": "Canal para notificaciones de dosis que requieren acción del usuario.",
+  "notifChannelSnoozeName": "MedDue Dosis Aplazadas",
+  "notifChannelSnoozeDesc": "Canal para recordatorios aplazados.",
+  "notifChannelAlarmName": "MedDue Alarma Despertador",
+  "notifChannelAlarmDesc": "Canal de máxima prioridad para alarmas sonoras continuas de medicamentos.",
+  "notifSummaryDoses": "MedDue Dosis",
+  "notifSummaryAlarm": "MedDue Alarma",
+  "notifSummarySnoozed": "MedDue Aplazado",
+  "notifMissedDefaultPet": "tu mascota",
+  "notifMissedDefaultFamily": "Tu familiar",
+  "notifMissedAnimalTitle": "⚠️ Dosis pendiente para {name}",
+  "@notifMissedAnimalTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "notifMissedHumanTitle": "⚠️ {name} aún no ha marcado su dosis",
+  "@notifMissedHumanTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "notifMissedAnimalBody": "Pasaron {minutes} min desde las {time} ({med} • {dose} {presentation}). Confirma si ya se le administró.",
+  "@notifMissedAnimalBody": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      },
+      "time": {
+        "type": "String"
+      },
+      "med": {
+        "type": "String"
+      },
+      "dose": {
+        "type": "String"
+      },
+      "presentation": {
+        "type": "String"
+      }
+    }
+  },
+  "notifMissedHumanBody": "Pasaron {minutes} min desde las {time} ({med} • {dose} {presentation}). Puedes marcarla o avisarle.",
+  "@notifMissedHumanBody": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      },
+      "time": {
+        "type": "String"
+      },
+      "med": {
+        "type": "String"
+      },
+      "dose": {
+        "type": "String"
+      },
+      "presentation": {
+        "type": "String"
+      }
+    }
+  },
+  "notifMissedFallbackTitle": "⚠️ Dosis pendiente: {med}",
+  "@notifMissedFallbackTitle": {
+    "placeholders": {
+      "med": {
+        "type": "String"
+      }
+    }
+  },
+  "notifMissedFallbackBody": "Confirma si ya se administró la dosis.",
+  "notifMissedFallbackProfileBody": "Revisa si ya se administró {med}.",
+  "@notifMissedFallbackProfileBody": {
+    "placeholders": {
+      "med": {
+        "type": "String"
+      }
+    }
+  },
+  "notifFallbackMedName": "Medicamento",
+  "notifEmergencyBody": "Confirma tu dosis en la aplicación.",
+  "notifSnoozeAlarmTitle": "¡ALARMA APLAZADA!",
+  "notifSnoozeReminderTitle": "Recordatorio Aplazado",
+  "notifSnoozeBody": "Es hora de tomar tu dosis de las {time}",
+  "@notifSnoozeBody": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "notifFallbackTakeMed": "Hora de tomar tu medicamento.",
+  "notifFallbackGiveDoseTo": "Suministrar dosis a {name}.",
+  "@notifFallbackGiveDoseTo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "notifFallbackGiveDoseDetail": "Suministrar {dose} {presentation} a {name}.",
+  "@notifFallbackGiveDoseDetail": {
+    "placeholders": {
+      "dose": {
+        "type": "String"
+      },
+      "presentation": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "notifFallbackConfirmDose": "Por favor, confirma si tomaste tu dosis.",
+  "notifOfflineTitle": "Acción registrada",
+  "notifOfflineTaken": "Dosis marcada como tomada (sin conexión)",
+  "notifOfflineSkipped": "Dosis omitida (sin conexión)",
+  "notifOfflineSnoozed": "Dosis aplazada (sin conexión)",
+  "notifOfflineProcessed": "Acción procesada (sin conexión)",
+  "notifOfflineSyncLater": "{message}. Se sincronizará cuando tengas conexión.",
+  "@notifOfflineSyncLater": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "notifTestTitle": "PRUEBA: Notificación de Prueba",
+  "notifTestBody": "Presiona un botón para probar el callback",
+  "notifTestCallbackTitle": "Test Callback",
+  "notifTestCallbackBody": "Toca esta notificación para probar",
+  "notifTestAction": "Probar"
 }

@@ -56,6 +56,8 @@ class _PatientSelectorDialogState extends State<PatientSelectorDialog> {
     final showFamilyPetsSwitcher =
         subNotifier.canUseCaregiverFamiliar && subNotifier.canUseAnimalHome;
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final showBorders =
+        preferenceNotifier.showCardBorder || preferenceNotifier.highContrast;
     final isClinico = caregiverNotifier.modeType == CaregiverModeType.clinico;
     final profiles = isAnimalMode
         ? caregiverNotifier.managedProfiles.where((p) => p.isAnimal).toList()
@@ -187,11 +189,11 @@ class _PatientSelectorDialogState extends State<PatientSelectorDialog> {
                           fillColor: searchBg,
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(16),
-                            borderSide: isDark ? BorderSide(color: Colors.white.withValues(alpha: 0.08)) : BorderSide.none,
+                            borderSide: showBorders ? BorderSide(color: AppTheme.borderColor) : BorderSide.none,
                           ),
                           enabledBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(16),
-                            borderSide: isDark ? BorderSide(color: Colors.white.withValues(alpha: 0.08)) : BorderSide.none,
+                            borderSide: showBorders ? BorderSide(color: AppTheme.borderColor) : BorderSide.none,
                           ),
                           focusedBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(16),
@@ -206,7 +208,7 @@ class _PatientSelectorDialogState extends State<PatientSelectorDialog> {
                       decoration: BoxDecoration(
                         color: searchBg,
                         borderRadius: BorderRadius.circular(16),
-                        border: isDark ? Border.all(color: Colors.white.withValues(alpha: 0.08)) : null,
+                        border: showBorders ? Border.all(color: AppTheme.borderColor) : null,
                       ),
                       child: IconButton(
                         icon: AppIcon(
@@ -246,11 +248,13 @@ size: 20,
                                 ? (isDark ? AppTheme.primaryColor.withValues(alpha: 0.18) : const Color(0xFFEBF3FE))
                                 : (isDark ? AppTheme.backgroundColor : const Color(0xFFFAFCFF)),
                             borderRadius: BorderRadius.circular(18),
-                            border: Border.all(
-                              color: caregiverNotifier.activeProfileId == null
-                                  ? AppTheme.primaryColor.withValues(alpha: isDark ? 0.3 : 0.2)
-                                  : AppTheme.borderColor,
-                            ),
+                            border: showBorders
+                                ? Border.all(
+                                    color: caregiverNotifier.activeProfileId == null
+                                        ? AppTheme.primaryColor.withValues(alpha: isDark ? 0.3 : 0.2)
+                                        : AppTheme.borderColor,
+                                  )
+                                : null,
                           ),
                           child: Row(
                             children: [
@@ -314,11 +318,13 @@ size: 20,
                               ? (isDark ? AppTheme.primaryColor.withValues(alpha: 0.18) : const Color(0xFFEBF3FE))
                               : (isDark ? AppTheme.backgroundColor : const Color(0xFFFAFCFF)),
                           borderRadius: BorderRadius.circular(18),
-                          border: Border.all(
-                            color: caregiverNotifier.isGeneralMode
-                                ? AppTheme.primaryColor.withValues(alpha: isDark ? 0.3 : 0.2)
-                                : AppTheme.borderColor,
-                          ),
+                          border: showBorders
+                              ? Border.all(
+                                  color: caregiverNotifier.isGeneralMode
+                                      ? AppTheme.primaryColor.withValues(alpha: isDark ? 0.3 : 0.2)
+                                      : AppTheme.borderColor,
+                                )
+                              : null,
                         ),
                         child: Row(
                           children: [

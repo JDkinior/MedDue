@@ -6900,4 +6900,163 @@ class AppLocalizationsEn extends AppLocalizations {
   String chatHeaderOverviewPets(int count) {
     return 'Overview • $count pets';
   }
+
+  @override
+  String get notifChannelDosesName => 'MedDue Dose Reminders';
+
+  @override
+  String get notifChannelDosesDesc => 'Channel for medication dose reminders.';
+
+  @override
+  String get notifChannelActiveName => 'MedDue Active Doses';
+
+  @override
+  String get notifChannelActiveDesc =>
+      'Channel for dose notifications that require user action.';
+
+  @override
+  String get notifChannelSnoozeName => 'MedDue Snoozed Doses';
+
+  @override
+  String get notifChannelSnoozeDesc => 'Channel for snoozed reminders.';
+
+  @override
+  String get notifChannelAlarmName => 'MedDue Alarm';
+
+  @override
+  String get notifChannelAlarmDesc =>
+      'High-priority channel for continuous medication sound alarms.';
+
+  @override
+  String get notifSummaryDoses => 'MedDue Doses';
+
+  @override
+  String get notifSummaryAlarm => 'MedDue Alarm';
+
+  @override
+  String get notifSummarySnoozed => 'MedDue Snoozed';
+
+  @override
+  String get notifMissedDefaultPet => 'your pet';
+
+  @override
+  String get notifMissedDefaultFamily => 'Your family member';
+
+  @override
+  String notifMissedAnimalTitle(String name) {
+    return '⚠️ Pending dose for $name';
+  }
+
+  @override
+  String notifMissedHumanTitle(String name) {
+    return '⚠️ $name hasn\'t logged their dose yet';
+  }
+
+  @override
+  String notifMissedAnimalBody(
+    int minutes,
+    String time,
+    String med,
+    String dose,
+    String presentation,
+  ) {
+    return '$minutes min have passed since $time ($med • $dose $presentation). Confirm if it has been given.';
+  }
+
+  @override
+  String notifMissedHumanBody(
+    int minutes,
+    String time,
+    String med,
+    String dose,
+    String presentation,
+  ) {
+    return '$minutes min have passed since $time ($med • $dose $presentation). You can log it or remind them.';
+  }
+
+  @override
+  String notifMissedFallbackTitle(String med) {
+    return '⚠️ Pending dose: $med';
+  }
+
+  @override
+  String get notifMissedFallbackBody => 'Confirm if the dose has been given.';
+
+  @override
+  String notifMissedFallbackProfileBody(String med) {
+    return 'Check if $med has been given.';
+  }
+
+  @override
+  String get notifFallbackMedName => 'Medication';
+
+  @override
+  String get notifEmergencyBody => 'Confirm your dose in the app.';
+
+  @override
+  String get notifSnoozeAlarmTitle => 'SNOOZED ALARM!';
+
+  @override
+  String get notifSnoozeReminderTitle => 'Snoozed Reminder';
+
+  @override
+  String notifSnoozeBody(String time) {
+    return 'It\'s time to take your $time dose';
+  }
+
+  @override
+  String get notifFallbackTakeMed => 'Time to take your medication.';
+
+  @override
+  String notifFallbackGiveDoseTo(String name) {
+    return 'Give dose to $name.';
+  }
+
+  @override
+  String notifFallbackGiveDoseDetail(
+    String dose,
+    String presentation,
+    String name,
+  ) {
+    return 'Give $dose $presentation to $name.';
+  }
+
+  @override
+  String get notifFallbackConfirmDose =>
+      'Please confirm if you took your dose.';
+
+  @override
+  String get notifOfflineTitle => 'Action recorded';
+
+  @override
+  String get notifOfflineTaken => 'Dose marked as taken (offline)';
+
+  @override
+  String get notifOfflineSkipped => 'Dose skipped (offline)';
+
+  @override
+  String get notifOfflineSnoozed => 'Dose snoozed (offline)';
+
+  @override
+  String get notifOfflineProcessed => 'Action processed (offline)';
+
+  @override
+  String notifOfflineSyncLater(String message) {
+    return '$message. It will sync once you are back online.';
+  }
+
+  @override
+  String get notifTestTitle => 'TEST: Sample Notification';
+
+  @override
+  String get notifTestBody => 'Tap a button to test the notification action';
+
+  @override
+  String get notifTestCallbackTitle => 'Test Callback';
+
+  @override
+  String get notifTestCallbackBody => 'Tap this notification to test';
+
+  @override
+  String get notifTestAction => 'Test';
 }

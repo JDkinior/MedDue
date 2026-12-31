@@ -245,9 +245,11 @@ class ModoCuidadorOpcionesPage extends StatelessWidget {
                           decoration: BoxDecoration(
                             color: _caregiverAccent.withValues(alpha: 0.07),
                             borderRadius: BorderRadius.circular(16),
-                            border: Border.all(
-                              color: _caregiverAccent.withValues(alpha: 0.2),
-                            ),
+                            border: (palette.showCardBorder || palette.highContrast)
+                                ? Border.all(
+                                    color: _caregiverAccent.withValues(alpha: 0.2),
+                                  )
+                                : null,
                           ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -477,11 +479,13 @@ class _MissedDoseDelayChip extends StatelessWidget {
         fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
         color: selected ? accentColor : palette.secondaryTextColor,
       ),
-      side: BorderSide(
-        color: selected
-            ? accentColor
-            : palette.secondaryTextColor.withValues(alpha: 0.25),
-      ),
+      side: (palette.showCardBorder || palette.highContrast)
+          ? BorderSide(
+              color: selected
+                  ? accentColor
+                  : palette.secondaryTextColor.withValues(alpha: 0.25),
+            )
+          : BorderSide.none,
     );
   }
 }

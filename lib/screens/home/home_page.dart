@@ -1,5 +1,7 @@
 import 'dart:ui' as ui;
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:showcaseview/showcaseview.dart';
 import 'package:meditime/widgets/glass_surface.dart';
@@ -51,6 +53,9 @@ class _HomePageState extends State<HomePage> {
   final _progressScroll = ValueNotifier(0.0);
   final _progressInterval = ValueNotifier(ProgresoInterval.semana);
   final ValueNotifier<int> _currentIndexNotifier = ValueNotifier<int>(0);
+  final ValueNotifier<({String treatmentId, DateTime doseTime})?>
+  _highlightedDoseNotifier =
+      ValueNotifier<({String treatmentId, DateTime doseTime})?>(null);
   bool _isTutorialRunning = false;
 
   // Showcase keys (un step por funcionalidad clave)
@@ -119,6 +124,7 @@ class _HomePageState extends State<HomePage> {
     _progressScroll.dispose();
     _progressInterval.dispose();
     _currentIndexNotifier.dispose();
+    _highlightedDoseNotifier.dispose();
     super.dispose();
   }
 
@@ -415,14 +421,22 @@ size: 18,
               valueListenable: _currentIndexNotifier,
               builder: (context, currentIndex, _) {
                 final showInterval = useToolbarInterval && currentIndex == 2;
+                final shouldEncapsulate = !hasManagedBanner &&
+                    (currentIndex == 0 ||
+                        (currentIndex == 2 && useToolbarInterval));
+                final ValueListenable<double> activeScrollProgress =
+                    shouldEncapsulate
+                        ? switch (currentIndex) {
+                            0 => _recetaScroll,
+                            2 => _progressScroll,
+                            _ => const AlwaysStoppedAnimation<double>(0),
+                          }
+                        : const AlwaysStoppedAnimation<double>(0);
                 return ModernAppBar(
-                  encapsulateOnScroll: currentIndex != 1,
+                  encapsulateOnScroll: shouldEncapsulate,
+                  keepTitleOnScroll: isManagedModeActive,
                   reserveControlSpace: true,
-                  scrollProgress: switch (currentIndex) {
-                    0 => _recetaScroll,
-                    2 => _progressScroll,
-                    _ => const AlwaysStoppedAnimation<double>(0),
-                  },
+                  scrollProgress: activeScrollProgress,
                   fadeTitleInPlace: showInterval,
                   child: AppBar(
             centerTitle: true,
@@ -459,30 +473,10 @@ size: 18,
                       borderRadius: BorderRadius.circular(12),
                     ),
                     targetPadding: const EdgeInsets.all(4),
-                    child: InkWell(
-                      onTap: () {
-                        showDialog(
-                          context: context,
-                          builder: (context) => const PatientSelectorDialog(),
-                        );
-                      },
-                      borderRadius: BorderRadius.circular(12),
-                      child: Container(
+                    child: ValueListenableBuilder<double>(
+                      valueListenable: activeScrollProgress,
+                      child: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                        decoration: BoxDecoration(
-                          color: Theme.of(context).cardColor,
-                          borderRadius: BorderRadius.circular(12),
-                          border: (preferenceNotifier.showCardBorder || preferenceNotifier.highContrast)
-                              ? Border.all(color: AppTheme.borderColor)
-                              : null,
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.04),
-                              blurRadius: 8,
-                              offset: const Offset(0, 2),
-                            ),
-                          ],
-                        ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
@@ -536,6 +530,95 @@ size: 18,
                           ],
                         ),
                       ),
+                      builder: (context, progress, child) {
+                        final effectiveProgress =
+                            isModern && shouldEncapsulate ? progress : 0.0;
+                        final disableAnimations =
+                            MediaQuery.disableAnimationsOf(context);
+                        final useFrosted = !preferenceNotifier.highContrast &&
+                            !disableAnimations;
+                        final showBorder = preferenceNotifier.showCardBorder ||
+                            preferenceNotifier.highContrast;
+                        final pillRadius = BorderRadius.lerp(
+                          BorderRadius.circular(12),
+                          BorderRadius.circular(22),
+                          effectiveProgress,
+                        )!;
+                        final targetSurface = useFrosted
+                            ? (isDark
+                                ? const Color(0xFF22242A)
+                                    .withValues(alpha: 0.62)
+                                : Colors.white.withValues(alpha: 0.72))
+                            : ModernAppBar.controlSurface(isDark: isDark);
+                        final restingShadow = BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.04),
+                          blurRadius: 8,
+                          offset: const Offset(0, 2),
+                        );
+                        return DecoratedBox(
+                          decoration: BoxDecoration(
+                            borderRadius: pillRadius,
+                            boxShadow: [
+                              BoxShadow.lerp(
+                                restingShadow,
+                                ModernAppBar.controlShadow(
+                                  isDark: isDark,
+                                  progress: 1,
+                                ),
+                                effectiveProgress,
+                              )!,
+                            ],
+                          ),
+                          child: ValueListenableBuilder<bool>(
+                            valueListenable: _drawerOpen,
+                            builder: (_, drawerOpen, _) => GlassSurface(
+                              useGlass: useFrosted && effectiveProgress > 0.05,
+                              mode: GlassMode.lightBlur,
+                              sigma: 10.0 * effectiveProgress,
+                              borderRadius: pillRadius,
+                              suspendBlur: drawerOpen,
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  color: Color.lerp(
+                                    Theme.of(context).cardColor,
+                                    targetSurface,
+                                    effectiveProgress,
+                                  ),
+                                  borderRadius: pillRadius,
+                                  border: showBorder
+                                      ? Border.all(
+                                          color: Color.lerp(
+                                            AppTheme.borderColor,
+                                            (isDark
+                                                    ? Colors.white
+                                                    : Colors.black)
+                                                .withValues(
+                                              alpha: isDark ? 0.22 : 0.14,
+                                            ),
+                                            effectiveProgress,
+                                          )!,
+                                        )
+                                      : null,
+                                ),
+                                child: Material(
+                                  type: MaterialType.transparency,
+                                  child: InkWell(
+                                    onTap: () {
+                                      showDialog(
+                                        context: context,
+                                        builder: (context) =>
+                                            const PatientSelectorDialog(),
+                                      );
+                                    },
+                                    borderRadius: pillRadius,
+                                    child: child!,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        );
+                      },
                     ),
                   )
                 : Text(
@@ -682,20 +765,76 @@ size: 18,
                                 }
                                 return false;
                               },
-                              child: (isManagedModeActive && caregiverNotifier.isGeneralMode)
-                                  ? Padding(
-                                      padding: EdgeInsets.only(
-                                        top: (isModern && !hasManagedBanner)
-                                            ? (MediaQuery.paddingOf(context).top + kToolbarHeight)
-                                            : 0,
-                                      ),
-                                      child: const GeneralCaregiverPage(),
-                                    )
-                                  : RecetaPage(
-                                      fabKey: isModern ? null : _classicFabKey,
-                                      summaryKey: _summaryKey,
-                                      dateKey: _dateKey,
+                              child: AnimatedSwitcher(
+                                duration:
+                                    MediaQuery.disableAnimationsOf(context)
+                                        ? Duration.zero
+                                        : const Duration(milliseconds: 260),
+                                reverseDuration:
+                                    MediaQuery.disableAnimationsOf(context)
+                                        ? Duration.zero
+                                        : const Duration(milliseconds: 200),
+                                switchInCurve: Curves.easeOutCubic,
+                                switchOutCurve: Curves.easeOut,
+                                transitionBuilder: (child, animation) {
+                                  return FadeTransition(
+                                    opacity: animation,
+                                    child: ScaleTransition(
+                                      scale: Tween<double>(
+                                        begin: 0.965,
+                                        end: 1.0,
+                                      ).animate(animation),
+                                      child: child,
                                     ),
+                                  );
+                                },
+                                child: (isManagedModeActive &&
+                                        caregiverNotifier.isGeneralMode)
+                                    ? Padding(
+                                        key: const ValueKey(
+                                          'general_caregiver_view',
+                                        ),
+                                        padding: EdgeInsets.only(
+                                          top: (isModern && !hasManagedBanner)
+                                              ? (MediaQuery.paddingOf(context).top +
+                                                  kToolbarHeight)
+                                              : 0,
+                                        ),
+                                        child: GeneralCaregiverPage(
+                                          onDoseSelected: (
+                                            profile,
+                                            tratamiento,
+                                            doseTime,
+                                          ) {
+                                            HapticFeedback.lightImpact();
+                                            _highlightedDoseNotifier.value = (
+                                              treatmentId: tratamiento.id,
+                                              doseTime: doseTime,
+                                            );
+                                            final userId =
+                                                context
+                                                    .read<AuthService>()
+                                                    .currentUser
+                                                    ?.uid;
+                                            caregiverNotifier.setActiveProfileId(
+                                              profile.id,
+                                              userId,
+                                            );
+                                          },
+                                        ),
+                                      )
+                                    : RecetaPage(
+                                        key: const ValueKey('receta_view'),
+                                        fabKey: isModern ? null : _classicFabKey,
+                                        summaryKey: _summaryKey,
+                                        dateKey: _dateKey,
+                                        highlightedDoseListenable:
+                                            _highlightedDoseNotifier,
+                                        onHighlightConsumed: () {
+                                          _highlightedDoseNotifier.value = null;
+                                        },
+                                      ),
+                              ),
                             ),
                             builder: (_, currentIndex, child) => TickerMode(
                               enabled: currentIndex == 0,

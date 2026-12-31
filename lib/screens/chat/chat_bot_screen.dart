@@ -107,6 +107,8 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
   Timer? _blinkTimer;
   VoiceService? _voiceService;
   String? _activeModeKey;
+  MidiVariant? _manualVariantOverride;
+  MidiVariant? _lastAppVariant;
 
   @override
   void initState() {
@@ -146,20 +148,23 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
   void didChangeDependencies() {
     super.didChangeDependencies();
 
-    final prefNotifier = Provider.of<PreferenceNotifier>(context, listen: false);
-    final caregiverNotifier = Provider.of<CaregiverNotifier>(context, listen: false);
-    final isAnimal = prefNotifier.isAnimalMode;
-    final isCaregiver = caregiverNotifier.isCaregiverModeActive;
-    final activeProfile = _getActiveProfile();
+    final appVariant = MidiVariant.resolve(context, listen: false);
+    if (_lastAppVariant != null && _lastAppVariant != appVariant) {
+      // Follow automatic app mode when the user switches mode elsewhere
+      _manualVariantOverride = null;
+    }
+    _lastAppVariant = appVariant;
 
-    final currentModeKey = isAnimal
-        ? 'animal_${activeProfile?.id ?? "general"}'
-        : (isCaregiver
-            ? 'caregiver_${caregiverNotifier.modeType.name}_${activeProfile?.id ?? "general"}'
-            : 'personal');
+    final variant = _effectiveVariant(listen: false);
+    final activeProfile = _effectiveActiveProfileFor(variant);
 
+    final currentModeKey = '${variant.name}_${activeProfile?.id ?? "general"}';
+
+    final bool isFreshMount = _activeModeKey == null && _currentChatId == null;
     final bool modeChanged = _activeModeKey != null && _activeModeKey != currentModeKey;
-    if (modeChanged) {
+    if (isFreshMount) {
+      context.read<GeminiService>().clearHistory();
+    } else if (modeChanged) {
       // Clear conversation and AI history when switching modes to prevent cross-mode leakage
       _voiceService?.stopSpeaking();
       final geminiService = context.read<GeminiService>();
@@ -170,50 +175,9 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
     }
     _activeModeKey = currentModeKey;
 
-    final l10n = AppLocalizations.of(context);
     if ((_messages.length == 1 && !_messages[0].isUser) || modeChanged) {
-      String welcomeText;
-      if (isAnimal) {
-        if (activeProfile != null) {
-          final petName = activeProfile.name.trim();
-          final species = activeProfile.species?.trim().isNotEmpty == true
-              ? ' (${CaregiverL10n.species(l10n, activeProfile.species!.trim())})'
-              : '';
-          welcomeText = l10n?.chatWelcomeAnimalProfile(petName, species) ??
-              '¡Hola! Soy Midi, tu asistente veterinario de MedDue 🐾. Te ayudo a organizar los tratamientos de **$petName**$species, consultar cuándo finaliza cada medicación, recordar las dosis prescritas por su veterinario y prevenir intoxicaciones con alimentos o fármacos humanos peligrosos. ¿En qué te ayudo hoy?';
-        } else {
-          final petCount = caregiverNotifier.managedProfiles.where((p) => p.isAnimal).length;
-          final petsStr = petCount > 0
-              ? (l10n?.chatWelcomeAnimalCount(petCount) ??
-                  ' ($petCount mascotas registradas)')
-              : '';
-          welcomeText = l10n?.chatWelcomeAnimalGeneral(petsStr) ??
-              '¡Hola! Soy Midi, tu asistente veterinario en la **vista general** 🐾$petsStr. Te ayudo a supervisar los tratamientos de todas tus mascotas, saber cuándo termina el tratamiento de cada una y cuidar su salud sin confusiones. ¿Sobre qué mascota o dosis deseas consultar?';
-        }
-      } else if (isCaregiver) {
-        if (activeProfile != null) {
-          final patientName = activeProfile.name.trim();
-          final room = activeProfile.roomNumber?.trim().isNotEmpty == true
-              ? ' (${l10n?.chatBannerRoomShort(activeProfile.roomNumber!.trim()) ?? 'Hab. ${activeProfile.roomNumber!.trim()}'})'
-              : '';
-          welcomeText = l10n?.chatWelcomeCaregiverProfile(patientName, room) ??
-              '¡Hola! Soy Midi, tu asistente de cuidado de MedDue 🩺. Estoy enfocado en los tratamientos y seguridad de **$patientName**$room. Te asisto verificando dosis según los 5 correctos, alertándote de alergias y consultando cuándo termina cada tratamiento. ¿En qué te colaboro hoy?';
-        } else {
-          final patientCount = caregiverNotifier.managedProfiles.where((p) => !p.isAnimal).length;
-          final patientsStr = patientCount > 0
-              ? (l10n?.chatWelcomeCaregiverCount(patientCount) ??
-                  ' ($patientCount pacientes asignados)')
-              : '';
-          welcomeText = l10n?.chatWelcomeCaregiverGeneral(patientsStr) ??
-              '¡Hola! Soy Midi, tu asistente de cuidado en la **vista general de pacientes** 🩺$patientsStr. Supervisas múltiples pacientes y te ayudo a organizar sus tomas, revisar qué dosis tocan hoy por paciente y saber cuándo finalizan sus tratamientos. ¿En qué te asisto hoy?';
-        }
-      } else {
-        welcomeText = l10n?.chatBotWelcome ??
-            '¡Hola! Soy Midi, tu asistente virtual de MedDue. Estoy aquí para ayudarte a organizar tus medicamentos, recordarte tus dosis, saber cuándo termina tu tratamiento o responder cualquier duda que tengas sobre tu salud. ¿En qué te puedo ayudar hoy?';
-      }
-
       _messages[0] = _ChatMessage(
-        text: welcomeText,
+        text: _buildWelcomeText(variant),
         isUser: false,
       );
     }
@@ -394,6 +358,143 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
 
   CaregiverProfile? _getActiveProfile() => _getActiveCaregiverProfile(context);
 
+  MidiVariant _effectiveVariant({bool listen = false}) =>
+      _manualVariantOverride ?? MidiVariant.resolve(context, listen: listen);
+
+  List<MidiVariant> _availableVariants({bool listen = false}) {
+    bool canFamily = false;
+    bool canPatients = false;
+    bool canVet = false;
+    try {
+      final sub = listen
+          ? context.watch<SubscriptionNotifier>()
+          : context.read<SubscriptionNotifier>();
+      canFamily = sub.canUseCaregiverFamiliar;
+      canPatients = sub.canUseCaregiverClinical;
+      canVet = sub.canUseAnimalMode;
+    } on ProviderNotFoundException {
+      // Fallback gracefully in minimal widget test trees
+    }
+    return MidiVariant.availableForPlan(
+      canUseFamily: canFamily,
+      canUsePatients: canPatients,
+      canUseVet: canVet,
+      alwaysInclude: _effectiveVariant(listen: false),
+    );
+  }
+
+  CaregiverProfile? _effectiveActiveProfileFor(MidiVariant variant) {
+    if (variant == MidiVariant.personal) return null;
+    final active = _getActiveProfile();
+    if (active == null) return null;
+    if (variant == MidiVariant.vet) return active.isAnimal ? active : null;
+    return active.isAnimal ? null : active;
+  }
+
+  String _buildWelcomeText(MidiVariant variant) {
+    final l10n = AppLocalizations.of(context);
+    final lang = l10n?.localeName ?? 'es';
+    final isEn = lang.startsWith('en');
+    final isPt = lang.startsWith('pt');
+    final caregiverNotifier = context.read<CaregiverNotifier>();
+    final activeProfile = _effectiveActiveProfileFor(variant);
+
+    if (variant == MidiVariant.vet) {
+      if (activeProfile != null) {
+        final petName = activeProfile.name.trim();
+        final species = activeProfile.species?.trim().isNotEmpty == true
+            ? ' (${CaregiverL10n.species(l10n, activeProfile.species!.trim())})'
+            : '';
+        return l10n?.chatWelcomeAnimalProfile(petName, species) ??
+            '¡Hola! Soy Midi, tu asistente veterinario de MedDue 🐾. Te ayudo a organizar los tratamientos de **$petName**$species, consultar cuándo finaliza cada medicación, recordar las dosis prescritas por su veterinario y prevenir intoxicaciones con alimentos o fármacos humanos peligrosos. ¿En qué te ayudo hoy?';
+      }
+      final petCount =
+          caregiverNotifier.managedProfiles.where((p) => p.isAnimal).length;
+      final petsStr = petCount > 0
+          ? (l10n?.chatWelcomeAnimalCount(petCount) ??
+              ' ($petCount mascotas registradas)')
+          : '';
+      return l10n?.chatWelcomeAnimalGeneral(petsStr) ??
+          '¡Hola! Soy Midi, tu asistente veterinario en la **vista general** 🐾$petsStr. Te ayudo a supervisar los tratamientos de todas tus mascotas, saber cuándo termina el tratamiento de cada una y cuidar su salud sin confusiones. ¿Sobre qué mascota o dosis deseas consultar?';
+    }
+
+    if (variant == MidiVariant.family) {
+      final count =
+          caregiverNotifier.managedProfiles.where((p) => !p.isAnimal).length;
+      if (activeProfile != null) {
+        final famName = activeProfile.name.trim();
+        if (isEn) {
+          return 'Hi! I\'m **Midi Family**, your warm home-care companion for **$famName**. I\'ll help you keep track of doses, reminders, and allergies calmly and clearly. How can I help today?';
+        }
+        if (isPt) {
+          return 'Olá! Sou o **Midi Família**, seu assistente carinhoso para cuidar de **$famName** em casa. Ajudo a organizar doses, lembretes e alergias com tranquilidade. Como posso ajudar hoje?';
+        }
+        return '¡Hola! Soy **Midi Familia**, tu asistente cercano para el cuidado en casa de **$famName**. Te ayudo a organizar sus tomas, recordatorios y alergias con calma y claridad. ¿En qué te ayudo hoy?';
+      }
+      if (isEn) {
+        return 'Hi! I\'m **Midi Family**, your home-care assistant${count > 0 ? ' ($count family members)' : ''}. I help you coordinate daily medications for your loved ones without confusion. Who would you like to check on today?';
+      }
+      if (isPt) {
+        return 'Olá! Sou o **Midi Família**, seu assistente de cuidado em casa${count > 0 ? ' ($count familiares)' : ''}. Ajudo a coordenar os medicamentos da sua família com carinho e sem confusões. Sobre quem deseja consultar hoje?';
+      }
+      return '¡Hola! Soy **Midi Familia**, tu asistente para el cuidado en casa${count > 0 ? ' ($count familiares)' : ''}. Te ayudo a coordinar los medicamentos de tus seres queridos con cariño y sin confusiones. ¿Sobre quién quieres consultar hoy?';
+    }
+
+    if (variant == MidiVariant.patients) {
+      if (activeProfile != null) {
+        final patientName = activeProfile.name.trim();
+        final room = activeProfile.roomNumber?.trim().isNotEmpty == true
+            ? ' (${l10n?.chatBannerRoomShort(activeProfile.roomNumber!.trim()) ?? 'Hab. ${activeProfile.roomNumber!.trim()}'})'
+            : '';
+        return l10n?.chatWelcomeCaregiverProfile(patientName, room) ??
+            '¡Hola! Soy Midi, tu asistente de cuidado de MedDue 🩺. Estoy enfocado en los tratamientos y seguridad de **$patientName**$room. Te asisto verificando dosis según los 5 correctos, alertándote de alergias y consultando cuándo termina cada tratamiento. ¿En qué te colaboro hoy?';
+      }
+      final patientCount =
+          caregiverNotifier.managedProfiles.where((p) => !p.isAnimal).length;
+      final patientsStr = patientCount > 0
+          ? (l10n?.chatWelcomeCaregiverCount(patientCount) ??
+              ' ($patientCount pacientes asignados)')
+          : '';
+      return l10n?.chatWelcomeCaregiverGeneral(patientsStr) ??
+          '¡Hola! Soy Midi, tu asistente de cuidado en la **vista general de pacientes** 🩺$patientsStr. Supervisas múltiples pacientes y te ayudo a organizar sus tomas, revisar qué dosis tocan hoy por paciente y saber cuándo finalizan sus tratamientos. ¿En qué te asisto hoy?';
+    }
+
+    return l10n?.chatBotWelcome ??
+        '¡Hola! Soy Midi, tu asistente virtual de MedDue. Estoy aquí para ayudarte a organizar tus medicamentos, recordarte tus dosis, saber cuándo termina tu tratamiento o responder cualquier duda que tengas sobre tu salud. ¿En qué te puedo ayudar hoy?';
+  }
+
+  void _selectVariant(MidiVariant target) {
+    if (target == _effectiveVariant(listen: false)) return;
+    HapticFeedback.selectionClick();
+    _voiceService?.stopSpeaking();
+    context.read<GeminiService>().clearHistory();
+    final activeProfile = _effectiveActiveProfileFor(target);
+    setState(() {
+      _manualVariantOverride = target;
+      _currentChatId = null;
+      _isGenerating = false;
+      _activeModeKey = '${target.name}_${activeProfile?.id ?? "general"}';
+      _messages
+        ..clear()
+        ..add(_ChatMessage(text: _buildWelcomeText(target), isUser: false));
+    });
+    _triggerInputGlow();
+    _scrollToBottom();
+  }
+
+  String _normalizeForMatch(String text) {
+    return text
+        .trim()
+        .toLowerCase()
+        .replaceAll(RegExp(r'[áàäâ]'), 'a')
+        .replaceAll(RegExp(r'[éèëê]'), 'e')
+        .replaceAll(RegExp(r'[íìïî]'), 'i')
+        .replaceAll(RegExp(r'[óòöô]'), 'o')
+        .replaceAll(RegExp(r'[úùüû]'), 'u')
+        .replaceAll('ñ', 'n')
+        .replaceAll('ç', 'c');
+  }
+
   CaregiverProfile? _resolveCaregiverProfile({String? name, String? id}) {
     try {
       final caregiverNotifier = context.read<CaregiverNotifier>();
@@ -407,14 +508,13 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
         if (match.isNotEmpty) return match.first;
       }
 
-      // 2. Name match
+      // 2. Accent-insensitive name, relationship, species, or room match
       if (name != null && name.trim().isNotEmpty) {
-        final cleanName = name.trim().toLowerCase();
+        final cleanName = _normalizeForMatch(name);
         // Personal profile keywords
         if (cleanName == 'yo' ||
             cleanName == 'mi perfil' ||
             cleanName == 'personal' ||
-            cleanName == 'mí' ||
             cleanName == 'mi' ||
             cleanName == 'propio') {
           return null;
@@ -423,15 +523,27 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
         final modeProfiles = profiles.where((p) => isAnimal ? p.isAnimal : !p.isAnimal).toList();
         final pool = modeProfiles.isNotEmpty ? modeProfiles : profiles;
 
-        // Exact match
-        final exact = pool.where((p) => p.name.trim().toLowerCase() == cleanName);
+        // Exact name match
+        final exact = pool.where((p) => _normalizeForMatch(p.name) == cleanName);
         if (exact.isNotEmpty) return exact.first;
 
-        // Contains match
-        final contains = pool.where((p) =>
-            p.name.trim().toLowerCase().contains(cleanName) ||
-            cleanName.contains(p.name.trim().toLowerCase()));
+        // Partial/contains name match
+        final contains = pool.where((p) {
+          final normP = _normalizeForMatch(p.name);
+          return normP.contains(cleanName) || cleanName.contains(normP);
+        });
         if (contains.isNotEmpty) return contains.first;
+
+        // Unique match by relationship, species, or roomNumber
+        final metaMatches = pool.where((p) {
+          final rel = _normalizeForMatch(p.relationship);
+          final sp = p.species != null ? _normalizeForMatch(p.species!) : '';
+          final room = p.roomNumber != null ? _normalizeForMatch(p.roomNumber!) : '';
+          return (rel.isNotEmpty && (cleanName.contains(rel) || rel.contains(cleanName))) ||
+              (sp.isNotEmpty && (cleanName.contains(sp) || sp.contains(cleanName))) ||
+              (room.isNotEmpty && (cleanName.contains(room) || room.contains(cleanName)));
+        }).toList();
+        if (metaMatches.length == 1) return metaMatches.first;
       }
 
       // 3. Fallback to active selected profile
@@ -515,19 +627,24 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
     final userName = profileNotifier.userName ?? user?.displayName;
     final lang = prefNotifier.languageCode;
     final effectiveLang = lang == 'system' ? Localizations.localeOf(context).languageCode : lang;
-    final isAnimalMode = prefNotifier.isAnimalMode;
-    final isCaregiverMode = caregiverNotifier.isCaregiverModeActive;
-    final caregiverModeType = caregiverNotifier.modeType;
+    final variant = _effectiveVariant(listen: false);
+    final isAnimalMode = variant == MidiVariant.vet;
+    final isCaregiverMode =
+        variant == MidiVariant.family || variant == MidiVariant.patients;
+    final caregiverModeType = variant == MidiVariant.patients
+        ? CaregiverModeType.clinico
+        : CaregiverModeType.familiar;
     final allProfiles = caregiverNotifier.managedProfiles;
-    final activeProfile = _getActiveProfile();
+    final activeProfile = _effectiveActiveProfileFor(variant);
 
+    List<Tratamiento>? allTreatments;
     List<Tratamiento>? activeTreatments;
     if (user != null) {
       try {
         if (activeProfile != null) {
           // Vista individual (paciente o mascota específico)
-          final txs = await firestoreService.getMedicamentos(user.uid, activeProfile);
-          activeTreatments = txs.where((t) => t.isActivo || !t.isFinalizado).toList();
+          allTreatments = await firestoreService.getMedicamentos(user.uid, activeProfile);
+          activeTreatments = allTreatments.where((t) => t.isActivo || !t.isFinalizado).toList();
         } else if (isAnimalMode) {
           // Vista general de animales: Cargar tratamientos de todas las mascotas registradas
           final petProfiles = allProfiles.where((p) => p.isAnimal).toList();
@@ -536,6 +653,7 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
             final txs = await firestoreService.getMedicamentos(user.uid, pet);
             combined.addAll(txs);
           }
+          allTreatments = combined;
           activeTreatments = combined.where((t) => t.isActivo || !t.isFinalizado).toList();
         } else if (isCaregiverMode) {
           // Vista general de cuidadores: Cargar tratamientos de todos los pacientes asignados
@@ -545,11 +663,12 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
             final txs = await firestoreService.getMedicamentos(user.uid, patient);
             combined.addAll(txs);
           }
+          allTreatments = combined;
           activeTreatments = combined.where((t) => t.isActivo || !t.isFinalizado).toList();
         } else {
           // Modo Base / Personal
-          final txs = await firestoreService.getMedicamentos(user.uid, null);
-          activeTreatments = txs.where((t) => t.isActivo || !t.isFinalizado).toList();
+          allTreatments = await firestoreService.getMedicamentos(user.uid, null);
+          activeTreatments = allTreatments.where((t) => t.isActivo || !t.isFinalizado).toList();
         }
       } catch (e) {
         assert(() { debugPrint('Error al obtener medicamentos para Midi: $e'); return true; }());
@@ -559,16 +678,33 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
     final botMessageIndex = _messages.length - 1;
 
     // Variables to collect tool-call actions for the UI
-    Map<String, dynamic>? prescriptionData;
+    final List<Map<String, dynamic>> prescriptionDataList = [];
     bool showAdherenceChart = false;
     Map<String, dynamic>? adherenceChartData;
     final List<Map<String, dynamic>> updateDoseActions = [];
+    final List<Map<String, dynamic>> updateInventoryActions = [];
+
+    Map<String, dynamic> normalizePrescription(Map<String, dynamic> raw) {
+      final data = Map<String, dynamic>.from(raw);
+      data.remove('targetProfileNames');
+      data['isSaved'] = false;
+      final dosis = int.tryParse(data['dosisPorToma']?.toString() ?? '');
+      data['dosisPorToma'] = (dosis != null && dosis > 0) ? dosis : 1;
+      final intervalo = int.tryParse(data['intervaloDosis']?.toString() ?? '');
+      data['intervaloDosis'] = (intervalo != null && intervalo > 0) ? intervalo : 8;
+      final duracion = int.tryParse(data['duracion']?.toString() ?? '');
+      data['duracion'] = (duracion != null && duracion > 0) ? duracion : 7;
+      final pres = data['presentacion']?.toString().trim() ?? '';
+      if (pres.isEmpty) data['presentacion'] = 'Comprimidos';
+      return data;
+    }
 
     final responseStyle = prefNotifier.midiResponseStyle;
     try {
       await for (final partialText in geminiService.streamResponse(
         text,
         activeTreatments: activeTreatments,
+        allTreatments: allTreatments,
         activeProfile: activeProfile,
         allProfiles: allProfiles,
         isAnimalMode: isAnimalMode,
@@ -583,19 +719,39 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
           for (final tc in toolCalls) {
             switch (tc.functionName) {
               case 'create_treatment':
-                prescriptionData = Map<String, dynamic>.from(tc.arguments);
-                prescriptionData!['isSaved'] = false;
-                final resolved = _resolveCaregiverProfile(
-                  name: prescriptionData!['targetProfileName']?.toString(),
-                  id: prescriptionData!['targetProfileId']?.toString(),
-                );
-                if (resolved != null) {
-                  prescriptionData!['targetProfileId'] = resolved.id;
-                  prescriptionData!['targetProfileName'] = resolved.name;
+                final rawNames = tc.arguments['targetProfileNames'];
+                if (rawNames is List && rawNames.isNotEmpty) {
+                  for (final rawName in rawNames) {
+                    final pName = rawName?.toString().trim() ?? '';
+                    if (pName.isEmpty) continue;
+                    final data = normalizePrescription(tc.arguments);
+                    final resolved = _resolveCaregiverProfile(name: pName);
+                    if (resolved != null) {
+                      data['targetProfileId'] = resolved.id;
+                      data['targetProfileName'] = resolved.name;
+                    } else {
+                      data['targetProfileName'] = pName;
+                    }
+                    prescriptionDataList.add(data);
+                  }
+                } else {
+                  final data = normalizePrescription(tc.arguments);
+                  final resolved = _resolveCaregiverProfile(
+                    name: data['targetProfileName']?.toString(),
+                    id: data['targetProfileId']?.toString(),
+                  );
+                  if (resolved != null) {
+                    data['targetProfileId'] = resolved.id;
+                    data['targetProfileName'] = resolved.name;
+                  }
+                  prescriptionDataList.add(data);
                 }
                 break;
               case 'update_dose_status':
                 updateDoseActions.add(tc.arguments);
+                break;
+              case 'update_treatment_inventory':
+                updateInventoryActions.add(tc.arguments);
                 break;
               case 'show_adherence_chart':
                 showAdherenceChart = true;
@@ -658,10 +814,21 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
           _messages[botMessageIndex] = botMsg.copyWith(
             text: finalText,
             isStreaming: false,
-            prescriptionData: prescriptionData,
+            prescriptionData:
+                prescriptionDataList.isNotEmpty ? prescriptionDataList.first : null,
             showAdherenceChart: showAdherenceChart,
             adherenceChartData: adherenceChartData,
           );
+          for (int i = 1; i < prescriptionDataList.length; i++) {
+            _messages.add(
+              _ChatMessage(
+                text: '',
+                isUser: false,
+                prescriptionData: prescriptionDataList[i],
+                timestamp: DateTime.now(),
+              ),
+            );
+          }
           _isGenerating = false;
         });
 
@@ -672,7 +839,32 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
           final mins = int.tryParse(action['minutosAplazo']?.toString() ?? '') ?? 30;
           final updateAll = action['updateAll'] == true || action['updateAll'] == 'true';
           final targetProfileName = action['targetProfileName']?.toString();
-          _executeUpdateDose(med, status, mins, updateAll, targetProfileName: targetProfileName);
+          final horaDosis = action['horaDosis']?.toString();
+          _executeUpdateDose(
+            med,
+            status,
+            mins,
+            updateAll,
+            targetProfileName: targetProfileName,
+            horaDosis: horaDosis,
+            suppressSuccessBubble: true,
+          );
+        }
+
+        // Execute inventory update actions from function calling
+        for (final action in updateInventoryActions) {
+          final med = action['medicamento']?.toString() ?? '';
+          final cantidad = int.tryParse(action['cantidad']?.toString() ?? '') ?? -1;
+          final modo = action['modo']?.toString() ?? 'set';
+          final targetProfileName = action['targetProfileName']?.toString();
+          if (cantidad >= 0) {
+            _executeUpdateInventory(
+              med,
+              cantidad,
+              modo,
+              targetProfileName: targetProfileName,
+            );
+          }
         }
 
         // TTS: respect user's auto-read preference after Midi finishes responding
@@ -925,6 +1117,7 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
             final innerSurfaceColor = useGlass
                 ? palette.backgroundColor.withValues(alpha: isDark ? 0.52 : 0.72)
                 : palette.backgroundColor;
+            final showBorders = pref.showCardBorder || pref.highContrast;
             final innerBorderColor = useGlass
                 ? (isDark ? Colors.white : Colors.black)
                     .withValues(alpha: isDark ? 0.08 : 0.07)
@@ -944,7 +1137,8 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
                   top: false,
                   child: SingleChildScrollView(
                     padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
-                  child: Column(
+                  child: StatefulBuilder(
+                    builder: (_, setSheetState) => Column(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -963,8 +1157,7 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
                         children: [
                           Builder(
                             builder: (sheetHeaderCtx) {
-                              final sheetVariant = MidiVariant.resolve(
-                                context,
+                              final sheetVariant = _effectiveVariant(
                                 listen: false,
                               );
                               final sheetL10n =
@@ -1072,7 +1265,88 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
                             ),
                         ],
                       ),
-                      const SizedBox(height: 20),
+                      Builder(
+                        builder: (switcherCtx) {
+                          final available = _availableVariants(listen: false);
+                          if (available.length <= 1) {
+                            return const SizedBox(height: 20);
+                          }
+                          final current = _effectiveVariant(listen: false);
+                          final sheetL10n = AppLocalizations.of(switcherCtx);
+                          return Padding(
+                            padding: const EdgeInsets.only(top: 14, bottom: 16),
+                            child: SingleChildScrollView(
+                              scrollDirection: Axis.horizontal,
+                              child: Row(
+                                children: available.map((v) {
+                                  final selected = v == current;
+                                  final accent = v.palette.accent;
+                                  final label = _midiDisplayName(sheetL10n, v);
+                                  return Padding(
+                                    padding: const EdgeInsets.only(right: 8),
+                                    child: Semantics(
+                                      button: true,
+                                      selected: selected,
+                                      label: label,
+                                      child: GestureDetector(
+                                        onTap: () {
+                                          if (!selected) {
+                                            _selectVariant(v);
+                                            setSheetState(() {});
+                                          }
+                                        },
+                                        child: AnimatedContainer(
+                                          duration: const Duration(milliseconds: 180),
+                                          curve: Curves.easeOutCubic,
+                                          constraints: const BoxConstraints(minHeight: 44),
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 12,
+                                            vertical: 8,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: selected
+                                                ? accent.withValues(alpha: 0.14)
+                                                : innerSurfaceColor,
+                                            borderRadius: BorderRadius.circular(14),
+                                            border: Border.all(
+                                              color: selected
+                                                  ? accent.withValues(alpha: 0.65)
+                                                  : innerBorderColor,
+                                              width: selected ? 1.4 : 1.0,
+                                            ),
+                                          ),
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              MidiFaceAvatar(
+                                                size: 24,
+                                                variant: v,
+                                              ),
+                                              const SizedBox(width: 8),
+                                              Text(
+                                                label,
+                                                style: TextStyle(
+                                                  fontSize: 12.5,
+                                                  fontWeight: selected
+                                                      ? FontWeight.w700
+                                                      : FontWeight.w500,
+                                                  color: selected
+                                                      ? accent
+                                                      : palette.primaryTextColor,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  );
+                                }).toList(),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
 
                       // ── Límite diario ──
                       Container(
@@ -1080,9 +1354,11 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
                         decoration: BoxDecoration(
                           color: innerSurfaceColor,
                           borderRadius: BorderRadius.circular(16),
-                          border: Border.all(
-                            color: innerBorderColor,
-                          ),
+                          border: showBorders
+                              ? Border.all(
+                                  color: innerBorderColor,
+                                )
+                              : null,
                         ),
                         child: Column(
                           children: [
@@ -1216,6 +1492,7 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
                             palette: palette,
                             surfaceColor: innerSurfaceColor,
                             borderColor: innerBorderColor,
+                            showBorder: showBorders,
                             onTap: () {
                               HapticFeedback.lightImpact();
                               pref.setMidiResponseStyle('concise');
@@ -1230,6 +1507,7 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
                             palette: palette,
                             surfaceColor: innerSurfaceColor,
                             borderColor: innerBorderColor,
+                            showBorder: showBorders,
                             onTap: () {
                               HapticFeedback.lightImpact();
                               pref.setMidiResponseStyle('balanced');
@@ -1244,6 +1522,7 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
                             palette: palette,
                             surfaceColor: innerSurfaceColor,
                             borderColor: innerBorderColor,
+                            showBorder: showBorders,
                             onTap: () {
                               HapticFeedback.lightImpact();
                               pref.setMidiResponseStyle('detailed');
@@ -1269,9 +1548,11 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
                         decoration: BoxDecoration(
                           color: innerSurfaceColor,
                           borderRadius: BorderRadius.circular(14),
-                          border: Border.all(
-                            color: innerBorderColor,
-                          ),
+                          border: showBorders
+                              ? Border.all(
+                                  color: innerBorderColor,
+                                )
+                              : null,
                         ),
                         child: Row(
                           children: [
@@ -1339,9 +1620,11 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
                           decoration: BoxDecoration(
                             color: innerSurfaceColor,
                             borderRadius: BorderRadius.circular(16),
-                            border: Border.all(
-                              color: innerBorderColor,
-                            ),
+                            border: showBorders
+                                ? Border.all(
+                                    color: innerBorderColor,
+                                  )
+                                : null,
                           ),
                           child: Row(
                             children: [
@@ -1395,6 +1678,7 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
                       ),
                     ],
                   ),
+                  ),
                 ),
               ),
               ),
@@ -1406,11 +1690,16 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
   }
 
   String _midiDisplayName(AppLocalizations? l10n, MidiVariant variant) {
+    final lang = l10n?.localeName ?? 'es';
     switch (variant) {
       case MidiVariant.vet:
         return l10n?.chatMidiNameVet ?? 'Midi Veterinario';
       case MidiVariant.patients:
         return l10n?.chatMidiNamePatients ?? 'Midi Pacientes';
+      case MidiVariant.family:
+        if (lang.startsWith('en')) return 'Midi Family';
+        if (lang.startsWith('pt')) return 'Midi Família';
+        return 'Midi Familia';
       case MidiVariant.personal:
         return l10n?.chatMidiNamePersonal ?? 'Midi';
     }
@@ -1419,8 +1708,9 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
   String? _midiContextSubtitle(BuildContext context, MidiVariant variant) {
     if (variant == MidiVariant.personal) return null;
     final l10n = AppLocalizations.of(context);
+    final lang = l10n?.localeName ?? 'es';
     final caregiverNotifier = context.watch<CaregiverNotifier>();
-    final activeProfile = _getActiveProfile();
+    final activeProfile = _effectiveActiveProfileFor(variant);
 
     if (variant == MidiVariant.vet) {
       if (activeProfile != null) {
@@ -1451,6 +1741,11 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
     }
     final patientCount =
         caregiverNotifier.managedProfiles.where((p) => !p.isAnimal).length;
+    if (variant == MidiVariant.family) {
+      if (lang.startsWith('en')) return 'Family overview • $patientCount members';
+      if (lang.startsWith('pt')) return 'Visão familiar • $patientCount familiares';
+      return 'Vista familiar • $patientCount familiares';
+    }
     return l10n?.chatHeaderOverviewPatients(patientCount) ??
         'Vista general • $patientCount pacientes';
   }
@@ -1460,7 +1755,7 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
     final user = authService.currentUser;
     final quotaService = context.read<AiQuotaService>();
     final isPremium = context.watch<SubscriptionNotifier>().isPremium;
-    final variant = MidiVariant.resolve(context, listen: true);
+    final variant = _effectiveVariant(listen: true);
     final palette = AppTheme.of(context);
     final l10n = AppLocalizations.of(context);
     final midiName = _midiDisplayName(l10n, variant);
@@ -1476,7 +1771,21 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
       return Tooltip(
         message: l10n?.chatLimitsTooltip(remaining, limit) ??
             'Límites y configuración de Midi ($remaining/$limit disponibles)',
-        child: _PressableScale(
+        child: GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          onHorizontalDragEnd: (details) {
+            final v = details.primaryVelocity ?? 0;
+            if (v.abs() <= 150) return;
+            final available = _availableVariants(listen: false);
+            if (available.length <= 1) return;
+            final idx = available.indexOf(variant);
+            if (idx == -1) return;
+            final nextIdx = v < 0
+                ? (idx + 1) % available.length
+                : (idx - 1 + available.length) % available.length;
+            _selectVariant(available[nextIdx]);
+          },
+          child: _PressableScale(
           scaleFactor: 0.96,
           onTap: () => _showMidiHubSheet(remaining, isPremium),
           child: Padding(
@@ -1546,6 +1855,7 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
               ],
             ),
           ),
+        ),
         ),
       );
     }
@@ -1814,11 +2124,13 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
     int minutes,
     bool updateAll, {
     String? targetProfileName,
+    String? horaDosis,
+    bool suppressSuccessBubble = false,
   }) async {
     final authService = context.read<AuthService>();
     final firestoreService = context.read<FirestoreService>();
     final user = authService.currentUser;
-    if (user == null || medName.isEmpty) return;
+    if (user == null) return;
 
     try {
       CaregiverProfile? targetProfile;
@@ -1828,6 +2140,7 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
       targetProfile ??= _getActiveProfile();
 
       List<Tratamiento> treatments = [];
+      final normQuery = _normalizeForMatch(medName);
 
       // If profile is still null, but in Caregiver or Animal mode in Vista General,
       // search across managed profiles to find the one holding this medication
@@ -1844,9 +2157,12 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
 
           for (final candidate in candidates) {
             final txs = await firestoreService.getMedicamentos(user.uid, candidate);
-            final match = txs.any((t) =>
-                (t.isActivo || !t.isFinalizado) &&
-                t.nombreMedicamento.toLowerCase().contains(medName.toLowerCase()));
+            final match = txs.any((t) {
+              if (!t.isActivo && t.isFinalizado) return false;
+              if (normQuery.isEmpty) return true;
+              final normMed = _normalizeForMatch(t.nombreMedicamento);
+              return normMed.contains(normQuery) || normQuery.contains(normMed);
+            });
             if (match) {
               targetProfile = candidate;
               treatments = txs;
@@ -1865,19 +2181,19 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
       final DoseStatus status = DoseStatus.fromString(statusStr);
       final profileLabel = targetProfile != null ? ' para **${targetProfile.name}**' : '';
 
-      final isAll = medName.toLowerCase() == 'todos' ||
-          medName.toLowerCase() == 'todas' ||
-          medName.toLowerCase() == 'todo' ||
-          medName.toLowerCase() == 'all';
+      final isAll = normQuery == 'todos' ||
+          normQuery == 'todas' ||
+          normQuery == 'todo' ||
+          normQuery == 'all';
 
       if (isAll) {
         int updatedCount = 0;
         for (final treatment in runningTreatments) {
-          final doseTime = _findClosestDose(treatment);
+          final doseTime = _findClosestDose(treatment, targetStatus: status);
           if (doseTime != null) {
             if (status == DoseStatus.aplazada) {
               final newDoseTime = doseTime.add(Duration(minutes: minutes));
-              final docRef = firestoreService.getMedicamentoDocRef(user.uid, treatment.id);
+              final docRef = firestoreService.getMedicamentoDocRef(user.uid, treatment.id, targetProfile);
               await FirebaseFirestore.instance.runTransaction((transaction) async {
                 final snapshot = await transaction.get(docRef);
                 if (!snapshot.exists) return;
@@ -1914,20 +2230,22 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
             l10n?.adhCardStatusNotified ?? status.displayName,
           _ => l10n?.adhCardStatusPending ?? status.displayName,
         };
-        setState(() {
-          _messages.add(_ChatMessage(
-            text: updatedCount > 0
-                ? (l10n?.chatDoseBulkUpdated(
-                      updatedCount,
-                      profileLabel,
-                      statusLabel,
-                    ) ??
-                    '¡Se actualizaron **$updatedCount** dosis de tus medicamentos activos$profileLabel a **$statusLabel** con éxito!')
-                : (l10n?.chatDoseNoneFound ??
-                    'No encontré ninguna dosis programada o pendiente cercana para actualizar.'),
-            isUser: false,
-          ));
-        });
+        if (!suppressSuccessBubble || updatedCount == 0) {
+          setState(() {
+            _messages.add(_ChatMessage(
+              text: updatedCount > 0
+                  ? (l10n?.chatDoseBulkUpdated(
+                        updatedCount,
+                        profileLabel,
+                        statusLabel,
+                      ) ??
+                      '¡Se actualizaron **$updatedCount** dosis de tus medicamentos activos$profileLabel a **$statusLabel** con éxito!')
+                  : (l10n?.chatDoseNoneFound ??
+                      'No encontré ninguna dosis programada o pendiente cercana para actualizar.'),
+              isUser: false,
+            ));
+          });
+        }
       } else {
         final l10n = mounted ? AppLocalizations.of(context) : null;
         final statusLabel = switch (status) {
@@ -1937,13 +2255,24 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
             l10n?.adhCardStatusNotified ?? status.displayName,
           _ => l10n?.adhCardStatusPending ?? status.displayName,
         };
-        final treatment = runningTreatments.firstWhere(
-          (t) => t.nombreMedicamento.toLowerCase().contains(medName.toLowerCase()),
-          orElse: () => throw Exception(
-            l10n?.chatDoseMedNotFound(medName) ??
-                'No se encontró el medicamento "$medName".',
-          ),
-        );
+        final isGeneric = normQuery.isEmpty ||
+            normQuery == 'dosis' ||
+            normQuery == 'medicamento' ||
+            normQuery == 'pastilla' ||
+            normQuery == 'toma';
+        final treatment = (isGeneric && runningTreatments.length == 1)
+            ? runningTreatments.first
+            : runningTreatments.firstWhere(
+                (t) {
+                  final normMed = _normalizeForMatch(t.nombreMedicamento);
+                  return normQuery.isNotEmpty &&
+                      (normMed.contains(normQuery) || normQuery.contains(normMed));
+                },
+                orElse: () => throw Exception(
+                  l10n?.chatDoseMedNotFound(medName) ??
+                      'No se encontró el medicamento "$medName".',
+                ),
+              );
 
         if (updateAll) {
           final now = DateTime.now();
@@ -1978,7 +2307,7 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
           for (final doseTime in pendingDoses) {
             if (status == DoseStatus.aplazada) {
               final newDoseTime = doseTime.add(Duration(minutes: minutes));
-              final docRef = firestoreService.getMedicamentoDocRef(user.uid, treatment.id);
+              final docRef = firestoreService.getMedicamentoDocRef(user.uid, treatment.id, targetProfile);
               await FirebaseFirestore.instance.runTransaction((transaction) async {
                 final snapshot = await transaction.get(docRef);
                 if (!snapshot.exists) return;
@@ -2006,21 +2335,27 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
             updatedCount++;
           }
 
-          setState(() {
-            _messages.add(_ChatMessage(
-              text: l10n?.chatDoseBulkUpdatedMed(
-                    updatedCount,
-                    treatment.nombreMedicamento,
-                    profileLabel,
-                    statusLabel,
-                  ) ??
-                  '¡Se actualizaron **$updatedCount** dosis de **${treatment.nombreMedicamento}**$profileLabel a **$statusLabel** con éxito!',
-              isUser: false,
-              timestamp: DateTime.now(),
-            ));
-          });
+          if (!suppressSuccessBubble) {
+            setState(() {
+              _messages.add(_ChatMessage(
+                text: l10n?.chatDoseBulkUpdatedMed(
+                      updatedCount,
+                      treatment.nombreMedicamento,
+                      profileLabel,
+                      statusLabel,
+                    ) ??
+                    '¡Se actualizaron **$updatedCount** dosis de **${treatment.nombreMedicamento}**$profileLabel a **$statusLabel** con éxito!',
+                isUser: false,
+                timestamp: DateTime.now(),
+              ));
+            });
+          }
         } else {
-          final doseTime = _findClosestDose(treatment);
+          final doseTime = _findClosestDose(
+            treatment,
+            horaDosis: horaDosis,
+            targetStatus: status,
+          );
           if (doseTime == null) {
             setState(() {
               _messages.add(_ChatMessage(
@@ -2039,7 +2374,7 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
 
           if (status == DoseStatus.aplazada) {
             final newDoseTime = doseTime.add(Duration(minutes: minutes));
-            final docRef = firestoreService.getMedicamentoDocRef(user.uid, treatment.id);
+            final docRef = firestoreService.getMedicamentoDocRef(user.uid, treatment.id, targetProfile);
             
             await FirebaseFirestore.instance.runTransaction((transaction) async {
               final snapshot = await transaction.get(docRef);
@@ -2058,17 +2393,19 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
               await NotificationService.rescheduleNextPendingDose(updatedTratamiento, user.uid);
             }
 
-            setState(() {
-              _messages.add(_ChatMessage(
-                text: l10n?.chatDoseSnoozed(
-                      treatment.nombreMedicamento,
-                      profileLabel,
-                      minutes,
-                    ) ??
-                    '¡Dosis de **${treatment.nombreMedicamento}**$profileLabel aplazada por **$minutes minutos** con éxito!',
-                isUser: false,
-              ));
-            });
+            if (!suppressSuccessBubble) {
+              setState(() {
+                _messages.add(_ChatMessage(
+                  text: l10n?.chatDoseSnoozed(
+                        treatment.nombreMedicamento,
+                        profileLabel,
+                        minutes,
+                      ) ??
+                      '¡Dosis de **${treatment.nombreMedicamento}**$profileLabel aplazada por **$minutes minutos** con éxito!',
+                  isUser: false,
+                ));
+              });
+            }
           } else {
             final inventoryResult = await firestoreService.updateDoseStatus(
               user.uid,
@@ -2078,25 +2415,40 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
               targetProfile,
             );
 
-            String successMsg = l10n?.chatDoseMarked(
-                  treatment.nombreMedicamento,
-                  profileLabel,
-                  statusLabel,
-                ) ??
-                '¡Dosis de **${treatment.nombreMedicamento}**$profileLabel marcada como **$statusLabel** con éxito!';
-            if (status == DoseStatus.tomada && inventoryResult?.stockBajo == true) {
-              successMsg += l10n?.chatDoseLowStockWarn(
+            final hasLowStock =
+                status == DoseStatus.tomada && inventoryResult?.stockBajo == true;
+            if (!suppressSuccessBubble) {
+              String successMsg = l10n?.chatDoseMarked(
+                    treatment.nombreMedicamento,
+                    profileLabel,
+                    statusLabel,
+                  ) ??
+                  '¡Dosis de **${treatment.nombreMedicamento}**$profileLabel marcada como **$statusLabel** con éxito!';
+              if (hasLowStock) {
+                successMsg += l10n?.chatDoseLowStockWarn(
+                      inventoryResult!.dosisRestantes,
+                    ) ??
+                    '\n⚠️ *Advertencia: Stock bajo de este medicamento. Te quedan ${inventoryResult!.dosisRestantes} dosis.*';
+              }
+
+              setState(() {
+                _messages.add(_ChatMessage(
+                  text: successMsg,
+                  isUser: false,
+                ));
+              });
+            } else if (hasLowStock) {
+              final warnMsg = l10n?.chatDoseLowStockWarn(
                     inventoryResult!.dosisRestantes,
                   ) ??
-                  '\n⚠️ *Advertencia: Stock bajo de este medicamento. Te quedan ${inventoryResult!.dosisRestantes} dosis.*';
+                  '⚠️ *Advertencia: Stock bajo de **${treatment.nombreMedicamento}**$profileLabel. Te quedan ${inventoryResult!.dosisRestantes} dosis.*';
+              setState(() {
+                _messages.add(_ChatMessage(
+                  text: warnMsg.trim(),
+                  isUser: false,
+                ));
+              });
             }
-
-            setState(() {
-              _messages.add(_ChatMessage(
-                text: successMsg,
-                isUser: false,
-              ));
-            });
           }
         }
       }
@@ -2116,22 +2468,206 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
     }
   }
 
-  DateTime? _findClosestDose(Tratamiento t) {
+  Future<void> _executeUpdateInventory(
+    String medName,
+    int cantidad,
+    String modo, {
+    String? targetProfileName,
+  }) async {
+    final authService = context.read<AuthService>();
+    final firestoreService = context.read<FirestoreService>();
+    final user = authService.currentUser;
+    if (user == null || cantidad < 0) return;
+
+    try {
+      CaregiverProfile? targetProfile;
+      if (targetProfileName != null && targetProfileName.isNotEmpty) {
+        targetProfile = _resolveCaregiverProfile(name: targetProfileName);
+      }
+      targetProfile ??= _getActiveProfile();
+
+      List<Tratamiento> treatments = [];
+      final normQuery = _normalizeForMatch(medName);
+
+      if (targetProfile == null) {
+        final prefNotifier = context.read<PreferenceNotifier>();
+        final caregiverNotifier = context.read<CaregiverNotifier>();
+        final isAnimal = prefNotifier.isAnimalMode;
+        final isCaregiver = caregiverNotifier.isCaregiverModeActive;
+
+        if (isCaregiver || isAnimal) {
+          final candidates = caregiverNotifier.managedProfiles
+              .where((p) => isAnimal ? p.isAnimal : !p.isAnimal)
+              .toList();
+
+          for (final candidate in candidates) {
+            final txs = await firestoreService.getMedicamentos(user.uid, candidate);
+            final match = txs.any((t) {
+              if (!t.isActivo && t.isFinalizado) return false;
+              if (normQuery.isEmpty) return true;
+              final normMed = _normalizeForMatch(t.nombreMedicamento);
+              return normMed.contains(normQuery) || normQuery.contains(normMed);
+            });
+            if (match) {
+              targetProfile = candidate;
+              treatments = txs;
+              break;
+            }
+          }
+        }
+      }
+
+      if (treatments.isEmpty) {
+        treatments = await firestoreService.getMedicamentosStream(user.uid, targetProfile).first;
+      }
+      final runningTreatments = treatments.where((t) => t.isActivo || !t.isFinalizado).toList();
+      final isGeneric = normQuery.isEmpty ||
+          normQuery == 'dosis' ||
+          normQuery == 'medicamento' ||
+          normQuery == 'pastilla' ||
+          normQuery == 'pastillas' ||
+          normQuery == 'caja';
+
+      final treatment = (isGeneric && runningTreatments.length == 1)
+          ? runningTreatments.first
+          : runningTreatments.firstWhere(
+              (t) {
+                final normMed = _normalizeForMatch(t.nombreMedicamento);
+                return normQuery.isNotEmpty &&
+                    (normMed.contains(normQuery) || normQuery.contains(normMed));
+              },
+              orElse: () => throw Exception(
+                AppLocalizations.of(context)?.chatDoseMedNotFound(medName) ??
+                    'No se encontró el medicamento "$medName".',
+              ),
+            );
+
+      await firestoreService.updateTreatmentInventory(
+        userId: user.uid,
+        docId: treatment.id,
+        cantidad: cantidad,
+        modo: modo,
+        profile: targetProfile,
+      );
+    } catch (e) {
+      if (!mounted) return;
+      final l10n = AppLocalizations.of(context);
+      setState(() {
+        _messages.add(_ChatMessage(
+          text: l10n?.chatDoseUpdateError(e.toString()) ??
+              'No pude actualizar el inventario: ${e.toString()}',
+          isUser: false,
+        ));
+      });
+      _scrollToBottom();
+      _saveChatToFirestore();
+    }
+  }
+
+  DateTime? _findClosestDose(
+    Tratamiento t, {
+    String? horaDosis,
+    DoseStatus? targetStatus,
+  }) {
     final now = DateTime.now();
-    DateTime? closest;
-    Duration? minDiff;
+    final candidates = <({DateTime time, DoseStatus status, bool isRecorded})>[];
 
     t.doseStatus.forEach((key, status) {
       final time = DateTime.tryParse(key);
       if (time != null) {
-        final diff = time.difference(now).abs();
-        if (minDiff == null || diff < minDiff!) {
-          minDiff = diff;
-          closest = time;
-        }
+        candidates.add((time: time, status: status, isRecorded: true));
       }
     });
-    return closest;
+
+    // Include calculated doses for today that aren't already recorded within 30 min
+    final todayDoses = GeminiService.calculateDayDoses(t, now, now: now);
+    for (final item in todayDoses) {
+      final time = item['time'] as DateTime;
+      final isRecorded = item['isRecorded'] == true;
+      final status = item['status'] as DoseStatus;
+      final duplicate = candidates.any(
+        (existing) => existing.time.difference(time).inMinutes.abs() <= 30,
+      );
+      if (!isRecorded && !duplicate) {
+        candidates.add((time: time, status: status, isRecorded: false));
+      }
+    }
+
+    if (candidates.isEmpty) return null;
+
+    DateTime closestTo(
+      Iterable<({DateTime time, DoseStatus status, bool isRecorded})> pool,
+      DateTime reference,
+    ) {
+      var best = pool.first.time;
+      var minDiff = best.difference(reference).abs();
+      for (final c in pool.skip(1)) {
+        final diff = c.time.difference(reference).abs();
+        if (diff < minDiff) {
+          minDiff = diff;
+          best = c.time;
+        }
+      }
+      return best;
+    }
+
+    // Priority 1: Explicit horaDosis match ("HH:mm")
+    if (horaDosis != null && horaDosis.trim().isNotEmpty) {
+      final match = RegExp(r'^(\d{1,2}):(\d{2})$').firstMatch(horaDosis.trim());
+      if (match != null) {
+        final h = int.tryParse(match.group(1)!);
+        final m = int.tryParse(match.group(2)!);
+        if (h != null && m != null && h >= 0 && h <= 23 && m >= 0 && m <= 59) {
+          final requestedToday = DateTime(now.year, now.month, now.day, h, m);
+          final nearToday = candidates.where(
+            (c) => c.time.difference(requestedToday).inMinutes.abs() <= 90,
+          ).toList();
+          if (nearToday.isNotEmpty) {
+            return closestTo(nearToday, requestedToday);
+          }
+
+          final targetMinutes = h * 60 + m;
+          final recorded = candidates.where((c) => c.isRecorded).toList();
+          if (recorded.isNotEmpty) {
+            var best = recorded.first;
+            var bestMinDiff = ((best.time.hour * 60 + best.time.minute) - targetMinutes).abs();
+            for (final c in recorded.skip(1)) {
+              final d = ((c.time.hour * 60 + c.time.minute) - targetMinutes).abs();
+              if (d < bestMinDiff) {
+                bestMinDiff = d;
+                best = c;
+              }
+            }
+            if (bestMinDiff <= 90) {
+              return best.time;
+            }
+          }
+        }
+      }
+    }
+
+    // Priority 2: Actionable doses (unrecorded or pending/notified/snoozed) not already in targetStatus
+    final actionable = candidates.where((c) {
+      final isActionable = !c.isRecorded ||
+          c.status == DoseStatus.pendiente ||
+          c.status == DoseStatus.notificada ||
+          c.status == DoseStatus.aplazada;
+      return isActionable && (targetStatus == null || c.status != targetStatus);
+    }).toList();
+    if (actionable.isNotEmpty) {
+      return closestTo(actionable, now);
+    }
+
+    // Priority 3: Status-different doses (e.g. an omitida dose when marking tomada)
+    if (targetStatus != null) {
+      final differentStatus = candidates.where((c) => c.status != targetStatus).toList();
+      if (differentStatus.isNotEmpty) {
+        return closestTo(differentStatus, now);
+      }
+    }
+
+    // Priority 4: Fallback to closest candidate overall
+    return closestTo(candidates, now);
   }
 
   Future<void> _saveChatToFirestore() async {
@@ -2166,6 +2702,7 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
         _currentChatId!,
         title,
         messagesData,
+        midiVariant: _effectiveVariant(listen: false).name,
       );
     } catch (e) {
       assert(() { debugPrint("Error saving chat session: $e"); return true; }());
@@ -2200,6 +2737,18 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
       }
       _isGenerating = false;
     });
+    final newHistory = <Map<String, dynamic>>[];
+    for (int i = 0; i < _messages.length; i++) {
+      final msg = _messages[i];
+      if (i == 0 && !msg.isUser) continue;
+      if (msg.text.isNotEmpty && !msg.isStreaming) {
+        newHistory.add({
+          'role': msg.isUser ? 'user' : 'assistant',
+          'content': msg.text,
+        });
+      }
+    }
+    geminiService.syncHistory(newHistory);
     _scrollToBottom();
   }
 
@@ -2214,8 +2763,7 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
       _messages.clear();
       _messages.add(
         _ChatMessage(
-          text: AppLocalizations.of(context)?.chatBotWelcome ??
-              '¡Hola! Soy Midi, tu asistente virtual de MedDue. Estoy aquí para ayudarte a organizar tus medicamentos, recordarte tus dosis o responder cualquier duda que tengas sobre la aplicación. ¿En qué te puedo ayudar hoy?',
+          text: _buildWelcomeText(_effectiveVariant(listen: false)),
           isUser: false,
         ),
       );
@@ -2381,16 +2929,17 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
     );
   }
 
-  Widget _buildFollowUpChips(_ChatMessage lastMessage) {
-    final pref = context.watch<PreferenceNotifier>();
-    final caregiver = context.read<CaregiverNotifier>();
+  Widget _buildFollowUpChips(_ChatMessage lastMessage, MidiVariant variant) {
+    final pref = context.read<PreferenceNotifier>();
     final palette = AppTheme.of(context);
     final showBorder = pref.showCardBorder || pref.highContrast;
     final suggestions = ChatFollowUpSuggester.suggest(
       lastAssistantMessage: lastMessage.text,
-      isAnimalMode: pref.isAnimalMode,
-      isCaregiverMode: caregiver.isCaregiverModeActive,
-      activeProfileName: _getActiveProfile()?.name,
+      isAnimalMode: variant == MidiVariant.vet,
+      isCaregiverMode:
+          variant == MidiVariant.family || variant == MidiVariant.patients,
+      isFamilyCaregiver: variant == MidiVariant.family,
+      activeProfileName: _effectiveActiveProfileFor(variant)?.name,
       hasPrescriptionCard: lastMessage.prescriptionData != null,
       hasAdherenceChart: lastMessage.showAdherenceChart,
       languageCode: Localizations.localeOf(context).languageCode,
@@ -2437,23 +2986,31 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
     );
   }
 
-  Widget _buildDisclaimerCard() {
+  Widget _buildDisclaimerCard(MidiVariant variant) {
     final l10n = AppLocalizations.of(context);
-    final prefNotifier = context.watch<PreferenceNotifier>();
-    final caregiverNotifier = context.watch<CaregiverNotifier>();
-    final isAnimal = prefNotifier.isAnimalMode;
-    final isCaregiver = caregiverNotifier.isCaregiverModeActive;
+    final lang = l10n?.localeName ?? 'es';
+    final isEn = lang.startsWith('en');
+    final isPt = lang.startsWith('pt');
+    final prefNotifier = context.read<PreferenceNotifier>();
 
     String disclaimerText;
     AppIconData icon = HugeIcons.strokeRoundedShield01;
     Color color = AppTheme.primaryColor;
 
-    if (isAnimal) {
+    if (variant == MidiVariant.vet) {
       disclaimerText = l10n?.chatDisclaimerAnimal ??
           'Midi no reemplaza la consulta con un médico veterinario colegiado. Ante sospecha de intoxicación por fármacos humanos o emergencias, acude de inmediato a una clínica veterinaria.';
       icon = HugeIcons.strokeRoundedPawPrint;
       color = Colors.green;
-    } else if (isCaregiver) {
+    } else if (variant == MidiVariant.family) {
+      disclaimerText = isEn
+          ? 'Midi Family helps organize home care with love and clarity. Always double-check doses and allergies with your family\'s doctor.'
+          : (isPt
+              ? 'O Midi Família ajuda a organizar os cuidados em casa com carinho e clareza. Confirme sempre doses e alergias com o médico da família.'
+              : 'Midi Familia te acompaña en el cuidado en casa con calma y claridad. Verifica siempre dosis y alergias con el médico de tu familia.');
+      icon = HugeIcons.strokeRoundedShield01;
+      color = MidiVariant.family.palette.accent;
+    } else if (variant == MidiVariant.patients) {
       disclaimerText = l10n?.chatDisclaimerCaregiver ??
           'Midi es un asistente de apoyo al cuidado. La administración de medicamentos debe ser verificada según las prescripciones médicas y la regla de los 5 correctos.';
       icon = HugeIcons.strokeRoundedFirstAidKit;
@@ -2502,13 +3059,15 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
     );
   }
 
-  Widget _buildInitialOptions() {
+  Widget _buildInitialOptions(MidiVariant variant) {
     final l10n = AppLocalizations.of(context);
-    final prefNotifier = context.watch<PreferenceNotifier>();
-    final caregiverNotifier = context.watch<CaregiverNotifier>();
-    final isAnimal = prefNotifier.isAnimalMode;
-    final isCaregiver = caregiverNotifier.isCaregiverModeActive;
-    final activeProfile = _getActiveProfile();
+    final lang = l10n?.localeName ?? 'es';
+    final isEn = lang.startsWith('en');
+    final isPt = lang.startsWith('pt');
+    final isAnimal = variant == MidiVariant.vet;
+    final isFamily = variant == MidiVariant.family;
+    final isPatients = variant == MidiVariant.patients;
+    final activeProfile = _effectiveActiveProfileFor(variant);
 
     List<Widget> optionRows;
 
@@ -2624,7 +3183,164 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
           ),
         ];
       }
-    } else if (isCaregiver) {
+    } else if (isFamily) {
+      final familyColor = MidiVariant.family.palette.accent;
+      if (activeProfile != null) {
+        final famName = activeProfile.name.trim();
+        optionRows = [
+          Row(
+            children: [
+              _buildQuickActionCard(
+                title: isEn
+                    ? '$famName\'s plan'
+                    : (isPt ? 'Plano de $famName' : 'Plan de $famName'),
+                subtitle: isEn
+                    ? 'Meds & times'
+                    : (isPt ? 'Remédios e horários' : 'Tomas y horarios'),
+                icon: HugeIcons.strokeRoundedMedicine02,
+                color: familyColor,
+                onTap: () => _sendSuggestion(
+                  isEn
+                      ? 'What medications and schedules does $famName have today?'
+                      : (isPt
+                          ? 'Quais medicamentos e horários $famName tem hoje?'
+                          : '¿Qué medicamentos y horarios tiene $famName hoy?'),
+                ),
+              ),
+              _buildQuickActionCard(
+                title: l10n?.chatQuickWhenEndsTitle ?? '¿Cuándo termina?',
+                subtitle: l10n?.chatQuickWhenEndsSubtitle ??
+                    'Fechas y días restantes',
+                icon: HugeIcons.strokeRoundedCalendar04,
+                color: Colors.teal,
+                onTap: () => _sendSuggestion(
+                  isEn
+                      ? 'When does $famName\'s treatment end and how many days are left?'
+                      : (isPt
+                          ? 'Quando termina o tratamento de $famName e quantos dias faltam?'
+                          : '¿Cuándo termina el tratamiento de $famName y cuántos días faltan?'),
+                ),
+              ),
+            ],
+          ),
+          Row(
+            children: [
+              _buildQuickActionCard(
+                title: isEn
+                    ? 'Home care tips'
+                    : (isPt ? 'Cuidados em casa' : 'Cuidados en casa'),
+                subtitle: isEn
+                    ? 'Calm daily routine'
+                    : (isPt ? 'Rotina tranquila' : 'Rutina sin estrés'),
+                icon: HugeIcons.strokeRoundedShield01,
+                color: Colors.amber.shade800,
+                onTap: () => _sendSuggestion(
+                  isEn
+                      ? 'Give me simple home-care tips to organize $famName\'s medications calmly.'
+                      : (isPt
+                          ? 'Dê dicas simples para organizar os medicamentos de $famName em casa.'
+                          : 'Dame consejos prácticos para organizar las tomas de $famName en casa con calma.'),
+                ),
+              ),
+              _buildQuickActionCard(
+                title: isEn
+                    ? 'Alerts & allergies'
+                    : (isPt ? 'Alertas e alergias' : 'Alertas y alergias'),
+                subtitle: isEn
+                    ? 'Safety notes'
+                    : (isPt ? 'Cuidados importantes' : 'Precauciones'),
+                icon: HugeIcons.strokeRoundedAlert02,
+                color: Colors.purple,
+                onTap: () => _sendSuggestion(
+                  isEn
+                      ? 'What precautions or allergies should I watch for with $famName\'s treatments?'
+                      : (isPt
+                          ? 'Quais cuidados ou alergias devo observar nos tratamentos de $famName?'
+                          : '¿Qué precauciones y posibles alergias debo vigilar con los tratamientos de $famName?'),
+                ),
+              ),
+            ],
+          ),
+        ];
+      } else {
+        optionRows = [
+          Row(
+            children: [
+              _buildQuickActionCard(
+                title: isEn
+                    ? 'Family doses'
+                    : (isPt ? 'Doses da família' : 'Dosis de mi familia'),
+                subtitle: isEn
+                    ? 'Today\'s summary'
+                    : (isPt ? 'Resumo de hoje' : 'Resumen de hoy'),
+                icon: HugeIcons.strokeRoundedMedicine02,
+                color: familyColor,
+                onTap: () => _sendSuggestion(
+                  isEn
+                      ? 'What doses are due today for each member of my family?'
+                      : (isPt
+                          ? 'Quais doses estão programadas hoje para cada familiar?'
+                          : '¿Qué dosis tocan hoy para cada uno de mis familiares?'),
+                ),
+              ),
+              _buildQuickActionCard(
+                title: l10n?.chatQuickWhenTheyEndTitle ?? '¿Cuándo terminan?',
+                subtitle: isEn
+                    ? 'End date per member'
+                    : (isPt ? 'Fim por familiar' : 'Fin por familiar'),
+                icon: HugeIcons.strokeRoundedCalendar04,
+                color: Colors.teal,
+                onTap: () => _sendSuggestion(
+                  isEn
+                      ? 'When does each family member\'s treatment end and how many days are left?'
+                      : (isPt
+                          ? 'Quando termina o tratamento de cada familiar e quantos dias faltam?'
+                          : '¿Cuándo termina el tratamiento de cada familiar y cuántos días faltan?'),
+                ),
+              ),
+            ],
+          ),
+          Row(
+            children: [
+              _buildQuickActionCard(
+                title: isEn
+                    ? 'Home care tips'
+                    : (isPt ? 'Cuidados em casa' : 'Cuidados en casa'),
+                subtitle: isEn
+                    ? 'Daily routine help'
+                    : (isPt ? 'Rotina diária' : 'Apoyo en casa'),
+                icon: HugeIcons.strokeRoundedShield01,
+                color: Colors.amber.shade800,
+                onTap: () => _sendSuggestion(
+                  isEn
+                      ? 'Give me simple tips to manage medications at home for several family members without confusion.'
+                      : (isPt
+                          ? 'Dê dicas simples para organizar remédios de vários familiares em casa sem confusão.'
+                          : 'Dame consejos sencillos para cuidar y organizar los medicamentos de varios familiares en casa sin confusiones.'),
+                ),
+              ),
+              _buildQuickActionCard(
+                title: isEn
+                    ? 'Today\'s log'
+                    : (isPt ? 'Registro de hoje' : 'Tomas de hoy'),
+                subtitle: isEn
+                    ? 'Taken & pending'
+                    : (isPt ? 'Tomadas e pendentes' : 'Tomadas y pendientes'),
+                icon: HugeIcons.strokeRoundedCheckList,
+                color: Colors.purple,
+                onTap: () => _sendSuggestion(
+                  isEn
+                      ? 'Which doses today are taken or still pending for each family member?'
+                      : (isPt
+                          ? 'Quais doses de hoje já foram tomadas ou estão pendentes para cada familiar?'
+                          : '¿Qué dosis de hoy ya se tomaron o están pendientes para cada familiar?'),
+                ),
+              ),
+            ],
+          ),
+        ];
+      }
+    } else if (isPatients) {
       if (activeProfile != null) {
         final patientName = activeProfile.name.trim();
         optionRows = [
@@ -2795,7 +3511,7 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
         const SizedBox(height: 8),
         ...optionRows,
         const SizedBox(height: 8),
-        _buildDisclaimerCard(),
+        _buildDisclaimerCard(variant),
       ],
     );
   }
@@ -3357,7 +4073,14 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
                         );
                       }
 
-                      final allDocs = snapshot.data!.docs;
+                      final currentVariantName =
+                          _effectiveVariant(listen: false).name;
+                      final allDocs = snapshot.data!.docs.where((doc) {
+                        final data = doc.data() as Map<String, dynamic>;
+                        final docVariant = data['midiVariant'] as String? ??
+                            MidiVariant.personal.name;
+                        return docVariant == currentVariantName;
+                      }).toList();
                       final docs = _historySearchQuery.isEmpty
                           ? allDocs
                           : allDocs.where((doc) {
@@ -3564,6 +4287,26 @@ color: isSelected ? AppTheme.primaryColor : Colors.grey,
     );
   }
 
+  TimeOfDay _parseHoraPrimeraDosis(dynamic raw) {
+    if (raw is String) {
+      final trimmed = raw.trim();
+      final match = RegExp(r'^(\d{1,2}):(\d{2})$').firstMatch(trimmed);
+      if (match != null) {
+        final hour = int.tryParse(match.group(1)!);
+        final minute = int.tryParse(match.group(2)!);
+        if (hour != null &&
+            minute != null &&
+            hour >= 0 &&
+            hour <= 23 &&
+            minute >= 0 &&
+            minute <= 59) {
+          return TimeOfDay(hour: hour, minute: minute);
+        }
+      }
+    }
+    return TimeOfDay.now();
+  }
+
   Future<void> _handleConfirmRecipe(
     String name,
     String pres,
@@ -3656,7 +4399,7 @@ color: isSelected ? AppTheme.primaryColor : Colors.grey,
           cantidadActual: 100,
           cantidadTotalCaja: 100,
           dosisPorToma: dosis,
-          horaPrimeraDosis: TimeOfDay.now(),
+          horaPrimeraDosis: _parseHoraPrimeraDosis(prescriptionData['horaPrimeraDosis']),
           intervaloDosis: interval,
           duracionNumero: duration,
           duracionUnidad: DurationUnit.days,
@@ -3730,6 +4473,7 @@ color: isSelected ? AppTheme.primaryColor : Colors.grey,
     final useGlass = context.select<PreferenceNotifier, bool>(
       (p) => p.interfaceStyle == 'modern' && !p.highContrast,
     );
+    final effectiveVariant = _effectiveVariant(listen: true);
     final topInset =
         isModern ? MediaQuery.paddingOf(context).top + kToolbarHeight : 0.0;
     final bottomSafe = MediaQuery.paddingOf(context).bottom;
@@ -3766,6 +4510,19 @@ color: isSelected ? AppTheme.primaryColor : Colors.grey,
           ),
           title: _buildMidiHeaderTitle(),
           actions: [
+            IconButton(
+              icon: const AppIcon(icon: HugeIcons.strokeRoundedAdd01),
+              tooltip: () {
+                final lang = AppLocalizations.of(context)?.localeName ?? 'es';
+                if (lang.startsWith('en')) return 'New chat';
+                if (lang.startsWith('pt')) return 'Nova conversa';
+                return 'Nueva conversación';
+              }(),
+              onPressed: () {
+                HapticFeedback.lightImpact();
+                _startNewChat();
+              },
+            ),
             Builder(
               builder: (context) => IconButton(
                 icon: const AppIcon(icon: HugeIcons.strokeRoundedHistory),
@@ -3880,8 +4637,10 @@ color: isSelected ? AppTheme.primaryColor : Colors.grey,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         bubbleWidget,
-                        if (isFirstGreeting) _buildInitialOptions(),
-                        if (isLastAssistant) _buildFollowUpChips(message),
+                        if (isFirstGreeting)
+                          _buildInitialOptions(effectiveVariant),
+                        if (isLastAssistant)
+                          _buildFollowUpChips(message, effectiveVariant),
                       ],
                     );
                   },
@@ -4167,6 +4926,15 @@ class _QuotaRingPainter extends CustomPainter {
             Color(0xFF10B981),
           ];
           break;
+        case MidiVariant.family:
+          gradientColors = const [
+            Color(0xFFEC6B56),
+            Color(0xFFFF9A76),
+            Color(0xFFFBBF24),
+            Color(0xFFE11D48),
+            Color(0xFFEC6B56),
+          ];
+          break;
         case MidiVariant.patients:
           gradientColors = const [
             Color(0xFF6366F1),
@@ -4240,6 +5008,7 @@ class _HubStyleChip extends StatelessWidget {
     required this.onTap,
     this.surfaceColor,
     this.borderColor,
+    this.showBorder = false,
   });
 
   final String label;
@@ -4248,6 +5017,7 @@ class _HubStyleChip extends StatelessWidget {
   final VoidCallback onTap;
   final Color? surfaceColor;
   final Color? borderColor;
+  final bool showBorder;
 
   @override
   Widget build(BuildContext context) {
@@ -4261,15 +5031,18 @@ class _HubStyleChip extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
           decoration: BoxDecoration(
             color: isSelected
-                ? palette.primaryColor.withValues(alpha: 0.12)
+                ? palette.primaryColor.withValues(alpha: showBorder ? 0.12 : 0.18)
                 : (surfaceColor ?? palette.backgroundColor),
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: isSelected
-                  ? palette.primaryColor
-                  : (borderColor ?? palette.borderColor.withValues(alpha: 0.6)),
-              width: isSelected ? 1.5 : 1,
-            ),
+            border: showBorder
+                ? Border.all(
+                    color: isSelected
+                        ? palette.primaryColor
+                        : (borderColor ??
+                            palette.borderColor.withValues(alpha: 0.6)),
+                    width: isSelected ? 1.5 : 1,
+                  )
+                : null,
           ),
           alignment: Alignment.center,
           child: Text(

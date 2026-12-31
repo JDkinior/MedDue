@@ -40,6 +40,7 @@ class DrugInteractionDialog extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     final palette = AppTheme.of(context);
+    final showBorders = palette.showCardBorder || palette.highContrast;
     final borderColor = AppTheme.sheetBorderColorOf(context, useGlass: useGlass);
 
     final dialogContent = Container(
@@ -102,10 +103,12 @@ size: 26,
                 decoration: BoxDecoration(
                   color: isDark ? Colors.amber.shade900.withValues(alpha: 0.25) : Colors.amber.shade50.withValues(alpha: 0.7),
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: isDark ? Colors.amber.withValues(alpha: 0.35) : Colors.amber.shade200,
-                    width: 1,
-                  ),
+                  border: showBorders
+                      ? Border.all(
+                          color: isDark ? Colors.amber.withValues(alpha: 0.35) : Colors.amber.shade200,
+                          width: 1,
+                        )
+                      : null,
                 ),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -166,7 +169,14 @@ size: 20,
                     onPressed: () => Navigator.of(context).pop(true),
                     style: OutlinedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 14),
-                      side: BorderSide(color: AppTheme.borderColor),
+                      backgroundColor: showBorders
+                          ? null
+                          : (isDark
+                              ? Colors.white.withValues(alpha: 0.06)
+                              : Colors.black.withValues(alpha: 0.05)),
+                      side: showBorders
+                          ? BorderSide(color: AppTheme.borderColor)
+                          : BorderSide.none,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14),
                       ),

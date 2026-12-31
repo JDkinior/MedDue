@@ -297,9 +297,12 @@ class _RegisterPageState extends State<RegisterPage> {
                       foregroundColor: AppTheme.primaryTextColor,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(20),
-                        side: BorderSide(
-                          color: AppTheme.borderColor,
-                        ),
+                        side: (AppTheme.of(context).showCardBorder ||
+                                AppTheme.of(context).highContrast)
+                            ? BorderSide(
+                                color: AppTheme.borderColor,
+                              )
+                            : BorderSide.none,
                       ),
                       elevation: 0,
                     ),

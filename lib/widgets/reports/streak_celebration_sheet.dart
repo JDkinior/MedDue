@@ -174,6 +174,7 @@ class _StreakCelebrationSheetState extends State<StreakCelebrationSheet>
     final isModern = pref?.interfaceStyle == 'modern';
     final highContrast = palette.highContrast;
     final useGlass = isModern && !highContrast;
+    final showBorders = (pref?.showCardBorder ?? false) || highContrast;
     final borderColor = AppTheme.sheetBorderColorOf(context, useGlass: useGlass);
     final racha = widget.racha;
     final weekDays = _calculateWeekDays();
@@ -239,7 +240,9 @@ class _StreakCelebrationSheetState extends State<StreakCelebrationSheet>
                 decoration: BoxDecoration(
                   color: fireOrange.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: fireOrange.withValues(alpha: 0.3)),
+                  border: showBorders
+                      ? Border.all(color: fireOrange.withValues(alpha: 0.3))
+                      : null,
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -369,9 +372,11 @@ color: Colors.white,
                   ? Colors.white.withValues(alpha: 0.04)
                   : Colors.grey.shade50,
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(
-                color: AppTheme.borderColor.withValues(alpha: 0.6),
-              ),
+              border: showBorders
+                  ? Border.all(
+                      color: AppTheme.borderColor.withValues(alpha: 0.6),
+                    )
+                  : null,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -431,7 +436,9 @@ color: Colors.white,
                       ],
               ),
               borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: fireOrange.withValues(alpha: 0.25)),
+              border: showBorders
+                  ? Border.all(color: fireOrange.withValues(alpha: 0.25))
+                  : null,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -612,9 +619,12 @@ color: fireOrange,
       circleDecoration = BoxDecoration(
         shape: BoxShape.circle,
         color: isDark ? Colors.white.withValues(alpha: 0.06) : Colors.grey.shade200,
-        border: Border.all(
-          color: AppTheme.borderColor.withValues(alpha: 0.5),
-        ),
+        border: (AppTheme.of(context).showCardBorder ||
+                AppTheme.of(context).highContrast)
+            ? Border.all(
+                color: AppTheme.borderColor.withValues(alpha: 0.5),
+              )
+            : null,
       );
       circleContent = AppIcon(
 icon: HugeIcons.strokeRoundedCircle,

@@ -687,13 +687,27 @@ class GeminiService {
     final todayStr = '${effectiveNow.year}-${effectiveNow.month.toString().padLeft(2, '0')}-${effectiveNow.day.toString().padLeft(2, '0')}';
     final userLabel = userName?.trim().isNotEmpty == true ? userName!.trim() : 'Usuario';
 
-    // Helper para formatear fechas de forma legible
+    // Helper para formatear fechas de forma legible según idioma
     String formatFriendlyDate(DateTime dt) {
-      const months = [
+      if (language.startsWith('en')) {
+        const monthsEn = [
+          'January', 'February', 'March', 'April', 'May', 'June',
+          'July', 'August', 'September', 'October', 'November', 'December'
+        ];
+        return '${monthsEn[dt.month - 1]} ${dt.day}, ${dt.year}';
+      }
+      if (language.startsWith('pt')) {
+        const monthsPt = [
+          'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho',
+          'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'
+        ];
+        return '${dt.day} de ${monthsPt[dt.month - 1]} de ${dt.year}';
+      }
+      const monthsEs = [
         'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
         'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'
       ];
-      return '${dt.day} de ${months[dt.month - 1]} de ${dt.year}';
+      return '${dt.day} de ${monthsEs[dt.month - 1]} de ${dt.year}';
     }
 
     final buffer = StringBuffer();
@@ -755,6 +769,7 @@ class GeminiService {
         buffer.writeln('2. Al responder sobre tratamientos, dosis o cuándo termina un tratamiento, ACLARA SIEMPRE A QUÉ MASCOTA CORRESPONDE cada información para evitar confusiones o intoxicaciones entre especies.');
         buffer.writeln('3. Ten sumo cuidado: medicamentos seguros para perros pueden ser mortales para gatos y viceversa (ej: permetrina o paracetamol en gatos, fipronil en conejos, ivermectina en quelonios o perros con gen MDR1).');
         buffer.writeln('4. Si el usuario pregunta por una mascota en particular, responde enfocándote solo en ella adoptando su criterio clínico particular.');
+        buffer.writeln('5. CONTINUIDAD DE HILO: Si el usuario continúa el hilo sobre una mascota recién mencionada en el turno anterior, herédala automáticamente; pregunta solo si hay ambigüedad real.');
         if (detectedTaxa.isNotEmpty) {
           buffer.writeln();
           buffer.writeln('DIRECTIVAS DE LAS ESPECIES REGISTRADAS EN ESTE PERFIL:');
@@ -827,6 +842,7 @@ class GeminiService {
         buffer.writeln('1. Supervisas a múltiples pacientes. NUNCA asumas que hay un solo paciente.');
         buffer.writeln('2. Al responder sobre tratamientos, tomas o finalización, DEBES SIEMPRE AGRUPAR O ESPECIFICAR EL NOMBRE DEL PACIENTE.');
         buffer.writeln('3. Si preguntan por un paciente específico, filtra solo por él. Si es general, resume paciente por paciente.');
+        buffer.writeln('4. CONTINUIDAD DE HILO: Si el usuario continúa el hilo sobre un paciente recién mencionado en el turno anterior (ej: "agrégale otro", "va a ser acetaminofén..."), herédalo automáticamente; pregunta solo si hay ambigüedad real entre varios pacientes.');
       }
 
       buffer.writeln();
@@ -840,7 +856,7 @@ class GeminiService {
       buffer.writeln('2. SEGURIDAD EN POBLACIONES ESPECIALES:');
       buffer.writeln('   • Geriátricos: riesgo de sedación, caídas con psicofármacos, y daño renal/gástrico con AINEs.');
       buffer.writeln('   • Pediátricos: dosificación por peso (mg/kg). Aspirina contraindicada en niños y adolescentes con fiebre o infección viral por riesgo de Síndrome de Reye.');
-      buffer.writeln('3. TRAZABILIDAD: ${isClinico ? "Aplica rigor clínico hospitalario y verificación de los 5 correctos (paciente, medicamento, dosis, vía, hora)." : "Brinda apoyo empático y tranquilidad al cuidador familiar."} Coteja siempre las alergias conocidas del paciente.');
+      buffer.writeln('3. TRAZABILIDAD: ${isClinico ? "Identidad: **Midi Pacientes** — tono clínico, preciso y estructurado (habitación/cama, 5 correctos, trazabilidad)." : "Identidad: **Midi Familia** — tono cálido, cercano y tranquilizador para el cuidado en casa (abuelos, hijos, familiares); evita jerga hospitalaria innecesaria."} Coteja siempre las alergias conocidas del paciente.');
       buffer.writeln('4. FARMACOVIGILANCIA E INTERACCIONES CRUZADAS (CRÍTICO):');
       buffer.writeln('   • Evalúa siempre interacciones entre medicamentos concurrentes del paciente (ej: Warfarina + Cefalexina/antibióticos con riesgo de INR/hemorragia, o anticoagulantes + AINEs).');
       buffer.writeln('   • Prioriza esta alerta en la tarjeta destacada (> ⚠️ **Atención:**) indicando el mecanismo, riesgo y la acción médica requerida.');
@@ -869,7 +885,7 @@ class GeminiService {
     // 2. Behavioral guidelines & Visual Presentation
     buffer.writeln();
     buffer.writeln('DIRECTRICES DE FORMATO Y PRESENTACIÓN VISUAL:');
-    buffer.writeln('- Responde siempre en el idioma del usuario (${language.startsWith("en") ? "Inglés" : language.startsWith("pt") ? "Portugués" : "Español"}), conciso y estructurado.');
+    buffer.writeln('- Responde SIEMPRE en el mismo idioma en el que escribe el usuario (si es ambiguo, usa ${language.startsWith("en") ? "Inglés" : language.startsWith("pt") ? "Portugués" : "Español"}), conciso y estructurado.');
     buffer.writeln('- ESTRUCTURACIÓN VISUAL:');
     // Determine dynamic table structure based on active mode and view
     final String tableHeaderExample;
@@ -911,30 +927,25 @@ class GeminiService {
     buffer.writeln('    - ANALIZA DE INMEDIATO los datos de adherencia que ya tienes en el contexto o en la herramienta sin decir que no hay datos y sin volver a invocar show_adherence_chart.');
     buffer.writeln('    - Evalúa el porcentaje global, medicamentos con mejor cumplimiento y oportunidades de mejora de manera constructiva.');
     buffer.writeln('- REGLAS DE INVOCACIÓN DE HERRAMIENTAS VS RESPUESTAS DIRECTAS:');
-    buffer.writeln('  • REPORTE / PROGRESO / ADHERENCIA: Si el usuario solicita su reporte, progreso, estadísticas o adherencia (ej: "dame mi reporte", "reporte del día", "mi progreso de hoy", "adherencia de este mes", "cómo voy con mis dosis"), INVOCA la herramienta show_adherence_chart indicando el período solicitado (dia, semana, mes, anio, o días). Acompaña SIEMPRE tu respuesta con un saludo breve, resumen del cumplimiento y recomendaciones clínicas prácticas.');
-    buffer.writeln('  • RECORDATORIOS / CAMBIOS DE DOSIS: Invoca create_treatment o update_dose_status según corresponda.');
+    buffer.writeln('  • RECORDATORIOS / DOSIS / INVENTARIO: Invoca create_treatment, update_dose_status o update_treatment_inventory según corresponda.');
+    buffer.writeln('  • HISTORIAL / FECHAS PASADAS: [CONTEXTO ACTIVO HOY] solo incluye tratamientos activos. Si preguntan por historial, tratamientos finalizados, el primer medicamento recetado o una fecha/mes específico, INVOCA get_treatment_history.');
     buffer.writeln('  • CONSULTAS INFORMATIVAS: Si la información sobre tratamientos, horarios, fechas de fin o stock está en el [CONTEXTO ACTIVO HOY] abajo, respóndela directamente sin invocar herramientas.');
     buffer.writeln('- ASIGNACIÓN EXACTA DE PERFILES EN RECORDATORIOS (create_treatment / update_dose_status):');
     buffer.writeln('  • En Modo Cuidador o Modo Animales, incluye OBLIGATORIAMENTE el parámetro "targetProfileName" con el nombre exacto del paciente o mascota destinatario (ej: "targetProfileName": "Juan David").');
     buffer.writeln('  • En vista individual, usa ese paciente/mascota por defecto en "targetProfileName". Si se menciona en el mensaje, usa ese nombre exacto. NUNCA lo omitas cuando haya un perfil identificado.');
+    buffer.writeln('  • Si piden asignar el mismo medicamento a varios pacientes/mascotas ("a los demás", "a todos"), pasa TODOS sus nombres exactos en "targetProfileNames" en una sola llamada.');
+    buffer.writeln('  • create_treatment abre una tarjeta editable de confirmación (no guarda sin aprobación del usuario). En cuanto tengas nombreMedicamento (y el paciente/mascota en vista general, heredado del hilo si ya se habló de él), INVÓCALA de inmediato usando los defaults (dosisPorToma=1 unidad, presentacion="Comprimidos", intervaloDosis=8, duracion=7) para datos no mencionados; NO frenes el formulario pidiendo dosis en mg ni campos opcionales.');
+    buffer.writeln('  • NO repitas confirmaciones de acciones ya ejecutadas en turnos anteriores (ej: dosis ya marcada como tomada).');
     buffer.writeln();
     buffer.writeln('CONSULTAS DE RECORDATORIOS Y DOSIS DEL DÍA (HOY O MAÑANA):');
     buffer.writeln('- Revisa "Dosis hoy" en [CONTEXTO ACTIVO HOY] abajo o las dosis de la fecha solicitada.');
-    buffer.writeln('- FORMATO PREFERIDO EN VIÑETAS (MÁS LEGIBLE Y LIMPIO EN MÓVIL):');
-    buffer.writeln('  • **Cefalexina**: 05:21 a. m. — Tomada');
-    buffer.writeln('  • **Warfarina**: 06:59 a. m. — Omitida');
-    buffer.writeln('  • **Cefalexina**: 11:21 a. m. — Programada');
-    buffer.writeln('- SI USAS TABLA MARKDOWN, DEBE TENER ESTRICTAMENTE 3 COLUMNAS COMPLETAS:');
+    buffer.writeln('- FORMATO PREFERIDO EN VIÑETAS: • **Medicamento**: 05:21 a. m. — Estado');
+    buffer.writeln('- SI USAS TABLA MARKDOWN, USA ESTRICTAMENTE 3 COLUMNAS:');
     buffer.writeln('  | Medicamento | Hora | Estado |');
     buffer.writeln('  | :--- | :--- | :--- |');
     buffer.writeln('  | Cefalexina | 05:21 a. m. | Tomada |');
-    buffer.writeln('  | Warfarina | 06:59 a. m. | Omitida |');
-    buffer.writeln('  | Cefalexina | 11:21 a. m. | Programada |');
-    buffer.writeln('  REGLA INQUEBRANTABLE DE TABLAS: La columna "Hora" solo lleva la hora (ej: 05:21 a. m.). La columna "Estado" lleva el estado (Tomada, Omitida, Pendiente o Programada). NUNCA dejes la columna "Estado" vacía ni coloques el estado dentro de la columna "Hora".');
-    buffer.writeln('- SI EL USUARIO PREGUNTA SI OMITIÓ ALGUNA DOSIS HOY ("¿hoy omití alguna?"):');
-    buffer.writeln('  • Revisa si hay alguna dosis con estado [Omitida] o [omitida] en el día de hoy.');
-    buffer.writeln('  • Si hay dosis con [Omitida] o [omitida] (incluso si fue omitida antes de que sonara la alarma), RESPONDE AFIRMATIVAMENTE indicando de inmediato el medicamento y la hora exacta (ej: "Sí, omitiste la toma de Warfarina de las 06:59 a. m.").');
-    buffer.writeln('  • NUNCA digas que una dosis omitida está "pendiente", ni digas que "no has omitido ninguna dosis hoy" si aparece [Omitida] o [omitida].');
+    buffer.writeln('  REGLA: "Hora" solo lleva la hora; "Estado" lleva Tomada, Omitida, Pendiente o Programada (nunca vacía).');
+    buffer.writeln('- SI PREGUNTAN SI OMITIÓ ALGUNA DOSIS HOY: si aparece [Omitida]/[omitida] (incluso adelantada), RESPONDE SÍ indicando medicamento y hora exacta; NUNCA la llames "pendiente" ni digas que no omitió ninguna.');
     buffer.writeln();
     buffer.writeln('CONSULTAS SOBRE CUÁNDO TERMINA UN TRATAMIENTO O DURACIÓN:');
     buffer.writeln('- Revisa "Periodo" y días restantes en [CONTEXTO ACTIVO HOY].');
@@ -961,9 +972,17 @@ class GeminiService {
       return a.fechaFinTratamiento.compareTo(b.fechaFinTratamiento);
     });
 
+    final nowTimeStr = '${effectiveNow.hour.toString().padLeft(2, '0')}:${effectiveNow.minute.toString().padLeft(2, '0')}';
+    buffer.writeln();
+    buffer.writeln('COMPRENSIÓN NATURAL E INTELIGENTE:');
+    buffer.writeln('• Infiere el perfil por nombre parcial/sin tildes, relación ("mi mamá"), habitación/cama ("206b") o especie ("el perro", "la vaca"), además de la continuidad del hilo.');
+    buffer.writeln('• Si dicen "ya me la tomé", "aplázala" u "omítela" sin nombrar el fármaco y hay 1 solo tratamiento activo o 1 dosis cercana a Hora actual, infiérelo automáticamente.');
+    buffer.writeln('• Convierte horas relativas ("ahora", "a esta hora", "en 1 hora", "6 y 25 de la tarde") a formato HH:mm (24h) usando Hora actual.');
+    buffer.writeln('• En mensajes con varias intenciones (ej: marcar una dosis y agregar otra), ejecuta todas las herramientas necesarias en el mismo turno.');
+    buffer.writeln('• Si piden marcar como tomada una dosis que ya figura [Tomada] en [CONTEXTO ACTIVO HOY] (y no hay otra pendiente/notificada), infórmalo brevemente sin invocar update_dose_status y ejecuta igualmente cualquier otra acción pedida (ej: create_treatment).');
     buffer.writeln();
     buffer.writeln('---');
-    buffer.writeln('[CONTEXTO ACTIVO HOY: $todayStr]');
+    buffer.writeln('[CONTEXTO ACTIVO HOY: $todayStr | Hora actual: $nowTimeStr]');
     if (treatments.isEmpty) {
       buffer.writeln('No hay tratamientos activos registrados.');
     } else {
@@ -1057,12 +1076,107 @@ class GeminiService {
       buffer.writeln('ESTILO DE RESPUESTA: DETALLADO. PRIORIDAD DE FORMATO: Ofrece explicaciones clínicas completas, estructuradas con secciones/viñetas claras, precauciones relevantes y consejos prácticos detallados.');
     }
     buffer.writeln('---');
+    buffer.writeln('LANGUAGE RULE (HIGHEST PRIORITY): Reply STRICTLY in the exact language of the user\'s latest message (fallback: ${language.startsWith("en") ? "English" : language.startsWith("pt") ? "Portuguese" : "Spanish"}). Translate ALL table headers, dates, and labels to that language; never copy Spanish headers or dates when replying in English or Portuguese.');
+    buffer.writeln('---');
 
     return buffer.toString().trim();
   }
 
   @visibleForTesting
   static List<Map<String, dynamic>> get tools => _tools;
+
+  static String _normalizeForRouting(String text) {
+    return text
+        .trim()
+        .toLowerCase()
+        .replaceAll(RegExp(r'[áàäâ]'), 'a')
+        .replaceAll(RegExp(r'[éèëê]'), 'e')
+        .replaceAll(RegExp(r'[íìïî]'), 'i')
+        .replaceAll(RegExp(r'[óòöô]'), 'o')
+        .replaceAll(RegExp(r'[úùüû]'), 'u')
+        .replaceAll('ñ', 'n')
+        .replaceAll('ç', 'c');
+  }
+
+  /// Dynamically selects only the relevant tool definitions for a turn to reduce
+  /// prompt tokens while preserving full capability across all app features.
+  @visibleForTesting
+  static List<Map<String, dynamic>> selectToolsForTurn({
+    required String userMessage,
+    required List<Tratamiento> activeTreatments,
+  }) {
+    Map<String, dynamic> byName(String name) => _tools.firstWhere(
+          (t) => (t['function'] as Map<String, dynamic>)['name'] == name,
+        );
+
+    final selected = <Map<String, dynamic>>[byName('create_treatment')];
+    final norm = _normalizeForRouting(userMessage);
+
+    const historyKeywords = [
+      'historial', 'history', 'historico', 'pasad', 'anterior',
+      'primer', 'primero', 'primera', 'antigu', 'finalizad',
+      'terminad', 'recetad', 'antes', 'tenido', 'tuve', 'tuvist',
+      'tuvo', 'tuvieron', 'habia', 'tomado', 'tomaba', 'usado',
+      'registrad', 'tive', 'todos los medicamentos', 'todos mis medicamentos',
+      'all medications', 'all meds', 'enero', 'febrero', 'marzo',
+      'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre',
+      'octubre', 'noviembre', 'diciembre', 'january', 'february',
+      'march', 'april', 'june', 'july', 'august', 'september',
+      'october', 'november', 'december', 'janeiro', 'fevereiro',
+      'marco', 'maio', 'junho', 'julho', 'setembro', 'outubro',
+      'dezembro', '2024', '2025', '2026', '2027', 'fecha',
+      'calendario', 'calendar', 'cuando tomo', 'cuando empezo',
+      'que tomo', 'what did', 'previous', 'finished', 'completed',
+    ];
+    final hasWordHistory = RegExp(r'\b(may|past|date|data|had|took|ever)\b').hasMatch(norm);
+    final hasDatePattern = RegExp(r'\b\d{4}-\d{2}\b|\b\d{1,2}/\d{1,2}\b').hasMatch(norm);
+    if (historyKeywords.any(norm.contains) || hasWordHistory || hasDatePattern) {
+      selected.add(byName('get_treatment_history'));
+    }
+
+    if (activeTreatments.isEmpty) {
+      return selected;
+    }
+
+    selected.add(byName('update_dose_status'));
+
+    const adherenceKeywords = [
+      'reporte', 'informe', 'adherencia', 'adherence', 'ades',
+      'progreso', 'progress', 'estad', 'stat', 'grafic', 'chart',
+      'cumplimiento', 'compliance', 'como voy', 'how am i doing',
+      'resumen', 'summary', 'historial', 'history',
+      'semana', 'mes', 'ano', 'anio', 'week', 'month', 'year',
+    ];
+    if (adherenceKeywords.any(norm.contains)) {
+      selected.add(byName('show_adherence_chart'));
+    }
+
+    const tomorrowKeywords = [
+      'manana', 'tomorrow', 'amanha', 'siguiente dia', 'proximo dia',
+    ];
+    if (tomorrowKeywords.any(norm.contains)) {
+      selected.add(byName('get_tomorrow_medications'));
+    }
+
+    const missedKeywords = [
+      'omiti', 'olvid', 'perdid', 'salt', 'missed', 'skip',
+      'fallad', 'no tom', 'deje de tom',
+    ];
+    if (missedKeywords.any(norm.contains)) {
+      selected.add(byName('get_missed_doses'));
+    }
+
+    const inventoryKeywords = [
+      'inventario', 'stock', 'caja', 'repon', 'rellen', 'llen',
+      'pastilla', 'comprimid', 'capsul', 'frasco', 'refill', 'box',
+      'estoque', 'unidad', 'quedan', 'compre',
+    ];
+    if (inventoryKeywords.any(norm.contains)) {
+      selected.add(byName('update_treatment_inventory'));
+    }
+
+    return selected;
+  }
 
   /// Tool definitions for Groq function calling.
   static const List<Map<String, dynamic>> _tools = [
@@ -1103,19 +1217,46 @@ class GeminiService {
       'type': 'function',
       'function': {
         'name': 'create_treatment',
-        'description': 'Create a new medication reminder.',
+        'description': 'Open an editable medication reminder card for user confirmation.',
         'parameters': {
           'type': 'object',
           'properties': {
-            'nombreMedicamento': {'type': 'string'},
-            'presentacion': {'type': 'string'},
-            'dosisPorToma': {'type': 'integer', 'default': 1},
-            'intervaloDosis': {'type': 'integer', 'default': 8},
-            'duracion': {'type': 'integer', 'default': 7},
+            'nombreMedicamento': {
+              'type': 'string',
+              'description': 'Drug name (include strength if given, e.g. "Acetaminofén 500mg").',
+            },
+            'presentacion': {
+              'type': 'string',
+              'description': 'Form (e.g. Comprimidos, Cápsulas, Jarabe).',
+            },
+            'dosisPorToma': {
+              'type': 'integer',
+              'default': 1,
+              'description': 'Units per dose (e.g. 1 pill, NOT mg). Default 1.',
+            },
+            'intervaloDosis': {
+              'type': 'integer',
+              'default': 8,
+              'description': 'Hours between doses (e.g. 8, 12, 24).',
+            },
+            'duracion': {
+              'type': 'integer',
+              'default': 7,
+              'description': 'Duration in days.',
+            },
+            'horaPrimeraDosis': {
+              'type': 'string',
+              'description': 'Optional first dose time in HH:mm 24h format (e.g. "18:25").',
+            },
             'notas': {'type': 'string'},
             'targetProfileName': {
               'type': 'string',
-              'description': 'Nombre del paciente o mascota para quien es este tratamiento (ej: "Juan David", "Margarita").',
+              'description': 'Exact patient/pet name (e.g. "Juan David").',
+            },
+            'targetProfileNames': {
+              'type': 'array',
+              'items': {'type': 'string'},
+              'description': 'List of exact patient/pet names when assigning the same medication to multiple profiles at once.',
             },
           },
           'required': ['nombreMedicamento'],
@@ -1137,6 +1278,10 @@ class GeminiService {
             'targetProfileName': {
               'type': 'string',
               'description': 'Nombre del paciente o mascota asignado al medicamento.',
+            },
+            'horaDosis': {
+              'type': 'string',
+              'description': 'Optional specific dose time in HH:mm 24h (e.g. "02:11") when targeting a particular dose.',
             },
           },
           'required': ['medicamento', 'status'],
@@ -1187,6 +1332,37 @@ class GeminiService {
     {
       'type': 'function',
       'function': {
+        'name': 'update_treatment_inventory',
+        'description': 'Set or refill medication box inventory/stock count.',
+        'parameters': {
+          'type': 'object',
+          'properties': {
+            'medicamento': {
+              'type': 'string',
+              'description': 'Medication name (optional if only 1 active treatment).',
+            },
+            'cantidad': {
+              'type': 'integer',
+              'description': 'Number of units/pills to set or add.',
+            },
+            'modo': {
+              'type': 'string',
+              'enum': ['set', 'add'],
+              'default': 'set',
+              'description': '"set" to set/fill stock to cantidad, "add" to add to current stock.',
+            },
+            'targetProfileName': {
+              'type': 'string',
+              'description': 'Exact patient/pet name if applicable.',
+            },
+          },
+          'required': ['cantidad'],
+        },
+      },
+    },
+    {
+      'type': 'function',
+      'function': {
         'name': 'get_missed_doses',
         'description': 'Get missed/skipped doses.',
         'parameters': {
@@ -1197,6 +1373,36 @@ class GeminiService {
         },
       },
     },
+    {
+      'type': 'function',
+      'function': {
+        'name': 'get_treatment_history',
+        'description': 'Query full medication history (including finished/past treatments) and treatments/doses on a specific date or month.',
+        'parameters': {
+          'type': 'object',
+          'properties': {
+            'fecha': {
+              'type': 'string',
+              'description': 'Optional date YYYY-MM-DD (e.g. "2026-07-23") or month YYYY-MM (e.g. "2026-07").',
+            },
+            'medicamento': {
+              'type': 'string',
+              'description': 'Optional medication name filter.',
+            },
+            'targetProfileName': {
+              'type': 'string',
+              'description': 'Optional patient/pet name filter in overview mode.',
+            },
+            'incluirActivos': {
+              'type': 'boolean',
+              'default': true,
+              'description': 'Include active treatments alongside finished history.',
+            },
+          },
+          'required': <String>[],
+        },
+      },
+    },
   ];
 
   /// Executes a tool function locally and returns the result string.
@@ -1204,28 +1410,54 @@ class GeminiService {
   String executeToolFunction(
     String functionName,
     Map<String, dynamic> arguments,
-    List<Tratamiento> activeTreatments,
-  ) {
+    List<Tratamiento> activeTreatments, {
+    List<CaregiverProfile>? allProfiles,
+    List<Tratamiento>? allTreatments,
+  }) {
     switch (functionName) {
       case 'get_today_medications':
-        return _getScheduledMedications(activeTreatments, DateTime.now());
+        return _getScheduledMedications(
+          activeTreatments,
+          DateTime.now(),
+          allProfiles: allProfiles,
+        );
       case 'get_tomorrow_medications':
         return _getScheduledMedications(
           activeTreatments,
           DateTime.now().add(const Duration(days: 1)),
+          allProfiles: allProfiles,
         );
       case 'get_active_treatments':
-        return _getActiveTreatmentsSummary(activeTreatments);
+        return _getActiveTreatmentsSummary(
+          activeTreatments,
+          allProfiles: allProfiles,
+        );
       case 'get_treatment_inventory':
         final medName = arguments['medicamento']?.toString() ?? '';
-        return _getInventory(activeTreatments, medName);
+        return _getInventory(
+          activeTreatments,
+          medName,
+          allProfiles: allProfiles,
+        );
       case 'get_missed_doses':
         final days = (arguments['days'] as int?) ?? 7;
-        return _getMissedDoses(activeTreatments, days);
+        return _getMissedDoses(
+          activeTreatments,
+          days,
+          allProfiles: allProfiles,
+        );
+      case 'get_treatment_history':
+        return _getTreatmentHistory(
+          allTreatments ?? activeTreatments,
+          arguments,
+          allProfiles: allProfiles,
+        );
       case 'create_treatment':
         return 'Acción "crear recordatorio" procesada por la aplicación.';
       case 'update_dose_status':
         return 'Acción "actualizar dosis" procesada por la aplicación.';
+      case 'update_treatment_inventory':
+        return 'Acción "actualizar inventario" procesada por la aplicación.';
       case 'show_adherence_chart':
         DateTime? customStart;
         DateTime? customEnd;
@@ -1258,13 +1490,25 @@ class GeminiService {
     }
   }
 
+  static String _buildActionFallbackText(String language) {
+    if (language.startsWith('en')) {
+      return 'Done! I have processed your request.';
+    }
+    if (language.startsWith('pt')) {
+      return 'Pronto! Processei sua solicitação.';
+    }
+    return '¡Listo! He procesado tu solicitud.';
+  }
+
   /// Sends a message and handles the full function-calling loop.
   /// Returns a stream of progressive text updates for the final response.
   /// [onToolCalls] is invoked when the model requests tool calls that
-  /// the UI needs to handle (create_treatment, update_dose_status, show_adherence_chart).
+  /// the UI needs to handle (create_treatment, update_dose_status,
+  /// update_treatment_inventory, show_adherence_chart).
   Stream<String> streamResponse(
     String userMessage, {
     List<Tratamiento>? activeTreatments,
+    List<Tratamiento>? allTreatments,
     CaregiverProfile? activeProfile,
     List<CaregiverProfile>? allProfiles,
     bool isAnimalMode = false,
@@ -1324,104 +1568,236 @@ class GeminiService {
       <String, String>{'role': 'user', 'content': prompt},
     ];
 
-    // Step 1: Send initial request (non-streaming) to check for tool calls
-    final initialResponse = await _sendChatRequest(
-      messages,
-      apiKey: apiKey,
-      useTools: true,
+    final turnTools = selectToolsForTurn(
+      userMessage: prompt,
+      activeTreatments: treatments,
     );
 
-    final choice = initialResponse['choices']?[0] as Map<String, dynamic>?;
-    if (choice == null) {
-      final adhSummary = calculateAdherenceSummary(treatments, now: DateTime.now());
-      yield 'Aquí tienes el reporte con el progreso de tus tratamientos (${adhSummary["adherence"]}% de cumplimiento). '
-          'Recuerda tomar cada dosis según los intervalos programados para mantener la efectividad de tus medicamentos.';
-      return;
+    // Multi-round agentic tool loop (supports multi-intent & chained tool calls)
+    const int maxToolRounds = 4;
+    final List<ToolCallResult> uiToolCalls = [];
+    final List<String> executedSummaries = [];
+    String? finalTextFromLoop;
+
+    for (int round = 0; round < maxToolRounds; round++) {
+      Map<String, dynamic> response;
+      try {
+        response = await _sendChatRequest(
+          messages,
+          apiKey: apiKey,
+          useTools: true,
+          tools: turnTools,
+        );
+      } catch (e) {
+        if (round > 0 && executedSummaries.isNotEmpty) {
+          debugPrint('GeminiService: Round $round failed after prior actions ($e). Returning partial success.');
+          finalTextFromLoop = '';
+          break;
+        }
+        rethrow;
+      }
+
+      final choice = response['choices']?[0] as Map<String, dynamic>?;
+      if (choice == null) {
+        if (executedSummaries.isNotEmpty) {
+          finalTextFromLoop = '';
+          break;
+        }
+        final adhSummary = calculateAdherenceSummary(treatments, now: DateTime.now());
+        yield 'Aquí tienes el reporte con el progreso de tus tratamientos (${adhSummary["adherence"]}% de cumplimiento). '
+            'Recuerda tomar cada dosis según los intervalos programados para mantener la efectividad de tus medicamentos.';
+        return;
+      }
+
+      final messageRaw = choice['message'];
+      if (messageRaw is! Map<String, dynamic>) {
+        throw StateError('Invalid API response format (missing message): $choice');
+      }
+      final message = messageRaw;
+      if (message['content'] == null) {
+        message['content'] = '';
+      }
+      final toolCalls = message['tool_calls'] as List<dynamic>?;
+
+      if (toolCalls != null && toolCalls.isNotEmpty) {
+        messages.add(message);
+
+        for (final tc in toolCalls) {
+          final tcMap = tc as Map<String, dynamic>;
+          final fnObj = tcMap['function'] as Map<String, dynamic>;
+          final fnName = fnObj['name'] as String;
+          final argsString = fnObj['arguments'] as String? ?? '{}';
+          final dynamic decodedArgs = jsonDecode(argsString.isEmpty ? '{}' : argsString);
+          final fnArgs = decodedArgs is Map<String, dynamic> ? decodedArgs : <String, dynamic>{};
+          final toolCallId = tcMap['id'] as String;
+
+          // Sanitize string-numbers to int to prevent UI crashes if Groq leaks them
+          for (final key in fnArgs.keys.toList()) {
+            final val = fnArgs[key];
+            if (val is String && (key == 'dosisPorToma' || key == 'intervaloDosis' || key == 'duracion' || key == 'minutosAplazo' || key == 'days' || key == 'cantidad')) {
+              final parsed = int.tryParse(val);
+              if (parsed != null) fnArgs[key] = parsed;
+            }
+          }
+
+          final isUiAction = fnName == 'create_treatment' ||
+              fnName == 'update_dose_status' ||
+              fnName == 'update_treatment_inventory' ||
+              fnName == 'show_adherence_chart';
+
+          final result = executeToolFunction(
+            fnName,
+            fnArgs,
+            treatments,
+            allProfiles: (isAnimalMode || isCaregiverMode) && activeProfile == null
+                ? allProfiles
+                : null,
+            allTreatments: allTreatments,
+          );
+
+          if (isUiAction) {
+            uiToolCalls.add(ToolCallResult(
+              functionName: fnName,
+              arguments: fnArgs,
+              result: result,
+            ));
+            final rawNames = fnArgs['targetProfileNames'];
+            final targetProfile = fnArgs['targetProfileName']?.toString();
+            final profileSuffix = (rawNames is List && rawNames.isNotEmpty)
+                ? ', [${rawNames.join("/")}]'
+                : ((targetProfile != null && targetProfile.isNotEmpty)
+                    ? ', $targetProfile'
+                    : '');
+            switch (fnName) {
+              case 'update_dose_status':
+                final doseTimeArg = fnArgs['horaDosis']?.toString();
+                final timeSuffix = (doseTimeArg != null && doseTimeArg.isNotEmpty)
+                    ? ', $doseTimeArg'
+                    : '';
+                executedSummaries.add(
+                  'update_dose_status(${fnArgs['medicamento'] ?? ''}, ${fnArgs['status'] ?? ''}$timeSuffix$profileSuffix)',
+                );
+                break;
+              case 'create_treatment':
+                executedSummaries.add(
+                  'create_treatment(${fnArgs['nombreMedicamento'] ?? ''}$profileSuffix)',
+                );
+                break;
+              case 'update_treatment_inventory':
+                executedSummaries.add(
+                  'update_treatment_inventory(${fnArgs['medicamento'] ?? ''}, ${fnArgs['modo'] ?? 'set'}:${fnArgs['cantidad'] ?? ''}$profileSuffix)',
+                );
+                break;
+              case 'show_adherence_chart':
+                executedSummaries.add(
+                  'show_adherence_chart(${fnArgs['periodo'] ?? ''})',
+                );
+                break;
+            }
+          }
+
+          messages.add({
+            'role': 'tool',
+            'tool_call_id': toolCallId,
+            'name': fnName,
+            'content': result,
+          });
+        }
+        continue;
+      }
+
+      finalTextFromLoop = message['content'] as String? ?? '';
+      break;
     }
 
-    final messageRaw = choice['message'];
-    if (messageRaw is! Map<String, dynamic>) {
-      throw StateError('Invalid API response format (missing message): $choice');
+    // Notify UI of all collected actions across rounds
+    if (uiToolCalls.isNotEmpty && onToolCalls != null) {
+      onToolCalls(uiToolCalls);
     }
-    final message = messageRaw;
-    if (message['content'] == null) {
-      message['content'] = '';
-    }
-    final toolCalls = message['tool_calls'] as List<dynamic>?;
 
-    if (toolCalls != null && toolCalls.isNotEmpty) {
-      // Model wants to call tools — execute them
-      final List<ToolCallResult> uiToolCalls = [];
-      
-      // Add assistant message with tool_calls to the messages
-      messages.add(message);
-
-      for (final tc in toolCalls) {
-        final tcMap = tc as Map<String, dynamic>;
-        final fnObj = tcMap['function'] as Map<String, dynamic>;
-        final fnName = fnObj['name'] as String;
-        final argsString = fnObj['arguments'] as String? ?? '{}';
-        final dynamic decodedArgs = jsonDecode(argsString.isEmpty ? '{}' : argsString);
-        final fnArgs = decodedArgs is Map<String, dynamic> ? decodedArgs : <String, dynamic>{};
-        final toolCallId = tcMap['id'] as String;
-
-        // Sanitize string-numbers to int to prevent UI crashes if Groq leaks them
-        for (final key in fnArgs.keys.toList()) {
-          final val = fnArgs[key];
-          if (val is String && (key == 'dosisPorToma' || key == 'intervaloDosis' || key == 'duracion' || key == 'minutosAplazo' || key == 'days')) {
-            final parsed = int.tryParse(val);
-            if (parsed != null) fnArgs[key] = parsed;
+    if (finalTextFromLoop != null) {
+      String cleanContent = _sanitizeModelOutput(finalTextFromLoop).trim();
+      if (cleanContent.isEmpty && executedSummaries.isEmpty) {
+        try {
+          debugPrint('GeminiService: Empty response received. Retrying once with $_fallbackModel without tools.');
+          final retryResponse = await _sendChatRequest(
+            sanitizeMessagesForNoTools(messages),
+            apiKey: apiKey,
+            useTools: false,
+            isRetry: true,
+            retryDepth: 2,
+          );
+          final retryContent = retryResponse['choices']?[0]?['message']?['content']?.toString() ?? '';
+          cleanContent = _sanitizeModelOutput(retryContent).trim();
+        } catch (e) {
+          debugPrint('GeminiService: Empty-response retry failed: $e');
+        }
+      }
+      if (cleanContent.isEmpty) {
+        if (executedSummaries.isNotEmpty) {
+          cleanContent = _buildActionFallbackText(language);
+        } else {
+          final adhSummary = calculateAdherenceSummary(treatments, now: DateTime.now());
+          final adh = adhSummary['adherence'];
+          if (language.startsWith('en')) {
+            cleanContent = 'Here is a summary of your medications and adherence ($adh% compliance). '
+                'Remember to log each dose to keep your history up to date.';
+          } else if (language.startsWith('pt')) {
+            cleanContent = 'Aqui está o resumo dos seus medicamentos e adesão ($adh% de cumprimento). '
+                'Lembre-se de registrar cada dose para manter seu histórico atualizado.';
+          } else {
+            cleanContent = 'Aquí tienes el resumen de tu medicación y adherencia ($adh% de cumplimiento). '
+                'Recuerda registrar cada toma para mantener actualizado tu historial.';
           }
         }
-
-        // Execute locally or flag for UI
-        final isUiAction = fnName == 'create_treatment' ||
-            fnName == 'update_dose_status' ||
-            fnName == 'show_adherence_chart';
-
-        final result = executeToolFunction(fnName, fnArgs, treatments);
-
-        if (isUiAction) {
-          uiToolCalls.add(ToolCallResult(
-            functionName: fnName,
-            arguments: fnArgs,
-            result: result,
-          ));
-        }
-
-        // Add tool result to messages
-        messages.add({
-          'role': 'tool',
-          'tool_call_id': toolCallId,
-          'name': fnName,
-          'content': result,
-        });
       }
 
-      // Notify UI of actions that need handling
-      if (uiToolCalls.isNotEmpty && onToolCalls != null) {
-        onToolCalls(uiToolCalls);
-      }
-
-      // Step 2: Send follow-up with tool results (streaming for final response)
-      yield* _streamFinalResponse(messages, prompt, apiKey: apiKey);
-    } else {
-      // No tool calls — stream the direct response
-      String content = message['content'] as String? ?? '';
-      if (content.trim().isEmpty) {
-        final adhSummary = calculateAdherenceSummary(treatments, now: DateTime.now());
-        content = 'Aquí tienes el resumen de tu medicación y adherencia (${adhSummary["adherence"]}% de cumplimiento). '
-            'Recuerda registrar cada toma para mantener actualizado tu historial.';
-      }
-      
-      // Save sanitized output to history
-      final cleanContent = _sanitizeModelOutput(content).trim();
+      final compactBase = _compactHistoryText(cleanContent);
+      final contentToSave = executedSummaries.isNotEmpty
+          ? '$compactBase\n[Ya ejecutado en este turno: ${executedSummaries.join('; ')}]'
+          : compactBase;
       _history.add(<String, String>{'role': 'user', 'content': prompt});
-      _history.add(<String, String>{'role': 'assistant', 'content': _compactHistoryText(cleanContent)});
+      _history.add(<String, String>{'role': 'assistant', 'content': contentToSave});
       _trimHistory();
 
-      yield content;
+      yield cleanContent;
+    } else {
+      yield* _streamFinalResponse(
+        messages,
+        prompt,
+        apiKey: apiKey,
+        executedActionsSummary: executedSummaries.isNotEmpty ? executedSummaries.join('; ') : null,
+        language: language,
+      );
     }
+  }
+
+  /// Produces a copy of [messages] safe for a no-tools fallback request by
+  /// stripping `tool` messages and `tool_calls` fields, then instructing the
+  /// model to reply in plain text only.
+  @visibleForTesting
+  static List<Map<String, dynamic>> sanitizeMessagesForNoTools(
+    List<Map<String, dynamic>> messages,
+  ) {
+    final cleaned = <Map<String, dynamic>>[];
+    for (final msg in messages) {
+      final role = msg['role']?.toString();
+      if (role == 'tool') continue;
+      if (role == 'assistant' && msg.containsKey('tool_calls')) {
+        final content = msg['content']?.toString().trim() ?? '';
+        if (content.isEmpty) continue;
+        final copy = Map<String, dynamic>.from(msg)..remove('tool_calls');
+        cleaned.add(copy);
+        continue;
+      }
+      cleaned.add(Map<String, dynamic>.from(msg));
+    }
+    cleaned.add(<String, String>{
+      'role': 'system',
+      'content':
+          'Respond in plain natural text only. Do NOT call any tools or functions.',
+    });
+    return cleaned;
   }
 
   /// Sends a non-streaming chat request (used for tool-call detection).
@@ -1429,7 +1805,9 @@ class GeminiService {
     List<Map<String, dynamic>> messages, {
     required String apiKey,
     bool useTools = false,
+    List<Map<String, dynamic>>? tools,
     bool isRetry = false,
+    int retryDepth = 0,
   }) async {
     final body = <String, dynamic>{
       'model': isRetry ? _fallbackModel : _model,
@@ -1440,7 +1818,7 @@ class GeminiService {
     };
 
     if (useTools) {
-      body['tools'] = _tools;
+      body['tools'] = tools ?? _tools;
       body['tool_choice'] = 'auto';
     }
 
@@ -1453,9 +1831,27 @@ class GeminiService {
       body: jsonEncode(body),
     );
 
-    if ((response.statusCode == 429 || response.statusCode == 400 || response.statusCode == 404) && !isRetry) {
-      debugPrint('GeminiService: ${response.statusCode} Error. Retrying with $_fallbackModel without tools');
-      return _sendChatRequest(messages, apiKey: apiKey, useTools: false, isRetry: true);
+    if ((response.statusCode == 429 || response.statusCode == 404) && retryDepth == 0) {
+      debugPrint('GeminiService: ${response.statusCode} Error. Retrying with $_fallbackModel (keeping tools=$useTools)');
+      return _sendChatRequest(
+        messages,
+        apiKey: apiKey,
+        useTools: useTools,
+        tools: tools,
+        isRetry: true,
+        retryDepth: retryDepth + 1,
+      );
+    }
+
+    if (response.statusCode == 400 && retryDepth < 2) {
+      debugPrint('GeminiService: 400 Error. Retrying with $_fallbackModel without tools (sanitized messages)');
+      return _sendChatRequest(
+        sanitizeMessagesForNoTools(messages),
+        apiKey: apiKey,
+        useTools: false,
+        isRetry: true,
+        retryDepth: retryDepth + 1,
+      );
     }
 
     if (response.statusCode != 200) {
@@ -1482,6 +1878,8 @@ class GeminiService {
     String originalPrompt, {
     required String apiKey,
     bool isRetry = false,
+    String? executedActionsSummary,
+    String language = 'es',
   }) async* {
     final request = http.Request('POST', Uri.parse(_baseUrl))
       ..headers.addAll(<String, String>{
@@ -1502,7 +1900,14 @@ class GeminiService {
       
       if ((response.statusCode == 429 || response.statusCode == 400 || response.statusCode == 404) && !isRetry) {
         debugPrint('GeminiService: ${response.statusCode} Error on Stream. Retrying with $_fallbackModel');
-        yield* _streamFinalResponse(messages, originalPrompt, apiKey: apiKey, isRetry: true);
+        yield* _streamFinalResponse(
+          messages,
+          originalPrompt,
+          apiKey: apiKey,
+          isRetry: true,
+          executedActionsSummary: executedActionsSummary,
+          language: language,
+        );
         return;
       }
 
@@ -1552,24 +1957,29 @@ class GeminiService {
         }
       }
 
+      final actionFallback = _buildActionFallbackText(language);
       if (fullText.isEmpty) {
-        yield 'Acción completada.';
+        yield actionFallback;
       } else {
         // Final pass: strip all hallucinated function output patterns
         final cleanText = _sanitizeModelOutput(fullText.toString()).trim();
         // If after sanitizing nothing remains, yield a fallback
         if (cleanText.isEmpty) {
-          yield 'Acción completada.';
+          yield actionFallback;
         }
       }
 
       // Save sanitized output to history
       final cleanAssistantText = _sanitizeModelOutput(fullText.toString()).trim();
-      final contentToSave = cleanAssistantText.isNotEmpty ? cleanAssistantText : 'Acción completada.';
+      final baseContent = cleanAssistantText.isNotEmpty ? cleanAssistantText : actionFallback;
+      final compactBase = _compactHistoryText(baseContent);
+      final contentToSave = executedActionsSummary != null
+          ? '$compactBase\n[Ya ejecutado en este turno: $executedActionsSummary]'
+          : compactBase;
       _history.add(<String, String>{'role': 'user', 'content': originalPrompt});
       _history.add(<String, String>{
         'role': 'assistant',
-        'content': _compactHistoryText(contentToSave),
+        'content': contentToSave,
       });
       _trimHistory();
     } finally {
@@ -1617,7 +2027,21 @@ class GeminiService {
   }
 
 
-  String _getScheduledMedications(List<Tratamiento> treatments, DateTime date) {
+  String _ownerPrefix(Tratamiento t, List<CaregiverProfile>? allProfiles) {
+    if (allProfiles == null || t.profileId == null) return '';
+    final owner = allProfiles.cast<CaregiverProfile?>().firstWhere(
+          (p) => p?.id == t.profileId,
+          orElse: () => null,
+        );
+    if (owner == null) return '';
+    return '[${owner.isAnimal ? "Mascota" : "Paciente"}: ${owner.name}] ';
+  }
+
+  String _getScheduledMedications(
+    List<Tratamiento> treatments,
+    DateTime date, {
+    List<CaregiverProfile>? allProfiles,
+  }) {
     if (treatments.isEmpty) {
       return 'No hay tratamientos activos registrados.';
     }
@@ -1653,7 +2077,8 @@ class GeminiService {
       }
 
       if (doses.isNotEmpty) {
-        lines.add('${t.nombreMedicamento} (${t.presentacion}, ${t.dosisPorToma} por toma c/${t.intervaloDosis.inHours}h):');
+        final ownerTag = _ownerPrefix(t, allProfiles);
+        lines.add('$ownerTag${t.nombreMedicamento} (${t.presentacion}, ${t.dosisPorToma} por toma c/${t.intervaloDosis.inHours}h):');
         lines.addAll(doses);
       }
     }
@@ -1666,7 +2091,10 @@ class GeminiService {
     return 'Medicamentos programados para $dateStr:\n${lines.join('\n')}';
   }
 
-  String _getActiveTreatmentsSummary(List<Tratamiento> treatments) {
+  String _getActiveTreatmentsSummary(
+    List<Tratamiento> treatments, {
+    List<CaregiverProfile>? allProfiles,
+  }) {
     if (treatments.isEmpty) {
       return 'No active treatments.';
     }
@@ -1689,7 +2117,8 @@ class GeminiService {
                   ? 'ends $endStr ($daysDiff days remaining, duration: ${t.duracion})'
                   : 'ended $endStr (${-daysDiff} days ago)'));
 
-      return '- ${t.nombreMedicamento}: ${t.presentacion}, '
+      final ownerTag = _ownerPrefix(t, allProfiles);
+      return '- $ownerTag${t.nombreMedicamento}: ${t.presentacion}, '
           '${t.dosisPorToma} per dose every ${t.intervaloDosis.inHours}h, '
           'starts $startStr, $durationInfo'
           '${t.notas.isNotEmpty ? ', notes: ${t.notas}' : ''}';
@@ -1698,7 +2127,11 @@ class GeminiService {
     return 'Active treatments (${treatments.length}):\n${lines.join('\n')}';
   }
 
-  String _getInventory(List<Tratamiento> treatments, String medName) {
+  String _getInventory(
+    List<Tratamiento> treatments,
+    String medName, {
+    List<CaregiverProfile>? allProfiles,
+  }) {
     if (treatments.isEmpty) {
       return 'No active treatments.';
     }
@@ -1717,13 +2150,18 @@ class GeminiService {
       final remaining = t.cantidadActual;
       final total = t.cantidadTotalCaja;
       final isLow = t.hasStockBajo;
-      return '- ${t.nombreMedicamento}: $remaining/$total remaining${isLow ? ' ⚠️ LOW STOCK' : ''}';
+      final ownerTag = _ownerPrefix(t, allProfiles);
+      return '- $ownerTag${t.nombreMedicamento}: $remaining/$total remaining${isLow ? ' ⚠️ LOW STOCK' : ''}';
     }).toList();
 
     return 'Medication inventory:\n${lines.join('\n')}';
   }
 
-  String _getMissedDoses(List<Tratamiento> treatments, int days) {
+  String _getMissedDoses(
+    List<Tratamiento> treatments,
+    int days, {
+    List<CaregiverProfile>? allProfiles,
+  }) {
     if (treatments.isEmpty) {
       return 'No active treatments.';
     }
@@ -1734,12 +2172,13 @@ class GeminiService {
     final missed = <String>[];
 
     for (final t in treatments) {
+      final ownerTag = _ownerPrefix(t, allProfiles);
       t.doseStatus.forEach((key, status) {
         if (status == DoseStatus.omitida) {
           final doseTime = DateTime.tryParse(key);
           if (doseTime != null && doseTime.isAfter(cutoff) && !doseTime.isAfter(endOfToday)) {
             final dateStr = '${doseTime.year}-${doseTime.month.toString().padLeft(2, '0')}-${doseTime.day.toString().padLeft(2, '0')} ${doseTime.hour.toString().padLeft(2, '0')}:${doseTime.minute.toString().padLeft(2, '0')}';
-            missed.add('- ${t.nombreMedicamento}: missed on $dateStr');
+            missed.add('- $ownerTag${t.nombreMedicamento}: missed on $dateStr');
           }
         }
       });
@@ -1750,6 +2189,128 @@ class GeminiService {
     }
 
     return 'Missed doses (last $days days):\n${missed.join('\n')}';
+  }
+
+  String _getTreatmentHistory(
+    List<Tratamiento> treatments,
+    Map<String, dynamic> arguments, {
+    List<CaregiverProfile>? allProfiles,
+  }) {
+    if (treatments.isEmpty) {
+      return 'No hay tratamientos registrados en el historial.';
+    }
+
+    // Deduplicate by treatment ID
+    final uniqueById = <String, Tratamiento>{};
+    for (final t in treatments) {
+      uniqueById[t.id] = t;
+    }
+    var list = uniqueById.values.toList();
+
+    final incluirActivos = arguments['incluirActivos'] != false &&
+        arguments['incluirActivos']?.toString().toLowerCase() != 'false';
+    if (!incluirActivos) {
+      list = list.where((t) => t.isFinalizado || !t.isActivo).toList();
+    }
+
+    final targetName = arguments['targetProfileName']?.toString().trim() ?? '';
+    if (targetName.isNotEmpty && allProfiles != null && allProfiles.isNotEmpty) {
+      final normTarget = _normalizeForRouting(targetName);
+      final matchedIds = allProfiles
+          .where((p) {
+            final normP = _normalizeForRouting(p.name);
+            return normP == normTarget ||
+                normP.contains(normTarget) ||
+                normTarget.contains(normP);
+          })
+          .map((p) => p.id)
+          .toSet();
+      if (matchedIds.isNotEmpty) {
+        list = list.where((t) => matchedIds.contains(t.profileId)).toList();
+      }
+    }
+
+    final medFilter = arguments['medicamento']?.toString().trim() ?? '';
+    if (medFilter.isNotEmpty) {
+      final normMed = _normalizeForRouting(medFilter);
+      list = list
+          .where((t) => _normalizeForRouting(t.nombreMedicamento).contains(normMed))
+          .toList();
+    }
+
+    final rawFecha = arguments['fecha']?.toString().trim() ?? '';
+    DateTime? exactDate;
+    if (rawFecha.isNotEmpty) {
+      final fullMatch = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$').firstMatch(rawFecha);
+      final monthMatch = RegExp(r'^(\d{4})-(\d{2})$').firstMatch(rawFecha);
+      if (fullMatch != null) {
+        final y = int.parse(fullMatch.group(1)!);
+        final m = int.parse(fullMatch.group(2)!);
+        final d = int.parse(fullMatch.group(3)!);
+        exactDate = DateTime(y, m, d);
+        list = list.where((t) {
+          final startDay = DateTime(t.fechaInicioTratamiento.year, t.fechaInicioTratamiento.month, t.fechaInicioTratamiento.day);
+          final endDay = DateTime(t.fechaFinTratamiento.year, t.fechaFinTratamiento.month, t.fechaFinTratamiento.day);
+          final isIndef = t.duracion.toLowerCase().contains('indefinid') || t.duracion == '0';
+          return !startDay.isAfter(exactDate!) && (isIndef || !endDay.isBefore(exactDate));
+        }).toList();
+      } else if (monthMatch != null) {
+        final y = int.parse(monthMatch.group(1)!);
+        final m = int.parse(monthMatch.group(2)!);
+        final monthStart = DateTime(y, m, 1);
+        final monthEnd = DateTime(y, m + 1, 0);
+        list = list.where((t) {
+          final startDay = DateTime(t.fechaInicioTratamiento.year, t.fechaInicioTratamiento.month, t.fechaInicioTratamiento.day);
+          final endDay = DateTime(t.fechaFinTratamiento.year, t.fechaFinTratamiento.month, t.fechaFinTratamiento.day);
+          final isIndef = t.duracion.toLowerCase().contains('indefinid') || t.duracion == '0';
+          return !startDay.isAfter(monthEnd) && (isIndef || !endDay.isBefore(monthStart));
+        }).toList();
+      }
+    }
+
+    if (list.isEmpty) {
+      return rawFecha.isNotEmpty
+          ? 'No se encontraron tratamientos registrados para $rawFecha.'
+          : 'No se encontraron tratamientos en el historial con esos filtros.';
+    }
+
+    // Sort chronologically ascending (oldest first so first prescribed is #1)
+    list.sort((a, b) => a.fechaInicioTratamiento.compareTo(b.fechaInicioTratamiento));
+
+    String fmtDate(DateTime dt) =>
+        '${dt.year}-${dt.month.toString().padLeft(2, '0')}-${dt.day.toString().padLeft(2, '0')}';
+
+    final now = DateTime.now();
+    final capped = list.take(25).toList();
+    final lines = <String>[];
+    for (final t in capped) {
+      final ownerTag = _ownerPrefix(t, allProfiles);
+      final isIndef = t.duracion.toLowerCase().contains('indefinid') || t.duracion == '0';
+      final endLabel = isIndef ? 'Indefinido' : fmtDate(t.fechaFinTratamiento);
+      final statusLabel = (t.isActivo && !t.isFinalizado) ? 'Activo' : 'Finalizado';
+      var line =
+          '- $ownerTag${t.nombreMedicamento} (${t.presentacion}, ${t.dosisPorToma} c/${t.intervaloDosis.inHours}h) | ${fmtDate(t.fechaInicioTratamiento)} -> $endLabel | $statusLabel';
+      if (exactDate != null) {
+        final dayDoses = calculateDayDoses(t, exactDate, now: now);
+        if (dayDoses.isNotEmpty) {
+          final doseStrs = dayDoses.map((item) {
+            final dt = item['time'] as DateTime;
+            final st = item['status'] as DoseStatus;
+            final isProg = item['isProgramada'] == true;
+            final hhmm = '${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}';
+            return '$hhmm [${isProg ? "Programada" : st.displayName}]';
+          }).join(', ');
+          line = '$line | Dosis: $doseStrs';
+        }
+      }
+      lines.add(line);
+    }
+
+    final header = rawFecha.isNotEmpty
+        ? 'Historial de tratamientos para $rawFecha (${list.length}, orden cronológico):'
+        : 'Historial completo de tratamientos (${list.length}, orden cronológico más antiguo primero):';
+    final truncation = list.length > 25 ? '\n(Mostrando los 25 más antiguos de ${list.length})' : '';
+    return '$header\n${lines.join('\n')}$truncation';
   }
 
   /// Extracts prescription data from a Base64 image using Groq's vision model.
@@ -2047,11 +2608,23 @@ class GeminiService {
     _history.clear();
   }
 
+  /// Exposes an unmodifiable view of the in-memory history for unit tests.
+  @visibleForTesting
+  List<Map<String, dynamic>> get debugHistory => List.unmodifiable(_history);
+
   /// Synchronizes the internal history with a provided history state.
-  /// Useful when rewriting chat history (e.g., editing past messages).
+  /// Useful when rewriting chat history (e.g., editing past messages or loading sessions).
   void syncHistory(List<Map<String, dynamic>> newHistory) {
     _history.clear();
-    _history.addAll(newHistory);
+    for (final entry in newHistory) {
+      final role = entry['role']?.toString();
+      final content = entry['content']?.toString() ?? '';
+      if (role == null || content.isEmpty) continue;
+      _history.add(<String, dynamic>{
+        ...entry,
+        'content': role == 'assistant' ? _compactHistoryText(content) : content,
+      });
+    }
     _trimHistory();
   }
 

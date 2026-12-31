@@ -28,6 +28,8 @@ class StyledTextField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final palette = AppTheme.of(context);
+    final showBorders = palette.showCardBorder || palette.highContrast;
     final inputBg = isDark
         ? AppTheme.surfaceColor
         : (enabled ? Colors.white : Colors.grey.shade200);
@@ -65,17 +67,19 @@ class StyledTextField extends StatelessWidget {
             filled: true,
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(20),
-              borderSide: BorderSide(
-                color: errorText != null ? AppTheme.errorColor : AppTheme.borderColor,
-                width: 1.5,
-              ),
+              borderSide: errorText != null
+                  ? BorderSide(color: AppTheme.errorColor, width: 1.5)
+                  : (showBorders
+                      ? BorderSide(color: AppTheme.borderColor, width: 1.5)
+                      : BorderSide.none),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(20),
-              borderSide: BorderSide(
-                color: errorText != null ? AppTheme.errorColor : AppTheme.borderColor,
-                width: 1.5,
-              ),
+              borderSide: errorText != null
+                  ? BorderSide(color: AppTheme.errorColor, width: 1.5)
+                  : (showBorders
+                      ? BorderSide(color: AppTheme.borderColor, width: 1.5)
+                      : BorderSide.none),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(20),
@@ -86,10 +90,9 @@ class StyledTextField extends StatelessWidget {
             ),
             disabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(20),
-              borderSide: BorderSide(
-                color: AppTheme.borderColor,
-                width: 1,
-              ),
+              borderSide: showBorders
+                  ? BorderSide(color: AppTheme.borderColor, width: 1)
+                  : BorderSide.none,
             ),
             contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
           ),

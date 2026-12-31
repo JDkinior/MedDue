@@ -170,7 +170,10 @@ class _AddEditCaregiverProfilePageState extends State<AddEditCaregiverProfilePag
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
-        borderSide: BorderSide(color: AppTheme.borderColor),
+        borderSide: (AppTheme.of(context).showCardBorder ||
+                AppTheme.of(context).highContrast)
+            ? BorderSide(color: AppTheme.borderColor)
+            : BorderSide.none,
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),

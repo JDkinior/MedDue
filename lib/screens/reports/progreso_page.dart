@@ -1162,11 +1162,14 @@ class _ProgresoPageState extends State<ProgresoPage> with AutomaticKeepAliveClie
                   ? AppTheme.successColor.withValues(alpha: 0.14)
                   : AppTheme.primaryColor.withValues(alpha: 0.10),
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(
-                color: targetReached
-                    ? AppTheme.successColor.withValues(alpha: 0.3)
-                    : AppTheme.primaryColor.withValues(alpha: 0.2),
-              ),
+              border: (AppTheme.of(context).showCardBorder ||
+                      AppTheme.of(context).highContrast)
+                  ? Border.all(
+                      color: targetReached
+                          ? AppTheme.successColor.withValues(alpha: 0.3)
+                          : AppTheme.primaryColor.withValues(alpha: 0.2),
+                    )
+                  : null,
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -1565,7 +1568,10 @@ class _ProgresoPageState extends State<ProgresoPage> with AutomaticKeepAliveClie
               decoration: BoxDecoration(
                 color: activeFilterColor.withValues(alpha: 0.10),
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: activeFilterColor.withValues(alpha: 0.35)),
+                border: (AppTheme.of(context).showCardBorder ||
+                      AppTheme.of(context).highContrast)
+                  ? Border.all(color: activeFilterColor.withValues(alpha: 0.35))
+                  : null,
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -2527,10 +2533,15 @@ color: AppTheme.secondaryTextColor.withValues(alpha: 0.6),
                 color: Theme.of(context).cardColor,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(16),
-                  side: BorderSide(
-                    color: AppTheme.borderColor.withValues(alpha: isDark ? 0.4 : 0.8),
-                    width: 1,
-                  ),
+                  side: (AppTheme.of(context).showCardBorder ||
+                          AppTheme.of(context).highContrast)
+                      ? BorderSide(
+                          color: AppTheme.borderColor.withValues(
+                            alpha: isDark ? 0.4 : 0.8,
+                          ),
+                          width: 1,
+                        )
+                      : BorderSide.none,
                 ),
                 onSelected: (TreatmentSortOrder order) {
                   HapticFeedback.selectionClick();
@@ -2575,10 +2586,15 @@ color: AppTheme.secondaryTextColor.withValues(alpha: 0.6),
                   decoration: BoxDecoration(
                     color: Theme.of(context).cardColor,
                     borderRadius: BorderRadius.circular(20),
-                    border: Border.all(
-                      color: AppTheme.borderColor.withValues(alpha: isDark ? 0.4 : 0.8),
-                      width: 1,
-                    ),
+                    border: (AppTheme.of(context).showCardBorder ||
+                            AppTheme.of(context).highContrast)
+                        ? Border.all(
+                            color: AppTheme.borderColor.withValues(
+                              alpha: isDark ? 0.4 : 0.8,
+                            ),
+                            width: 1,
+                          )
+                        : null,
                     boxShadow: [
                       BoxShadow(
                         color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.03),
@@ -2667,11 +2683,14 @@ color: AppTheme.secondaryTextColor,
                   decoration: BoxDecoration(
                     color: Theme.of(context).cardColor,
                     borderRadius: BorderRadius.circular(24),
-                    border: Border.all(
-                      color: AppTheme.borderColor.withValues(
-                        alpha: Theme.of(context).brightness == Brightness.dark ? 0.4 : 0.8,
-                      ),
-                    ),
+                    border: (AppTheme.of(context).showCardBorder ||
+                            AppTheme.of(context).highContrast)
+                        ? Border.all(
+                            color: AppTheme.borderColor.withValues(
+                              alpha: Theme.of(context).brightness == Brightness.dark ? 0.4 : 0.8,
+                            ),
+                          )
+                        : null,
                     boxShadow: [
                       BoxShadow(
                         color: Colors.black.withValues(
@@ -2845,10 +2864,13 @@ color: AppTheme.primaryColor,
       decoration: BoxDecoration(
         color: Theme.of(context).cardColor.withValues(alpha: 0.5),
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: AppTheme.borderColor.withValues(alpha: 0.6),
-          width: 1,
-        ),
+        border: (AppTheme.of(context).showCardBorder ||
+                AppTheme.of(context).highContrast)
+            ? Border.all(
+                color: AppTheme.borderColor.withValues(alpha: 0.6),
+                width: 1,
+              )
+            : null,
       ),
       child: Row(
         children: List.generate(7, (i) {
@@ -2907,10 +2929,15 @@ color: AppTheme.primaryColor,
         decoration: BoxDecoration(
           color: isSelected ? activeBg : Theme.of(context).cardColor.withValues(alpha: 0.5),
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: isSelected ? Colors.transparent : AppTheme.borderColor.withValues(alpha: 0.7),
-            width: 1.0,
-          ),
+          border: (AppTheme.of(context).showCardBorder ||
+                  AppTheme.of(context).highContrast)
+              ? Border.all(
+                  color: isSelected
+                      ? Colors.transparent
+                      : AppTheme.borderColor.withValues(alpha: 0.7),
+                  width: 1.0,
+                )
+              : null,
           boxShadow: isSelected
               ? [
                   BoxShadow(
@@ -3410,7 +3437,17 @@ color: AppTheme.primaryColor,
                                 decoration: BoxDecoration(
                                   color: Color(int.parse(dose.profile!.colorHex.replaceFirst('#', 'FF'), radix: 16)).withValues(alpha: 0.05),
                                   borderRadius: BorderRadius.circular(4),
-                                  border: Border.all(color: Color(int.parse(dose.profile!.colorHex.replaceFirst('#', 'FF'), radix: 16)).withValues(alpha: 0.2)),
+                                  border: (AppTheme.of(context).showCardBorder ||
+                  AppTheme.of(context).highContrast)
+              ? Border.all(
+                  color: Color(
+                    int.parse(
+                      dose.profile!.colorHex.replaceFirst('#', 'FF'),
+                      radix: 16,
+                    ),
+                  ).withValues(alpha: 0.2),
+                )
+              : null,
                                 ),
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,

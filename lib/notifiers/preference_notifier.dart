@@ -319,6 +319,9 @@ class PreferenceNotifier extends ChangeNotifier {
     }
     _safeNotify();
     await _preferenceService.saveLanguageCode(valid);
+    try {
+      await NotificationService.refreshLocalizedChannels();
+    } catch (_) {}
     if (updatedDefaultAlarmTitle) {
       await _preferenceService.saveAlarmSound(
         type: _alarmSoundType,

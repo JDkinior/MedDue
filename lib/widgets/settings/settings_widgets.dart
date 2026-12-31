@@ -63,10 +63,12 @@ class SettingsPageHeader extends StatelessWidget {
           ],
         ),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: effectiveColor.withValues(alpha: hasBorder ? 0.45 : 0.22),
-          width: hasBorder ? 1.5 : 1.0,
-        ),
+        border: hasBorder
+            ? Border.all(
+                color: effectiveColor.withValues(alpha: 0.45),
+                width: 1.5,
+              )
+            : null,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -117,10 +119,12 @@ size: 24,
                               color: effectiveBadgeColor
                                   .withValues(alpha: isDark ? 0.25 : 0.14),
                               borderRadius: BorderRadius.circular(12),
-                              border: Border.all(
-                                color: effectiveBadgeColor
-                                    .withValues(alpha: 0.3),
-                              ),
+                              border: hasBorder
+                                  ? Border.all(
+                                      color: effectiveBadgeColor
+                                          .withValues(alpha: 0.3),
+                                    )
+                                  : null,
                             ),
                             child: Text(
                               effectiveBadge,

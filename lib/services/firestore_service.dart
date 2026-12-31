@@ -466,6 +466,62 @@ class FirestoreService {
     }
   }
 
+  /// Actualiza el inventario/stock de un tratamiento existente (modo `'set'` o `'add'`).
+  Future<({int cantidadActual, int cantidadTotalCaja})?> updateTreatmentInventory({
+    required String userId,
+    required String docId,
+    required int cantidad,
+    String modo = 'set',
+    CaregiverProfile? profile,
+  }) async {
+    DocumentReference docRef = getMedicamentoDocRef(userId, docId, profile);
+    final snap = await _getDocFast(docRef);
+    if (!snap.exists) {
+      if (profile == null) {
+        final resolved = await resolveMedicamentoWithProfile(userId, docId);
+        if (resolved == null) return null;
+        docRef = resolved.docRef;
+        profile = resolved.profile;
+      } else {
+        return null;
+      }
+    }
+
+    final currentSnap = snap.exists ? snap : await _getDocFast(docRef);
+    if (!currentSnap.exists) return null;
+
+    final tratamiento = Tratamiento.fromFirestore(currentSnap);
+    final int newActual;
+    final int newTotal;
+    if (modo.toLowerCase() == 'add') {
+      newActual = tratamiento.cantidadActual + cantidad;
+      newTotal = newActual > tratamiento.cantidadTotalCaja
+          ? newActual
+          : tratamiento.cantidadTotalCaja;
+    } else {
+      newActual = cantidad;
+      newTotal = cantidad;
+    }
+
+    await docRef.update({
+      'cantidadActual': newActual,
+      'cantidadTotalCaja': newTotal,
+    }).timeout(
+      const Duration(seconds: 2),
+      onTimeout: () {
+        debugPrint('updateTreatmentInventory aplicado en caché local offline.');
+      },
+    );
+
+    try {
+      WidgetService.updateWidgetData(userId: userId);
+    } catch (e) {
+      debugPrint('Error actualizando widget tras actualizar inventario: $e');
+    }
+
+    return (cantidadActual: newActual, cantidadTotalCaja: newTotal);
+  }
+
   /// Elimina un documento de tratamiento específico.
   Future<void> deleteTratamiento(String userId, String docId, [CaregiverProfile? profile]) async {
     await _getMedicamentosCollection(userId, profile).doc(docId).delete().timeout(
@@ -731,6 +787,9 @@ class FirestoreService {
             previousStatus != DoseStatus.tomada) {
           inventoryResult = tratamiento.procesarToma();
           treatmentToSave = inventoryResult!.tratamiento;
+        } else if (previousStatus == DoseStatus.tomada &&
+            newStatus != DoseStatus.tomada) {
+          treatmentToSave = tratamiento.revertirToma();
         }
 
         final mapToSave = updatedDoseStatus.map(
@@ -793,6 +852,9 @@ class FirestoreService {
                 previousStatus != DoseStatus.tomada) {
               inventoryResult = tratamiento.procesarToma();
               treatmentToSave = inventoryResult!.tratamiento;
+            } else if (previousStatus == DoseStatus.tomada &&
+                newStatus != DoseStatus.tomada) {
+              treatmentToSave = tratamiento.revertirToma();
             }
 
             final mapToSave = updatedDoseStatus.map(
@@ -950,7 +1012,7 @@ class FirestoreService {
         .doc(userId)
         .collection('chats')
         .orderBy('lastUpdated', descending: true)
-        .limit(30)
+        .limit(60)
         .snapshots();
   }
 
@@ -959,18 +1021,23 @@ class FirestoreService {
     String userId,
     String chatId,
     String title,
-    List<Map<String, dynamic>> messages,
-  ) {
+    List<Map<String, dynamic>> messages, {
+    String? midiVariant,
+  }) {
+    final data = <String, dynamic>{
+      'title': title,
+      'lastUpdated': FieldValue.serverTimestamp(),
+      'messages': messages,
+    };
+    if (midiVariant != null) {
+      data['midiVariant'] = midiVariant;
+    }
     return _db
         .collection('users')
         .doc(userId)
         .collection('chats')
         .doc(chatId)
-        .set({
-      'title': title,
-      'lastUpdated': FieldValue.serverTimestamp(),
-      'messages': messages,
-    }, SetOptions(merge: true));
+        .set(data, SetOptions(merge: true));
   }
 
   /// Elimina una sesión de chat

@@ -427,7 +427,10 @@ class _TutorialSlideView extends StatelessWidget {
           decoration: BoxDecoration(
             color: cardBg,
             borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: cardBorder),
+            border: (AppTheme.of(context).showCardBorder ||
+                    AppTheme.of(context).highContrast)
+                ? Border.all(color: cardBorder)
+                : null,
           ),
           child: Column(
             children: slide.bullets.map((bullet) {
@@ -504,7 +507,10 @@ class _TutorialIllustrationCard extends StatelessWidget {
           ],
         ),
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: border),
+        border: (AppTheme.of(context).showCardBorder ||
+                AppTheme.of(context).highContrast)
+            ? Border.all(color: border)
+            : null,
         boxShadow: [
           BoxShadow(
             color: accentColor.withValues(alpha: isDark ? 0.16 : 0.08),
@@ -672,7 +678,10 @@ class _TutorialIllustrationCard extends StatelessWidget {
               decoration: BoxDecoration(
                 color: innerBg,
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: accentColor.withValues(alpha: 0.35)),
+                border: (AppTheme.of(context).showCardBorder ||
+                        AppTheme.of(context).highContrast)
+                    ? Border.all(color: accentColor.withValues(alpha: 0.35))
+                    : null,
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -769,9 +778,12 @@ class _TutorialIllustrationCard extends StatelessWidget {
           decoration: BoxDecoration(
             color: innerBg,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: const Color(0xFFD97706).withValues(alpha: 0.45),
-            ),
+            border: (AppTheme.of(context).showCardBorder ||
+                    AppTheme.of(context).highContrast)
+                ? Border.all(
+                    color: const Color(0xFFD97706).withValues(alpha: 0.45),
+                  )
+                : null,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,

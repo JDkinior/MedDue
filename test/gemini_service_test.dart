@@ -661,7 +661,7 @@ void main() {
       expect(props['targetProfileName']['type'], equals('string'));
     });
 
-    test('update_dose_status tool declares targetProfileName in parameters', () {
+    test('update_dose_status tool declares targetProfileName and horaDosis in parameters', () {
       final tools = GeminiService.tools;
       final updateTool = tools.firstWhere(
         (t) => (t['function'] as Map<String, dynamic>)['name'] == 'update_dose_status',
@@ -672,6 +672,8 @@ void main() {
 
       expect(props.containsKey('targetProfileName'), isTrue);
       expect(props['targetProfileName']['type'], equals('string'));
+      expect(props.containsKey('horaDosis'), isTrue);
+      expect(props['horaDosis']['type'], equals('string'));
     });
 
     test('CaregiverProfile equality and hashCode are based on id', () {
@@ -1006,6 +1008,455 @@ void main() {
       final missedResult = service.executeToolFunction('get_missed_doses', {'days': 7}, [warfarina]);
       expect(missedResult.contains('Warfarina'), isTrue);
       expect(missedResult.contains('missed on'), isTrue);
+    });
+  });
+
+  group('GeminiService - Thread Continuity & History Compaction', () {
+    test('create_treatment schema declares horaPrimeraDosis and clarifies dosisPorToma units', () {
+      final tools = GeminiService.tools;
+      final createTool = tools.firstWhere(
+        (t) => (t['function'] as Map<String, dynamic>)['name'] == 'create_treatment',
+      );
+      final function = createTool['function'] as Map<String, dynamic>;
+      final params = function['parameters'] as Map<String, dynamic>;
+      final props = params['properties'] as Map<String, dynamic>;
+
+      expect(props.containsKey('horaPrimeraDosis'), isTrue);
+      expect(props['horaPrimeraDosis']['type'], equals('string'));
+      expect(props['dosisPorToma']['default'], equals(1));
+      expect(
+        props['dosisPorToma']['description'].toString().toLowerCase().contains('not mg'),
+        isTrue,
+      );
+    });
+
+    test('buildSystemPrompt includes thread continuity and editable-card guidance in overview modes', () {
+      final patient = CaregiverProfile(
+        id: 'p_1',
+        name: 'Juan David',
+        relationship: 'Familiar Vinculado',
+        colorHex: '#4F46E5',
+        isExternalUser: false,
+      );
+      final pet = CaregiverProfile(
+        id: 'a_1',
+        name: 'Max',
+        relationship: 'Perro',
+        colorHex: '#4CAF50',
+        isExternalUser: false,
+        isAnimal: true,
+        species: 'Perro',
+      );
+
+      final caregiverPrompt = GeminiService.buildSystemPrompt(
+        isCaregiverMode: true,
+        allProfiles: [patient],
+      );
+      expect(caregiverPrompt.contains('CONTINUIDAD DE HILO'), isTrue);
+      expect(caregiverPrompt.contains('tarjeta editable de confirmación'), isTrue);
+      expect(caregiverPrompt.contains('NO repitas confirmaciones de acciones ya ejecutadas'), isTrue);
+
+      final animalPrompt = GeminiService.buildSystemPrompt(
+        isAnimalMode: true,
+        allProfiles: [pet],
+      );
+      expect(animalPrompt.contains('CONTINUIDAD DE HILO'), isTrue);
+      expect(animalPrompt.contains('tarjeta editable de confirmación'), isTrue);
+    });
+
+    test('syncHistory compacts long assistant messages and trims to 12 starting on user', () {
+      final service = GeminiService();
+      final longAssistantText = 'a' * 1200;
+      final inputHistory = <Map<String, dynamic>>[
+        {'role': 'assistant', 'content': 'Leading assistant should be trimmed'},
+        for (int i = 0; i < 8; i++) ...[
+          {'role': 'user', 'content': 'User message $i'},
+          {'role': 'assistant', 'content': i == 7 ? longAssistantText : 'Reply $i'},
+        ],
+      ];
+
+      service.syncHistory(inputHistory);
+      final stored = service.debugHistory;
+
+      expect(stored.length, lessThanOrEqualTo(12));
+      expect(stored.first['role'], equals('user'));
+      expect(stored.last['role'], equals('assistant'));
+      expect((stored.last['content'] as String).length, lessThanOrEqualTo(753));
+      expect((stored.last['content'] as String).endsWith('...'), isTrue);
+    });
+  });
+
+  group('GeminiService - Smart Tool Filtering & Overview Attribution', () {
+    List<String> toolNames(List<Map<String, dynamic>> tools) => tools
+        .map((t) => (t['function'] as Map<String, dynamic>)['name'] as String)
+        .toList();
+
+    Tratamiento sampleTx({
+      required String id,
+      required String name,
+      String? profileId,
+      Map<String, DoseStatus>? doseStatus,
+    }) {
+      final now = DateTime.now();
+      return Tratamiento(
+        id: id,
+        nombreMedicamento: name,
+        dosisPorToma: 1,
+        presentacion: 'Comprimidos',
+        horaPrimeraDosis: const TimeOfDay(hour: 8, minute: 0),
+        intervaloDosis: const Duration(hours: 8),
+        duracion: '7 días',
+        prescriptionAlarmId: 500,
+        fechaInicioTratamiento: now.subtract(const Duration(days: 1)),
+        fechaFinTratamiento: now.add(const Duration(days: 6)),
+        profileId: profileId,
+        doseStatus: doseStatus ?? {},
+      );
+    }
+
+    test('selectToolsForTurn returns only create_treatment when there are no active treatments', () {
+      final names = toolNames(
+        GeminiService.selectToolsForTurn(
+          userMessage: 'Hola, quiero agregar acetaminofén',
+          activeTreatments: const [],
+        ),
+      );
+      expect(names, equals(['create_treatment']));
+    });
+
+    test('selectToolsForTurn omits redundant context tools and adds only matching tools', () {
+      final tx = [sampleTx(id: '1', name: 'Ibuprofeno')];
+
+      final simple = toolNames(
+        GeminiService.selectToolsForTurn(
+          userMessage: 'Ya me tomé la pastilla',
+          activeTreatments: tx,
+        ),
+      );
+      expect(simple, containsAll(['create_treatment', 'update_dose_status']));
+      expect(simple, isNot(contains('get_today_medications')));
+      expect(simple, isNot(contains('get_active_treatments')));
+      expect(simple, isNot(contains('get_treatment_inventory')));
+      expect(simple, isNot(contains('show_adherence_chart')));
+
+      final tomorrow = toolNames(
+        GeminiService.selectToolsForTurn(
+          userMessage: '¿Qué me toca mañana?',
+          activeTreatments: tx,
+        ),
+      );
+      expect(tomorrow, contains('get_tomorrow_medications'));
+
+      final missed = toolNames(
+        GeminiService.selectToolsForTurn(
+          userMessage: '¿Omití alguna dosis esta semana?',
+          activeTreatments: tx,
+        ),
+      );
+      expect(missed, containsAll(['get_missed_doses', 'show_adherence_chart']));
+
+      final report = toolNames(
+        GeminiService.selectToolsForTurn(
+          userMessage: 'Muéstrame mi reporte de adherencia',
+          activeTreatments: tx,
+        ),
+      );
+      expect(report, contains('show_adherence_chart'));
+    });
+
+    test('buildSystemPrompt injects Hora actual and natural-intent rules across all modes', () {
+      final personal = GeminiService.buildSystemPrompt(
+        now: DateTime(2026, 12, 30, 18, 25),
+      );
+      expect(personal.contains('Hora actual: 18:25'), isTrue);
+      expect(personal.contains('COMPRENSIÓN NATURAL E INTELIGENTE:'), isTrue);
+
+      final caregiver = GeminiService.buildSystemPrompt(
+        isCaregiverMode: true,
+        now: DateTime(2026, 12, 30, 18, 25),
+      );
+      expect(caregiver.contains('Hora actual: 18:25'), isTrue);
+      expect(caregiver.contains('COMPRENSIÓN NATURAL E INTELIGENTE:'), isTrue);
+
+      final animal = GeminiService.buildSystemPrompt(
+        isAnimalMode: true,
+        now: DateTime(2026, 12, 30, 18, 25),
+      );
+      expect(animal.contains('Hora actual: 18:25'), isTrue);
+      expect(animal.contains('COMPRENSIÓN NATURAL E INTELIGENTE:'), isTrue);
+    });
+
+    test('executeToolFunction prefixes owner tags in overview mode when allProfiles is passed', () {
+      final service = GeminiService();
+      final now = DateTime.now();
+      final patient = CaregiverProfile(
+        id: 'p_1',
+        name: 'Juan David',
+        relationship: 'Hijo',
+        colorHex: '#4F46E5',
+        isExternalUser: false,
+      );
+      final pet = CaregiverProfile(
+        id: 'a_1',
+        name: 'Firulais',
+        relationship: 'Perro',
+        colorHex: '#4CAF50',
+        isExternalUser: false,
+        isAnimal: true,
+        species: 'Perro',
+      );
+      final txs = [
+        sampleTx(
+          id: 't1',
+          name: 'Acetaminofén',
+          profileId: 'p_1',
+          doseStatus: {
+            DateTime(now.year, now.month, now.day, 8, 0).toIso8601String():
+                DoseStatus.omitida,
+          },
+        ),
+        sampleTx(
+          id: 't2',
+          name: 'Meloxicam',
+          profileId: 'a_1',
+          doseStatus: {
+            DateTime(now.year, now.month, now.day, 9, 0).toIso8601String():
+                DoseStatus.omitida,
+          },
+        ),
+      ];
+
+      final tomorrow = service.executeToolFunction(
+        'get_tomorrow_medications',
+        {},
+        txs,
+        allProfiles: [patient, pet],
+      );
+      expect(tomorrow.contains('[Paciente: Juan David] Acetaminofén'), isTrue);
+      expect(tomorrow.contains('[Mascota: Firulais] Meloxicam'), isTrue);
+
+      final missed = service.executeToolFunction(
+        'get_missed_doses',
+        {'days': 7},
+        txs,
+        allProfiles: [patient, pet],
+      );
+      expect(missed.contains('[Paciente: Juan David] Acetaminofén'), isTrue);
+      expect(missed.contains('[Mascota: Firulais] Meloxicam'), isTrue);
+    });
+
+    test('update_treatment_inventory schema, dynamic routing, and user language matching', () {
+      final tools = GeminiService.tools;
+      final invTool = tools.firstWhere(
+        (t) => (t['function'] as Map<String, dynamic>)['name'] == 'update_treatment_inventory',
+      );
+      final props = ((invTool['function'] as Map<String, dynamic>)['parameters']
+          as Map<String, dynamic>)['properties'] as Map<String, dynamic>;
+      expect(props.containsKey('cantidad'), isTrue);
+      expect(props.containsKey('modo'), isTrue);
+      expect(props.containsKey('medicamento'), isTrue);
+      expect(props.containsKey('targetProfileName'), isTrue);
+
+      final tx = [sampleTx(id: '1', name: 'Ibuprofeno')];
+      final invTurn = toolNames(
+        GeminiService.selectToolsForTurn(
+          userMessage: 'Llena el inventario de 30 pastillas',
+          activeTreatments: tx,
+        ),
+      );
+      expect(invTurn, contains('update_treatment_inventory'));
+
+      final casualTurn = toolNames(
+        GeminiService.selectToolsForTurn(
+          userMessage: 'Hola, ¿cómo estás?',
+          activeTreatments: tx,
+        ),
+      );
+      expect(casualTurn, isNot(contains('update_treatment_inventory')));
+
+      final prompt = GeminiService.buildSystemPrompt(language: 'en');
+      expect(prompt.contains('mismo idioma en el que escribe el usuario'), isTrue);
+    });
+
+    test('create_treatment supports batch targetProfileNames and English prompt localizes dates', () {
+      final createTool = GeminiService.tools.firstWhere(
+        (t) => (t['function'] as Map<String, dynamic>)['name'] == 'create_treatment',
+      );
+      final props = ((createTool['function'] as Map<String, dynamic>)['parameters']
+          as Map<String, dynamic>)['properties'] as Map<String, dynamic>;
+      expect(props.containsKey('targetProfileNames'), isTrue);
+      expect(props['targetProfileNames']['type'], equals('array'));
+
+      final now = DateTime(2026, 10, 16, 12, 0);
+      final tx = Tratamiento(
+        id: 'tx_en',
+        nombreMedicamento: 'Ibuprofen',
+        presentacion: 'Tablets',
+        duracion: '5 days',
+        horaPrimeraDosis: const TimeOfDay(hour: 8, minute: 0),
+        intervaloDosis: const Duration(hours: 8),
+        prescriptionAlarmId: 10,
+        fechaInicioTratamiento: now,
+        fechaFinTratamiento: DateTime(2026, 10, 21, 12, 0),
+      );
+      final enPrompt = GeminiService.buildSystemPrompt(
+        language: 'en',
+        isCaregiverMode: true,
+        activeTreatments: [tx],
+        now: now,
+      );
+      expect(enPrompt.contains('October 21, 2026'), isTrue);
+      expect(enPrompt.contains('targetProfileNames'), isTrue);
+      expect(enPrompt.contains('LANGUAGE RULE (HIGHEST PRIORITY)'), isTrue);
+    });
+
+    test('sanitizeMessagesForNoTools strips tool roles and tool_calls safely', () {
+      final raw = <Map<String, dynamic>>[
+        {'role': 'system', 'content': 'System prompt'},
+        {'role': 'user', 'content': 'Marca la dosis'},
+        {
+          'role': 'assistant',
+          'content': '',
+          'tool_calls': [
+            {'id': 'call_1', 'type': 'function'}
+          ],
+        },
+        {'role': 'tool', 'tool_call_id': 'call_1', 'content': 'ok'},
+        {
+          'role': 'assistant',
+          'content': 'Partial note',
+          'tool_calls': [
+            {'id': 'call_2', 'type': 'function'}
+          ],
+        },
+      ];
+
+      final cleaned = GeminiService.sanitizeMessagesForNoTools(raw);
+      expect(cleaned.any((m) => m['role'] == 'tool'), isFalse);
+      expect(cleaned.any((m) => m.containsKey('tool_calls')), isFalse);
+      expect(cleaned.any((m) => m['role'] == 'assistant' && m['content'] == 'Partial note'), isTrue);
+      expect(cleaned.last['role'], equals('system'));
+      expect(
+        cleaned.last['content'].toString().contains('Do NOT call any tools'),
+        isTrue,
+      );
+
+      final prompt = GeminiService.buildSystemPrompt();
+      expect(prompt.contains('ya figura [Tomada]'), isTrue);
+    });
+
+    test('get_treatment_history routes on demand (even with empty active) and returns chronological history', () {
+      final historyNames = toolNames(
+        GeminiService.selectToolsForTurn(
+          userMessage: '¿Cuál es el primer medicamento recetado en el historial?',
+          activeTreatments: const [],
+        ),
+      );
+      expect(historyNames, contains('get_treatment_history'));
+
+      final hadNames = toolNames(
+        GeminiService.selectToolsForTurn(
+          userMessage: 'Que medicamentos e tenido?',
+          activeTreatments: const [],
+        ),
+      );
+      expect(hadNames, contains('get_treatment_history'));
+
+      final registeredNames = toolNames(
+        GeminiService.selectToolsForTurn(
+          userMessage: 'Que medicamentos e tenido registrados',
+          activeTreatments: const [],
+        ),
+      );
+      expect(registeredNames, contains('get_treatment_history'));
+
+      final casualNames = toolNames(
+        GeminiService.selectToolsForTurn(
+          userMessage: 'Ya me tomé la pastilla',
+          activeTreatments: [sampleTx(id: '1', name: 'Ibuprofeno')],
+        ),
+      );
+      expect(casualNames, isNot(contains('get_treatment_history')));
+
+      final service = GeminiService();
+      final patient = CaregiverProfile(
+        id: 'p_jd',
+        name: 'Juan David',
+        relationship: 'Familiar Vinculado',
+        colorHex: '#4F46E5',
+        isExternalUser: false,
+      );
+      final dolex = Tratamiento(
+        id: 'tx_dolex',
+        nombreMedicamento: 'dolex forte',
+        presentacion: 'Grageas',
+        duracion: '5 días',
+        horaPrimeraDosis: const TimeOfDay(hour: 0, minute: 30),
+        intervaloDosis: const Duration(hours: 8),
+        prescriptionAlarmId: 10,
+        fechaInicioTratamiento: DateTime(2026, 7, 23, 0, 30),
+        fechaFinTratamiento: DateTime(2026, 7, 27, 23, 59),
+        profileId: 'p_jd',
+      );
+      final ibu = Tratamiento(
+        id: 'tx_ibu',
+        nombreMedicamento: 'Ibuprofeno',
+        presentacion: 'Tabletas',
+        duracion: '3 días',
+        horaPrimeraDosis: const TimeOfDay(hour: 8, minute: 0),
+        intervaloDosis: const Duration(hours: 8),
+        prescriptionAlarmId: 11,
+        fechaInicioTratamiento: DateTime(2026, 12, 30, 8, 0),
+        fechaFinTratamiento: DateTime(2027, 1, 2, 23, 59),
+        profileId: 'p_jd',
+      );
+
+      final allHistory = service.executeToolFunction(
+        'get_treatment_history',
+        {},
+        [ibu],
+        allTreatments: [ibu, dolex],
+        allProfiles: [patient],
+      );
+      expect(allHistory.indexOf('dolex forte'), lessThan(allHistory.indexOf('Ibuprofeno')));
+      expect(allHistory.contains('[Paciente: Juan David]'), isTrue);
+
+      final exactDay = service.executeToolFunction(
+        'get_treatment_history',
+        {'fecha': '2026-07-23', 'targetProfileName': 'Juan David'},
+        [ibu],
+        allTreatments: [ibu, dolex],
+        allProfiles: [patient],
+      );
+      expect(exactDay.contains('dolex forte'), isTrue);
+      expect(exactDay.contains('00:30'), isTrue);
+      expect(exactDay.contains('Ibuprofeno'), isFalse);
+
+      final julyMonth = service.executeToolFunction(
+        'get_treatment_history',
+        {'fecha': '2026-07'},
+        [ibu],
+        allTreatments: [ibu, dolex],
+        allProfiles: [patient],
+      );
+      expect(julyMonth.contains('dolex forte'), isTrue);
+      expect(julyMonth.contains('Ibuprofeno'), isFalse);
+    });
+
+    test('buildSystemPrompt differentiates Midi Familia and Midi Pacientes personas', () {
+      final familyPrompt = GeminiService.buildSystemPrompt(
+        isCaregiverMode: true,
+        caregiverModeType: CaregiverModeType.familiar,
+      );
+      expect(familyPrompt.contains('Midi Familia'), isTrue);
+      expect(familyPrompt.contains('Midi Pacientes'), isFalse);
+
+      final patientsPrompt = GeminiService.buildSystemPrompt(
+        isCaregiverMode: true,
+        caregiverModeType: CaregiverModeType.clinico,
+      );
+      expect(patientsPrompt.contains('Midi Pacientes'), isTrue);
+      expect(patientsPrompt.contains('Midi Familia'), isFalse);
     });
   });
 }

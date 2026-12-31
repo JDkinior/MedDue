@@ -18,10 +18,16 @@ import 'package:meditime/core/caregiver_l10n.dart';
 import 'package:meditime/core/l10n_helper.dart';
 import 'package:meditime/core/utils.dart';
 import 'package:meditime/l10n/generated/app_localizations.dart';
-import 'package:meditime/services/notification_service.dart';
+import 'package:meditime/widgets/dose_options_sheet.dart';
 
 class GeneralCaregiverPage extends StatefulWidget {
-  const GeneralCaregiverPage({super.key});
+  final void Function(
+    CaregiverProfile profile,
+    Tratamiento tratamiento,
+    DateTime doseTime,
+  )? onDoseSelected;
+
+  const GeneralCaregiverPage({super.key, this.onDoseSelected});
 
   @override
   State<GeneralCaregiverPage> createState() => _GeneralCaregiverPageState();
@@ -178,7 +184,11 @@ class _GeneralCaregiverPageState extends State<GeneralCaregiverPage> {
               decoration: BoxDecoration(
                 color: palette.surfaceColor,
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: const Color(0xFFC3C6D7).withValues(alpha: 0.3)),
+                border: (palette.showCardBorder || palette.highContrast)
+                    ? Border.all(
+                        color: const Color(0xFFC3C6D7).withValues(alpha: 0.3),
+                      )
+                    : null,
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -204,95 +214,123 @@ color: palette.secondaryTextColor,
 
           return ModernContentFade(
             height: 28,
-            child: ListView(
-              padding: EdgeInsets.only(
-                left: 20.0,
-                right: 20.0,
-                top: 16.0,
-                bottom: isModern ? 100.0 : 16.0,
-              ),
-            children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    l10n?.genCgTitle ?? 'Vista General',
-                    style: TextStyle(
-                      fontSize: 26,
-                      fontWeight: FontWeight.bold,
-                      color: palette.primaryTextColor,
+            child: CustomScrollView(
+              slivers: [
+                SliverPadding(
+                  padding: const EdgeInsets.only(
+                    left: 20.0,
+                    right: 20.0,
+                    top: 16.0,
+                  ),
+                  sliver: SliverToBoxAdapter(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          l10n?.genCgTitle ?? 'Vista General',
+                          style: TextStyle(
+                            fontSize: 26,
+                            fontWeight: FontWeight.bold,
+                            color: palette.primaryTextColor,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          isAnimal
+                              ? (l10n?.genCgSubtitlePets ??
+                                  'Tratamientos de todas las mascotas')
+                              : (l10n?.genCgSubtitlePatients ??
+                                  'Medicamentos de todos los pacientes'),
+                          style: TextStyle(
+                            fontSize: 15,
+                            color: palette.secondaryTextColor,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        datePill,
+                        const SizedBox(height: 16),
+                        _buildCategoryFilter(profiles, palette),
+                        const SizedBox(height: 24),
+                        Text(
+                          _esHoy(_selectedDate)
+                              ? (isAnimal
+                                  ? (l10n?.genCgUpcomingPets ??
+                                      'Próximas dosis (Todas las mascotas)')
+                                  : (l10n?.genCgUpcomingAll ??
+                                      'Próximas dosis (Todos)'))
+                              : (isAnimal
+                                  ? (l10n?.genCgDayPets ??
+                                      'Dosis del día (Todas las mascotas)')
+                                  : (l10n?.genCgDayAll ??
+                                      'Dosis del día (Todos)')),
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                            color: palette.primaryTextColor,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    isAnimal
-                        ? (l10n?.genCgSubtitlePets ??
-                            'Tratamientos de todas las mascotas')
-                        : (l10n?.genCgSubtitlePatients ??
-                            'Medicamentos de todos los pacientes'),
-                    style: TextStyle(
-                      fontSize: 15,
-                      color: palette.secondaryTextColor,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  datePill,
-                  const SizedBox(height: 16),
-                  _buildCategoryFilter(profiles, palette),
-                ],
-              ),
-              const SizedBox(height: 24),
-              
-              Text(
-                _esHoy(_selectedDate)
-                    ? (isAnimal
-                        ? (l10n?.genCgUpcomingPets ??
-                            'Próximas dosis (Todas las mascotas)')
-                        : (l10n?.genCgUpcomingAll ?? 'Próximas dosis (Todos)'))
-                    : (isAnimal
-                        ? (l10n?.genCgDayPets ??
-                            'Dosis del día (Todas las mascotas)')
-                        : (l10n?.genCgDayAll ?? 'Dosis del día (Todos)')),
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: palette.primaryTextColor,
                 ),
-              ),
-              const SizedBox(height: 16),
-
-              if (hoyDosis.isEmpty)
-                Center(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 32.0),
-                    child: Text(
-                      _esHoy(_selectedDate)
-                          ? (isAnimal
-                              ? (l10n?.genCgNoDosesTodayPets ??
-                                  'No hay dosis programadas para hoy en ninguna mascota.')
-                              : (l10n?.genCgNoDosesTodayPatients ??
-                                  'No hay dosis programadas para hoy en ningún paciente.'))
-                          : (isAnimal
-                              ? (l10n?.genCgNoDosesDayPets ??
-                                  'No hay dosis programadas para este día en ninguna mascota.')
-                              : (l10n?.genCgNoDosesDayPatients ??
-                                  'No hay dosis programadas para este día en ningún paciente.')),
-                      style: TextStyle(color: palette.secondaryTextColor),
+                if (hoyDosis.isEmpty)
+                  SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: Padding(
+                      padding: EdgeInsets.only(
+                        left: 20.0,
+                        right: 20.0,
+                        bottom: isModern
+                            ? MediaQuery.paddingOf(context).bottom
+                            : 16.0,
+                      ),
+                      child: Center(
+                        child: EstadoVista(
+                          state: ViewState.empty,
+                          emptyMessage:
+                              _esHoy(_selectedDate)
+                                  ? (isAnimal
+                                      ? (l10n?.genCgNoDosesTodayPets ??
+                                          'No hay dosis programadas para hoy en ninguna mascota.')
+                                      : (l10n?.genCgNoDosesTodayPatients ??
+                                          'No hay dosis programadas para hoy en ningún paciente.'))
+                                  : (isAnimal
+                                      ? (l10n?.genCgNoDosesDayPets ??
+                                          'No hay dosis programadas para este día en ninguna mascota.')
+                                      : (l10n?.genCgNoDosesDayPatients ??
+                                          'No hay dosis programadas para este día en ningún paciente.')),
+                          child: const SizedBox.shrink(),
+                        ),
+                      ),
+                    ),
+                  )
+                else
+                  SliverPadding(
+                    padding: EdgeInsets.only(
+                      left: 20.0,
+                      right: 20.0,
+                      top: 16.0,
+                      bottom: isModern ? 100.0 : 16.0,
+                    ),
+                    sliver: SliverToBoxAdapter(
+                      child: Column(
+                        children: List.generate(hoyDosis.length, (index) {
+                          final dose = hoyDosis[index];
+                          final isFirst = index == 0;
+                          final isLast = index == hoyDosis.length - 1;
+                          return _buildTimelineRow(
+                            dose,
+                            isFirst,
+                            isLast,
+                            palette,
+                          );
+                        }),
+                      ),
                     ),
                   ),
-                )
-              else
-                Column(
-                  children: List.generate(hoyDosis.length, (index) {
-                    final dose = hoyDosis[index];
-                    final isFirst = index == 0;
-                    final isLast = index == hoyDosis.length - 1;
-                    return _buildTimelineRow(dose, isFirst, isLast, palette);
-                  }),
-                ),
-            ],
-          ),
-        );
+              ],
+            ),
+          );
       },
       ),
     );
@@ -333,9 +371,13 @@ color: palette.secondaryTextColor,
                 color: isSelected ? palette.primaryColor : palette.secondaryTextColor,
                 fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
               ),
-              side: BorderSide(
-                color: isSelected ? palette.primaryColor : palette.borderColor,
-              ),
+              side: (palette.showCardBorder || palette.highContrast)
+                  ? BorderSide(
+                      color: isSelected
+                          ? palette.primaryColor
+                          : palette.borderColor,
+                    )
+                  : BorderSide.none,
             ),
           );
         }).toList(),
@@ -427,26 +469,89 @@ color: palette.secondaryTextColor,
     final CaregiverProfile profile = doseInfo['profile'];
     final DateTime doseTime = doseInfo['doseTime'];
     final DoseStatus status = doseInfo['status'];
-    
+
     final bool isCompleted = status == DoseStatus.tomada;
     final bool isOmitted = status == DoseStatus.omitida;
-    final bool isSkipped = status == DoseStatus.aplazada;
-    final bool isNotified = status == DoseStatus.notificada;
-    final bool isPast = doseTime.isBefore(DateTime.now()) && !isCompleted && !isOmitted;
-    
-    Color statusColor;
+    final bool isDeferred = status == DoseStatus.aplazada;
+    final bool isNotifiedOrPast =
+        status == DoseStatus.notificada ||
+        (status == DoseStatus.pendiente && doseTime.isBefore(DateTime.now()));
+
+    final Color? accentStatusColor;
+    final Widget nodeWidget;
     if (isCompleted) {
-      statusColor = AppTheme.successColor;
+      accentStatusColor = AppTheme.successColor;
+      nodeWidget = Container(
+        width: 22,
+        height: 22,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: accentStatusColor,
+        ),
+        child: const AppIcon(
+          icon: HugeIcons.strokeRoundedTick02,
+          color: Colors.white,
+          size: 14,
+        ),
+      );
     } else if (isOmitted) {
-      statusColor = Colors.grey;
-    } else if (isPast || isSkipped) {
-      statusColor = Colors.orange;
-    } else if (isNotified) {
-      statusColor = palette.primaryColor;
+      accentStatusColor = AppTheme.errorColor;
+      nodeWidget = Container(
+        width: 22,
+        height: 22,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: accentStatusColor,
+        ),
+        child: const AppIcon(
+          icon: HugeIcons.strokeRoundedCancel01,
+          color: Colors.white,
+          size: 14,
+        ),
+      );
+    } else if (isDeferred) {
+      accentStatusColor = Colors.orange;
+      nodeWidget = Container(
+        width: 22,
+        height: 22,
+        decoration: const BoxDecoration(
+          shape: BoxShape.circle,
+          color: Colors.orange,
+        ),
+        child: const AppIcon(
+          icon: HugeIcons.strokeRoundedClock02,
+          color: Colors.white,
+          size: 14,
+        ),
+      );
+    } else if (isNotifiedOrPast) {
+      accentStatusColor = Colors.amber;
+      nodeWidget = Container(
+        width: 22,
+        height: 22,
+        decoration: const BoxDecoration(
+          shape: BoxShape.circle,
+          color: Colors.amber,
+        ),
+        child: const AppIcon(
+          icon: HugeIcons.strokeRoundedNotification01,
+          color: Colors.white,
+          size: 14,
+        ),
+      );
     } else {
-      statusColor = const Color(0xFFC3C6D7);
+      accentStatusColor = null;
+      nodeWidget = Container(
+        width: 22,
+        height: 22,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: Colors.white,
+          border: Border.all(color: const Color(0xFFC3C6D7), width: 2),
+        ),
+      );
     }
-    
+
     final patientColor = Color(int.parse(profile.colorHex.replaceFirst('#', 'FF'), radix: 16));
 
     return IntrinsicHeight(
@@ -480,7 +585,7 @@ color: palette.secondaryTextColor,
           ),
           const SizedBox(width: 12),
           SizedBox(
-            width: 20,
+            width: 24,
             child: Column(
               children: [
                 Container(
@@ -488,18 +593,7 @@ color: palette.secondaryTextColor,
                   height: 20,
                   color: isFirst ? Colors.transparent : palette.borderColor,
                 ),
-                Container(
-                  width: 16,
-                  height: 16,
-                  decoration: BoxDecoration(
-                    color: statusColor,
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: isCompleted ? statusColor : Colors.white,
-                      width: 2,
-                    ),
-                  ),
-                ),
+                nodeWidget,
                 Expanded(
                   child: Container(
                     width: 2,
@@ -513,93 +607,185 @@ color: palette.secondaryTextColor,
           Expanded(
             child: Padding(
               padding: const EdgeInsets.only(bottom: 24.0),
-              child: GestureDetector(
-                onTap: () {
-                  if (status == DoseStatus.pendiente || status == DoseStatus.notificada || status == DoseStatus.aplazada) {
-                    _showMarkAsTakenDialog(context, tratamiento, profile, doseTime);
-                  }
-                },
-                child: Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: isCompleted ? AppTheme.successColor.withValues(alpha: 0.05) : palette.cardColor,
-                    borderRadius: BorderRadius.circular(16),
-                    border: (context.watch<PreferenceNotifier>().showCardBorder || context.watch<PreferenceNotifier>().highContrast)
-                        ? Border.all(color: isCompleted ? AppTheme.successColor.withValues(alpha: 0.3) : palette.borderColor)
-                        : null,
-                    boxShadow: palette.cardShadow,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        tratamiento.nombreMedicamento,
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          color: isCompleted ? AppTheme.successColor : palette.primaryTextColor,
-                          decoration: isOmitted ? TextDecoration.lineThrough : null,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        AppLocalizations.of(context)?.genCgDoseLine(
-                              tratamiento.dosisPorToma,
-                              AppUtils.localizePresentation(
-                                context,
-                                tratamiento.presentacion,
-                              ),
-                            ) ??
-                            'Dosis: ${tratamiento.dosisPorToma} ${tratamiento.presentacion}',
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: palette.secondaryTextColor,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: patientColor.withValues(alpha: 0.05),
-                              borderRadius: BorderRadius.circular(4),
-                              border: Border.all(color: patientColor.withValues(alpha: 0.2)),
+              child: Container(
+                decoration: BoxDecoration(
+                  color:
+                      accentStatusColor != null
+                          ? accentStatusColor.withValues(alpha: 0.06)
+                          : palette.cardColor,
+                  borderRadius: BorderRadius.circular(16),
+                  border:
+                      (context.watch<PreferenceNotifier>().showCardBorder ||
+                              context.watch<PreferenceNotifier>().highContrast)
+                          ? Border.all(
+                            color:
+                                accentStatusColor != null
+                                    ? accentStatusColor.withValues(alpha: 0.3)
+                                    : palette.borderColor,
+                          )
+                          : null,
+                  boxShadow: palette.cardShadow,
+                ),
+                child: Material(
+                  type: MaterialType.transparency,
+                  child: IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(
+                          child: InkWell(
+                            onTap: () {
+                              if (widget.onDoseSelected != null) {
+                                widget.onDoseSelected!(
+                                  profile,
+                                  tratamiento,
+                                  doseTime,
+                                );
+                              } else {
+                                final userId =
+                                    context.read<AuthService>().currentUser?.uid;
+                                context
+                                    .read<CaregiverNotifier>()
+                                    .setActiveProfileId(profile.id, userId);
+                              }
+                            },
+                            borderRadius: const BorderRadius.horizontal(
+                              left: Radius.circular(16),
                             ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                AppIcon(icon: HugeIcons.strokeRoundedUser, size: 12, color: patientColor),
-                                const SizedBox(width: 4),
-                                Text(
-                                  _shortenName(profile.name),
-                                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: patientColor),
-                                ),
-                              ],
+                            child: Padding(
+                              padding: const EdgeInsets.only(
+                                left: 16,
+                                top: 16,
+                                bottom: 16,
+                                right: 8,
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    tratamiento.nombreMedicamento,
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.bold,
+                                      color:
+                                          accentStatusColor ??
+                                          palette.primaryTextColor,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    AppLocalizations.of(context)?.genCgDoseLine(
+                                          tratamiento.dosisPorToma,
+                                          AppUtils.localizePresentation(
+                                            context,
+                                            tratamiento.presentacion,
+                                          ),
+                                        ) ??
+                                        'Dosis: ${tratamiento.dosisPorToma} ${tratamiento.presentacion}',
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      color: palette.secondaryTextColor,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 12),
+                                  Wrap(
+                                    spacing: 8,
+                                    runSpacing: 8,
+                                    children: [
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 6,
+                                          vertical: 2,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: patientColor.withValues(
+                                            alpha: 0.05,
+                                          ),
+                                          borderRadius: BorderRadius.circular(
+                                            4,
+                                          ),
+                                          border: (palette.showCardBorder ||
+                                                  palette.highContrast)
+                                              ? Border.all(
+                                                  color: patientColor.withValues(
+                                                    alpha: 0.2,
+                                                  ),
+                                                )
+                                              : null,
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            AppIcon(
+                                              icon: HugeIcons.strokeRoundedUser,
+                                              size: 12,
+                                              color: patientColor,
+                                            ),
+                                            const SizedBox(width: 4),
+                                            Text(
+                                              _shortenName(profile.name),
+                                              style: TextStyle(
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.bold,
+                                                color: patientColor,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      if (profile.roomNumber != null)
+                                        _buildBadge(
+                                          palette,
+                                          HugeIcons.strokeRoundedBed,
+                                          AppLocalizations.of(context)
+                                                  ?.chatBannerRoomShort(
+                                                    profile.roomNumber!,
+                                                  ) ??
+                                              'Hab: ${profile.roomNumber}',
+                                        ),
+                                      if (profile.bloodType != null)
+                                        _buildBadge(
+                                          palette,
+                                          HugeIcons.strokeRoundedBloodType,
+                                          CaregiverL10n.bloodType(
+                                            AppLocalizations.of(context),
+                                            profile.bloodType!,
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
-                          if (profile.roomNumber != null)
-                            _buildBadge(
-                              palette,
-                              HugeIcons.strokeRoundedBed,
-                              AppLocalizations.of(context)
-                                      ?.chatBannerRoomShort(profile.roomNumber!) ??
-                                  'Hab: ${profile.roomNumber}',
+                        ),
+                        InkWell(
+                          onTap:
+                              () => showDoseOptionsSheet(
+                                context,
+                                tratamiento: tratamiento,
+                                doseTime: doseTime,
+                                status: status,
+                                profile: profile,
+                              ),
+                          borderRadius: const BorderRadius.horizontal(
+                            right: Radius.circular(16),
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.only(
+                              left: 6.0,
+                              right: 14.0,
                             ),
-                          if (profile.bloodType != null)
-                            _buildBadge(
-                              palette,
-                              HugeIcons.strokeRoundedBloodType,
-                              CaregiverL10n.bloodType(
-                                AppLocalizations.of(context),
-                                profile.bloodType!,
+                            child: Center(
+                              child: AppIcon(
+                                icon: HugeIcons.strokeRoundedMoreVertical,
+                                color: palette.secondaryTextColor,
                               ),
                             ),
-                        ],
-                      ),
-                    ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -616,7 +802,9 @@ color: palette.secondaryTextColor,
       decoration: BoxDecoration(
         color: palette.primaryColor.withValues(alpha: 0.05),
         borderRadius: BorderRadius.circular(4),
-        border: Border.all(color: palette.primaryColor.withValues(alpha: 0.2)),
+        border: (palette.showCardBorder || palette.highContrast)
+            ? Border.all(color: palette.primaryColor.withValues(alpha: 0.2))
+            : null,
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -626,71 +814,6 @@ color: palette.secondaryTextColor,
           Text(text, style: TextStyle(fontSize: 11, color: palette.primaryColor, fontWeight: FontWeight.w600)),
         ],
       ),
-    );
-  }
-
-  void _showMarkAsTakenDialog(BuildContext context, Tratamiento tratamiento, CaregiverProfile profile, DateTime doseTime) {
-    final l10n = AppLocalizations.of(context);
-    showDialog(
-      context: context,
-      builder: (ctx) {
-        return AlertDialog(
-          title: Text(l10n?.genCgConfirmDoseTitle ?? 'Confirmar dosis'),
-          content: Text(
-            l10n?.genCgConfirmDoseBody(
-                  tratamiento.nombreMedicamento,
-                  profile.name,
-                ) ??
-                '¿Marcar la dosis de ${tratamiento.nombreMedicamento} de ${profile.name} como tomada?',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: Text(l10n?.commonCancel ?? 'Cancelar'),
-            ),
-            ElevatedButton(
-              onPressed: () async {
-                Navigator.pop(ctx);
-                final authService = context.read<AuthService>();
-                final firestoreService = context.read<FirestoreService>();
-                if (authService.currentUser != null) {
-                  final uid = authService.currentUser!.uid;
-                  await firestoreService.updateDoseStatus(
-                    uid,
-                    tratamiento.id,
-                    doseTime,
-                    DoseStatus.tomada,
-                    profile,
-                  );
-                  await NotificationService.cancelSnoozeForTreatment(
-                    prescriptionAlarmId: tratamiento.prescriptionAlarmId,
-                    docId: tratamiento.id,
-                    doseTime: doseTime,
-                  );
-                  await NotificationService.rescheduleNextPendingDose(
-                    tratamiento,
-                    uid,
-                    profile,
-                  );
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          l10n?.genCgDoseMarkedTaken ??
-                              'Dosis marcada como tomada.',
-                        ),
-                      ),
-                    );
-                  }
-                }
-              },
-              child: Text(
-                l10n?.genCgMarkAsTakenBtn ?? 'Marcar como tomada',
-              ),
-            ),
-          ],
-        );
-      }
     );
   }
 }

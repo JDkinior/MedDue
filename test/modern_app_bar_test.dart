@@ -225,6 +225,63 @@ void main() {
       expect(capsuleFinder, findsWidgets);
     });
 
+    testWidgets('keepTitleOnScroll keeps title visible and interactive while encapsulating controls', (tester) async {
+      int tapCount = 0;
+
+      await tester.pumpWidget(
+        buildTestWidget(
+          child: Scaffold(
+            appBar: ModernAppBar(
+              encapsulateOnScroll: true,
+              keepTitleOnScroll: true,
+              child: AppBar(
+                leading: IconButton(
+                  icon: const Icon(Icons.menu),
+                  onPressed: () {},
+                ),
+                title: TextButton(
+                  onPressed: () => tapCount++,
+                  child: const Text('Mi Perfil'),
+                ),
+                actions: [
+                  IconButton(
+                    icon: const Icon(Icons.face),
+                    onPressed: () {},
+                  ),
+                ],
+              ),
+            ),
+            body: ListView.builder(
+              itemCount: 50,
+              itemBuilder: (context, index) => ListTile(title: Text('Item $index')),
+            ),
+          ),
+        ),
+      );
+
+      // Scroll the list
+      await tester.drag(find.text('Item 0'), const Offset(0, -200));
+      await tester.pumpAndSettle();
+
+      // Leading/actions are still encapsulated into shadowed capsules
+      final capsuleFinder = find.byWidgetPredicate(
+        (w) => w is Container && w.decoration is BoxDecoration && ((w.decoration as BoxDecoration).boxShadow?.isNotEmpty ?? false),
+      );
+      expect(capsuleFinder, findsWidgets);
+
+      // Title is NOT faded out by an Opacity ancestor
+      final fadedAncestors = find.ancestor(
+        of: find.text('Mi Perfil'),
+        matching: find.byWidgetPredicate((w) => w is Opacity && w.opacity < 1.0),
+      );
+      expect(fadedAncestors, findsNothing);
+
+      // Title remains tappable after scrolling
+      await tester.tap(find.text('Mi Perfil'));
+      await tester.pump();
+      expect(tapCount, 1);
+    });
+
     testWidgets('reserved control space keeps toolbar icons aligned', (tester) async {
       final encapsulate = ValueNotifier(true);
       addTearDown(encapsulate.dispose);

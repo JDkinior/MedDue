@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:meditime/core/l10n_helper.dart';
+import 'package:meditime/core/utils.dart';
 import 'package:meditime/models/tratamiento.dart';
 import 'package:meditime/models/caregiver_profile.dart';
 import 'package:meditime/services/firestore_service.dart';
@@ -262,6 +263,13 @@ void alarmCallbackLogic(int id, Map<String, dynamic> params) async {
       );
     }
 
+    // Construcción de idioma y presentación localizada (disponible tanto para
+    // alertas de seguimiento como para la notificación principal).
+    final langCode = await preferenceService.getLanguageCode(reload: false);
+    final l10n = resolveAppLocalizations(langCode);
+    final localizedPresentation =
+        AppUtils.localizePresentationWithL10n(l10n, presentacion);
+
     // 4.4 Si es una verificación de seguimiento ("dosis no marcada por familiar"),
     // comprobamos tanto local como en Firestore (si está online) antes de alertar al cuidador.
     if (isMissedCheck) {
@@ -322,18 +330,28 @@ void alarmCallbackLogic(int id, Map<String, dynamic> params) async {
       final nombreDisplay =
           (pacienteNombre != null && pacienteNombre.isNotEmpty)
               ? pacienteNombre
-              : (isAnimalParam ? 'tu mascota' : 'Tu familiar');
+              : (isAnimalParam
+                  ? l10n.notifMissedDefaultPet
+                  : l10n.notifMissedDefaultFamily);
       final followUpId = (notificationId ^ 0x4D495353) & 0x7FFFFFFF;
       final followUpTitle = isAnimalParam
-          ? '⚠️ Dosis pendiente para $nombreDisplay'
-          : '⚠️ $nombreDisplay aún no ha marcado su dosis';
+          ? l10n.notifMissedAnimalTitle(nombreDisplay)
+          : l10n.notifMissedHumanTitle(nombreDisplay);
       final followUpBody = isAnimalParam
-          ? 'Pasaron $missedDelayMinutes min desde las $horaFormateada '
-              '($nombreMedicamento • $dosisPorToma $presentacion). '
-              'Confirma si ya se le administró.'
-          : 'Pasaron $missedDelayMinutes min desde las $horaFormateada '
-              '($nombreMedicamento • $dosisPorToma $presentacion). '
-              'Puedes marcarla o avisarle.';
+          ? l10n.notifMissedAnimalBody(
+              missedDelayMinutes,
+              horaFormateada,
+              nombreMedicamento,
+              '$dosisPorToma',
+              localizedPresentation,
+            )
+          : l10n.notifMissedHumanBody(
+              missedDelayMinutes,
+              horaFormateada,
+              nombreMedicamento,
+              '$dosisPorToma',
+              localizedPresentation,
+            );
 
       await NotificationService.showActiveNotification(
         id: followUpId,
@@ -347,8 +365,6 @@ void alarmCallbackLogic(int id, Map<String, dynamic> params) async {
     }
 
     // Construcción de textos de notificación (respetando idioma, privacidad e includeLocation)
-    final langCode = await preferenceService.getLanguageCode(reload: false);
-    final l10n = resolveAppLocalizations(langCode);
     final includeLocation = isAnimalParam
         ? await preferenceService.getAnimalIncludeLocation(reload: false)
         : await preferenceService.getCaregiverIncludeLocation(reload: false);
@@ -366,7 +382,8 @@ void alarmCallbackLogic(int id, Map<String, dynamic> params) async {
       notificationTitle =
           l10n.alarmNotificationTitlePatient(nombreMedicamento, pacienteNombre);
 
-      String body = l10n.alarmNotificationBodyDose('$dosisPorToma', presentacion);
+      String body =
+          l10n.alarmNotificationBodyDose('$dosisPorToma', localizedPresentation);
 
       if (includeLocation) {
         if (habitacion != null && habitacion.isNotEmpty) {
@@ -510,8 +527,8 @@ void alarmCallbackLogic(int id, Map<String, dynamic> params) async {
             alarmId: missedCheckAlarmId,
             params: missedParams,
             rescheduleOnReboot: true,
-            fallbackTitle: '⚠️ Dosis pendiente: $nombreMedicamento',
-            fallbackBody: 'Confirma si ya se administró la dosis.',
+            fallbackTitle: l10n.notifMissedFallbackTitle(nombreMedicamento),
+            fallbackBody: l10n.notifMissedFallbackBody,
             fallbackPayload:
                 'active_notification|$userId|$docId|${effectiveDoseTime.toIso8601String()}|$profileId',
           );
@@ -573,13 +590,20 @@ void alarmCallbackLogic(int id, Map<String, dynamic> params) async {
 
     // FALLBACK DE EMERGENCIA: Mostrar notificación básica y asegurar siguiente alarma
     try {
+      String emergencyLang = 'system';
+      try {
+        emergencyLang =
+            await PreferenceService().getLanguageCode(reload: false);
+      } catch (_) {}
+      final emergencyL10n = resolveAppLocalizations(emergencyLang);
       final notificationId = (params['currentNotificationId'] as int?) ?? Random().nextInt(100000);
-      final nombreMedicamento = (params['nombreMedicamento'] as String?) ?? 'Medicamento';
+      final nombreMedicamento = (params['nombreMedicamento'] as String?) ??
+          emergencyL10n.notifFallbackMedName;
 
       await NotificationService.showSimpleNotification(
         id: notificationId,
-        title: 'Hora de tomar: $nombreMedicamento',
-        body: 'Confirma tu dosis en la aplicación.',
+        title: emergencyL10n.alarmNotificationTitle(nombreMedicamento),
+        body: emergencyL10n.notifEmergencyBody,
       );
       await _reprogramarSiguienteDosisOffline(params, PreferenceService());
       debugPrint("Notificación de emergencia mostrada y siguiente alarma asegurada");

@@ -9,6 +9,7 @@ class ChatFollowUpSuggester {
     required String lastAssistantMessage,
     required bool isAnimalMode,
     required bool isCaregiverMode,
+    bool isFamilyCaregiver = false,
     String? activeProfileName,
     bool hasPrescriptionCard = false,
     bool hasAdherenceChart = false,
@@ -215,6 +216,24 @@ class ChatFollowUpSuggester {
     }
 
     if (isCaregiverMode) {
+      if (isFamilyCaregiver) {
+        if (isEn) {
+          return const <String>[
+            'Today\'s family doses',
+            'Tips for home care routine',
+          ];
+        }
+        if (isPt) {
+          return const <String>[
+            'Doses de hoje da família',
+            'Dicas para rotina em casa',
+          ];
+        }
+        return const <String>[
+          'Dosis de hoy de mi familia',
+          'Consejos para el cuidado en casa',
+        ];
+      }
       if (isEn) {
         return const <String>[
           'Today\'s doses by patient',

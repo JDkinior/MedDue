@@ -741,7 +741,11 @@ size: 22,
                 decoration: BoxDecoration(
                   color: palette.primaryColor.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: palette.primaryColor.withValues(alpha: 0.3)),
+                  border: (palette.showCardBorder || palette.highContrast)
+                      ? Border.all(
+                          color: palette.primaryColor.withValues(alpha: 0.3),
+                        )
+                      : null,
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -1046,9 +1050,11 @@ color: palette.primaryColor,
                   decoration: BoxDecoration(
                     color: palette.primaryColor.withValues(alpha: 0.08),
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: palette.primaryColor.withValues(alpha: 0.2),
-                    ),
+                    border: (palette.showCardBorder || palette.highContrast)
+                        ? Border.all(
+                            color: palette.primaryColor.withValues(alpha: 0.2),
+                          )
+                        : null,
                   ),
                   child: Row(
                     children: [

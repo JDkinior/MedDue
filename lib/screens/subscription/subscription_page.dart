@@ -625,6 +625,8 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
     final textPrimary = isDark ? Colors.white : const Color(0xFF0F172A);
     final textSecondary =
         isDark ? const Color(0xFFCBD5E1) : const Color(0xFF334155);
+    final pref = context.watch<PreferenceNotifier>();
+    final showBorders = pref.showCardBorder || pref.highContrast;
 
     return AnimatedSwitcher(
       duration: const Duration(milliseconds: 180),
@@ -636,9 +638,13 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
         decoration: BoxDecoration(
           color: isDark ? const Color(0xFF111622) : Colors.white,
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(
-            color: isDark ? const Color(0xFF1F2739) : const Color(0xFFE6EBF2),
-          ),
+          border: showBorders
+              ? Border.all(
+                  color: isDark
+                      ? const Color(0xFF1F2739)
+                      : const Color(0xFFE6EBF2),
+                )
+              : null,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -697,6 +703,9 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
       _ => l10n?.subOrgHintFamily ?? 'Nombre de tu familia (opcional)',
     };
 
+    final pref = context.watch<PreferenceNotifier>();
+    final showBorders = pref.showCardBorder || pref.highContrast;
+
     return TextField(
       controller: _orgNameController,
       style: TextStyle(
@@ -713,15 +722,23 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
         fillColor: isDark ? const Color(0xFF111622) : Colors.white,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide(
-            color: isDark ? const Color(0xFF1F2739) : const Color(0xFFE6EBF2),
-          ),
+          borderSide: showBorders
+              ? BorderSide(
+                  color: isDark
+                      ? const Color(0xFF1F2739)
+                      : const Color(0xFFE6EBF2),
+                )
+              : BorderSide.none,
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide(
-            color: isDark ? const Color(0xFF1F2739) : const Color(0xFFE6EBF2),
-          ),
+          borderSide: showBorders
+              ? BorderSide(
+                  color: isDark
+                      ? const Color(0xFF1F2739)
+                      : const Color(0xFFE6EBF2),
+                )
+              : BorderSide.none,
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
@@ -830,6 +847,8 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
         ? (l10n?.subValidUntil(formattedDate) ?? 'Válida hasta el $formattedDate')
         : (l10n?.subActiveSubscription ?? 'Suscripción activa');
     final usedSeats = 1 + subNotifier.members.length;
+    final pref = context.watch<PreferenceNotifier>();
+    final showBorders = pref.showCardBorder || pref.highContrast;
     final textPrimary = isDark ? Colors.white : const Color(0xFF0F172A);
     final textSecondary =
         isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
@@ -933,11 +952,13 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
               decoration: BoxDecoration(
                 color: isDark ? const Color(0xFF111622) : Colors.white,
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(
-                  color: isDark
-                      ? const Color(0xFF1F2739)
-                      : const Color(0xFFE6EBF2),
-                ),
+                border: showBorders
+                    ? Border.all(
+                        color: isDark
+                            ? const Color(0xFF1F2739)
+                            : const Color(0xFFE6EBF2),
+                      )
+                    : null,
               ),
               child: Row(
                 children: [
@@ -1003,11 +1024,13 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
             decoration: BoxDecoration(
               color: isDark ? const Color(0xFF111622) : Colors.white,
               borderRadius: BorderRadius.circular(18),
-              border: Border.all(
-                color: isDark
-                    ? const Color(0xFF1F2739)
-                    : const Color(0xFFE6EBF2),
-              ),
+              border: showBorders
+                  ? Border.all(
+                      color: isDark
+                          ? const Color(0xFF1F2739)
+                          : const Color(0xFFE6EBF2),
+                    )
+                  : null,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1083,9 +1106,14 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                   ),
                   style: OutlinedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 13),
-                    side: BorderSide(
-                      color: AppTheme.errorColor.withValues(alpha: 0.45),
-                    ),
+                    backgroundColor: showBorders
+                        ? null
+                        : AppTheme.errorColor.withValues(alpha: 0.10),
+                    side: showBorders
+                        ? BorderSide(
+                            color: AppTheme.errorColor.withValues(alpha: 0.45),
+                          )
+                        : BorderSide.none,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14),
                     ),
@@ -1105,11 +1133,16 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
             },
             style: OutlinedButton.styleFrom(
               padding: const EdgeInsets.symmetric(vertical: 14),
-              side: BorderSide(
-                color: isDark
-                    ? const Color(0xFF2D384F)
-                    : const Color(0xFFD6DEE9),
-              ),
+              backgroundColor: showBorders
+                  ? null
+                  : (isDark ? const Color(0xFF111622) : Colors.white),
+              side: showBorders
+                  ? BorderSide(
+                      color: isDark
+                          ? const Color(0xFF2D384F)
+                          : const Color(0xFFD6DEE9),
+                    )
+                  : BorderSide.none,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14),
               ),

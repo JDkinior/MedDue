@@ -129,6 +129,15 @@ class AppUtils {
   ) {
     final l10n = AppLocalizations.of(context);
     if (l10n == null) return presentation;
+    return localizePresentationWithL10n(l10n, presentation);
+  }
+
+  /// Localizes a medication presentation using an [AppLocalizations] instance
+  /// (safe for background isolates, notifications, and services without a BuildContext).
+  static String localizePresentationWithL10n(
+    AppLocalizations l10n,
+    String presentation,
+  ) {
     switch (presentation.toLowerCase().trim()) {
       case 'comprimidos':
         return l10n.presentationComprimidos;

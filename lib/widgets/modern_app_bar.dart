@@ -34,6 +34,11 @@ class ModernAppBar extends StatefulWidget implements PreferredSizeWidget {
   /// con sombra y fondo de cristal / superficie, siguiendo la estética Samsung One UI.
   final bool encapsulateOnScroll;
 
+  /// Si es true junto con [encapsulateOnScroll], el título permanece visible
+  /// e interactivo en lugar de desvanecerse al hacer scroll (útil para selectores
+  /// persistentes como la cápsula de "Mi Perfil").
+  final bool keepTitleOnScroll;
+
   /// Conserva el espacio de las cápsulas aunque el efecto esté desactivado.
   final bool reserveControlSpace;
 
@@ -52,6 +57,7 @@ class ModernAppBar extends StatefulWidget implements PreferredSizeWidget {
     this.useGlass = false,
     this.showGlassBorder = true,
     this.encapsulateOnScroll = false,
+    this.keepTitleOnScroll = false,
     this.reserveControlSpace = false,
     this.scrollProgress,
     this.fadeTitleInPlace = false,
@@ -230,7 +236,7 @@ class _ModernAppBarState extends State<ModernAppBar> {
     List<Widget>? actions = bar.actions;
     Widget? title = bar.title;
 
-    if (widget.encapsulateOnScroll) {
+    if (widget.encapsulateOnScroll && !widget.keepTitleOnScroll) {
       if (title != null) {
         title = ValueListenableBuilder<double>(
           valueListenable: _effectiveScrollProgress,

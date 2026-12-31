@@ -443,7 +443,7 @@ class _OptionChip extends StatelessWidget {
                 ? palette.primaryColor.withValues(alpha: 0.12)
                 : palette.backgroundColor,
             borderRadius: BorderRadius.circular(14),
-            border: isSelected
+            border: (isSelected && (palette.showCardBorder || palette.highContrast))
                 ? Border.all(color: palette.primaryColor, width: 1.5)
                 : AppTheme.cardBorderOf(context),
           ),
@@ -518,7 +518,7 @@ class _VoiceTile extends StatelessWidget {
               ? palette.primaryColor.withValues(alpha: 0.10)
               : palette.cardColor,
           borderRadius: BorderRadius.circular(16),
-          border: isSelected
+          border: (isSelected && (palette.showCardBorder || palette.highContrast))
               ? Border.all(color: palette.primaryColor, width: 1.5)
               : AppTheme.cardBorderOf(context),
         ),

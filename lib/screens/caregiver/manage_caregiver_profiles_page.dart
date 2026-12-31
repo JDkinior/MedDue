@@ -238,7 +238,12 @@ class _ManageCaregiverProfilesPageState extends State<ManageCaregiverProfilesPag
                     end: Alignment.bottomRight,
                   ),
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: AppTheme.primaryColor.withValues(alpha: 0.2)),
+                  border: (AppTheme.of(context).showCardBorder ||
+                          AppTheme.of(context).highContrast)
+                      ? Border.all(
+                          color: AppTheme.primaryColor.withValues(alpha: 0.2),
+                        )
+                      : null,
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -369,7 +374,14 @@ color: AppTheme.secondaryTextColor.withValues(alpha: 0.5),
                         ),
                         style: OutlinedButton.styleFrom(
                           foregroundColor: AppTheme.primaryColor,
-                          side: BorderSide(color: AppTheme.primaryColor),
+                          backgroundColor: (AppTheme.of(context).showCardBorder ||
+                                  AppTheme.of(context).highContrast)
+                              ? null
+                              : AppTheme.primaryColor.withValues(alpha: 0.10),
+                          side: (AppTheme.of(context).showCardBorder ||
+                                  AppTheme.of(context).highContrast)
+                              ? BorderSide(color: AppTheme.primaryColor)
+                              : BorderSide.none,
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                         ),
                       ),
@@ -569,7 +581,10 @@ color: AppTheme.secondaryTextColor.withValues(alpha: 0.5),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: color.withValues(alpha: 0.2)),
+        border: (AppTheme.of(context).showCardBorder ||
+                AppTheme.of(context).highContrast)
+            ? Border.all(color: color.withValues(alpha: 0.2))
+            : null,
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

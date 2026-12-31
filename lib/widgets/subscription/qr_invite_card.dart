@@ -903,6 +903,8 @@ class _TeamAccessSheetState extends State<TeamAccessSheet> {
     final l10n = AppLocalizations.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final sub = context.watch<SubscriptionNotifier>();
+    final pref = context.watch<PreferenceNotifier>();
+    final showBorders = pref.showCardBorder || pref.highContrast;
     final plan = sub.activePlan;
     final inviteCode = sub.inviteCode ?? 'MD-PRO-TEAM';
     final inviteLink = SubscriptionService.buildInviteLink(inviteCode);
@@ -1031,9 +1033,11 @@ class _TeamAccessSheetState extends State<TeamAccessSheet> {
                     color: (isDark ? Colors.white : plan.accentColor)
                         .withValues(alpha: isDark ? 0.05 : 0.06),
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: plan.accentColor.withValues(alpha: 0.2),
-                    ),
+                    border: showBorders
+                        ? Border.all(
+                            color: plan.accentColor.withValues(alpha: 0.2),
+                          )
+                        : null,
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -1098,11 +1102,13 @@ class _TeamAccessSheetState extends State<TeamAccessSheet> {
                           ? const Color(0xFF1E293B).withValues(alpha: 0.6)
                           : const Color(0xFFF8FAFC),
                       borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: isDark
-                            ? const Color(0xFF334155)
-                            : const Color(0xFFE2E8F0),
-                      ),
+                      border: showBorders
+                          ? Border.all(
+                              color: isDark
+                                  ? const Color(0xFF334155)
+                                  : const Color(0xFFE2E8F0),
+                            )
+                          : null,
                     ),
                     child: Text(
                       plan.canUseCaregiverMode
@@ -1132,11 +1138,13 @@ class _TeamAccessSheetState extends State<TeamAccessSheet> {
                             ? const Color(0xFF1E293B)
                             : const Color(0xFFF8FAFC),
                         borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
-                          color: isDark
-                              ? const Color(0xFF334155)
-                              : const Color(0xFFE2E8F0),
-                        ),
+                        border: showBorders
+                            ? Border.all(
+                                color: isDark
+                                    ? const Color(0xFF334155)
+                                    : const Color(0xFFE2E8F0),
+                              )
+                            : null,
                       ),
                       child: Row(
                         children: [
@@ -1319,11 +1327,13 @@ class _TeamAccessSheetState extends State<TeamAccessSheet> {
                         ? const Color(0xFF1E293B)
                         : const Color(0xFFF1F5F9),
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: isDark
-                          ? const Color(0xFF334155)
-                          : const Color(0xFFE2E8F0),
-                    ),
+                    border: showBorders
+                        ? Border.all(
+                            color: isDark
+                                ? const Color(0xFF334155)
+                                : const Color(0xFFE2E8F0),
+                          )
+                        : null,
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1392,11 +1402,16 @@ class _TeamAccessSheetState extends State<TeamAccessSheet> {
                               style: OutlinedButton.styleFrom(
                                 padding:
                                     const EdgeInsets.symmetric(vertical: 10),
-                                side: BorderSide(
-                                  color: isDark
-                                      ? const Color(0xFF475569)
-                                      : const Color(0xFFCBD5E1),
-                                ),
+                                backgroundColor: isDark
+                                    ? Colors.white.withValues(alpha: 0.06)
+                                    : Colors.black.withValues(alpha: 0.05),
+                                side: showBorders
+                                    ? BorderSide(
+                                        color: isDark
+                                            ? const Color(0xFF475569)
+                                            : const Color(0xFFCBD5E1),
+                                      )
+                                    : BorderSide.none,
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(12),
                                 ),
@@ -1437,10 +1452,14 @@ class _TeamAccessSheetState extends State<TeamAccessSheet> {
                               style: OutlinedButton.styleFrom(
                                 padding:
                                     const EdgeInsets.symmetric(vertical: 10),
-                                side: BorderSide(
-                                  color:
-                                      plan.accentColor.withValues(alpha: 0.45),
-                                ),
+                                backgroundColor:
+                                    plan.accentColor.withValues(alpha: 0.12),
+                                side: showBorders
+                                    ? BorderSide(
+                                        color: plan.accentColor
+                                            .withValues(alpha: 0.45),
+                                      )
+                                    : BorderSide.none,
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(12),
                                 ),
@@ -1505,6 +1524,9 @@ class _TeamAccessSheetState extends State<TeamAccessSheet> {
                       label: Text(_localizedTeamRole(l10n, role)),
                       selected: selected,
                       onSelected: (_) => setState(() => _selectedRole = role),
+                      backgroundColor: isDark
+                          ? const Color(0xFF1E293B)
+                          : const Color(0xFFF1F5F9),
                       selectedColor: plan.accentColor.withValues(alpha: 0.16),
                       labelStyle: TextStyle(
                         fontSize: 12,
@@ -1516,13 +1538,15 @@ class _TeamAccessSheetState extends State<TeamAccessSheet> {
                                 ? const Color(0xFFCBD5E1)
                                 : const Color(0xFF475569)),
                       ),
-                      side: BorderSide(
-                        color: selected
-                            ? plan.accentColor
-                            : (isDark
-                                ? const Color(0xFF334155)
-                                : const Color(0xFFE2E8F0)),
-                      ),
+                      side: showBorders
+                          ? BorderSide(
+                              color: selected
+                                  ? plan.accentColor
+                                  : (isDark
+                                      ? const Color(0xFF334155)
+                                      : const Color(0xFFE2E8F0)),
+                            )
+                          : BorderSide.none,
                     );
                   }).toList(),
                 ),
@@ -1551,18 +1575,29 @@ class _TeamAccessSheetState extends State<TeamAccessSheet> {
                               : const Color(0xFFF8FAFC),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(14),
-                            borderSide: BorderSide(
-                              color: isDark
-                                  ? const Color(0xFF334155)
-                                  : const Color(0xFFE2E8F0),
-                            ),
+                            borderSide: showBorders
+                                ? BorderSide(
+                                    color: isDark
+                                        ? const Color(0xFF334155)
+                                        : const Color(0xFFE2E8F0),
+                                  )
+                                : BorderSide.none,
                           ),
                           enabledBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(14),
+                            borderSide: showBorders
+                                ? BorderSide(
+                                    color: isDark
+                                        ? const Color(0xFF334155)
+                                        : const Color(0xFFE2E8F0),
+                                  )
+                                : BorderSide.none,
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(14),
                             borderSide: BorderSide(
-                              color: isDark
-                                  ? const Color(0xFF334155)
-                                  : const Color(0xFFE2E8F0),
+                              color: plan.accentColor.withValues(alpha: 0.5),
+                              width: 1.4,
                             ),
                           ),
                           contentPadding: const EdgeInsets.symmetric(

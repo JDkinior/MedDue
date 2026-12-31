@@ -217,11 +217,13 @@ class _MidiReportSheetState extends State<MidiReportSheet> {
                       selectedColor:
                           palette.primaryColor.withValues(alpha: 0.14),
                       backgroundColor: palette.backgroundColor,
-                      side: BorderSide(
-                        color: selected
-                            ? palette.primaryColor
-                            : palette.borderColor.withValues(alpha: 0.65),
-                      ),
+                      side: (palette.showCardBorder || palette.highContrast)
+                          ? BorderSide(
+                              color: selected
+                                  ? palette.primaryColor
+                                  : palette.borderColor.withValues(alpha: 0.65),
+                            )
+                          : BorderSide.none,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14),
                       ),
@@ -263,15 +265,19 @@ class _MidiReportSheetState extends State<MidiReportSheet> {
                     fillColor: palette.backgroundColor,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(14),
-                      borderSide: BorderSide(
-                        color: palette.borderColor.withValues(alpha: 0.6),
-                      ),
+                      borderSide: (palette.showCardBorder || palette.highContrast)
+                          ? BorderSide(
+                              color: palette.borderColor.withValues(alpha: 0.6),
+                            )
+                          : BorderSide.none,
                     ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(14),
-                      borderSide: BorderSide(
-                        color: palette.borderColor.withValues(alpha: 0.6),
-                      ),
+                      borderSide: (palette.showCardBorder || palette.highContrast)
+                          ? BorderSide(
+                              color: palette.borderColor.withValues(alpha: 0.6),
+                            )
+                          : BorderSide.none,
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(14),

@@ -223,6 +223,18 @@ class Tratamiento {
     );
   }
 
+  /// Revierte el descuento de inventario de una dosis previamente marcada como tomada.
+  Tratamiento revertirToma() {
+    if (dosisPorToma <= 0 || !hasInventarioConfigurado) {
+      return this;
+    }
+    final restaurada = cantidadActual + dosisPorToma;
+    final nuevaCantidad = cantidadTotalCaja > 0
+        ? math.min(cantidadTotalCaja, restaurada)
+        : restaurada;
+    return copyWith(cantidadActual: nuevaCantidad);
+  }
+
   /// Gets the total number of doses for this treatment
   int get totalDoses {
     if (intervaloDosis.inHours <= 0) return 0;

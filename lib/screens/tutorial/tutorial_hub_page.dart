@@ -398,11 +398,14 @@ class _TutorialHubPageState extends State<TutorialHubPage> {
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(20),
-                        border: Border.all(
-                          color: isDark
-                              ? Colors.white.withValues(alpha: 0.08)
-                              : Colors.black.withValues(alpha: 0.05),
-                        ),
+                        border: (AppTheme.of(context).showCardBorder ||
+                                AppTheme.of(context).highContrast)
+                            ? Border.all(
+                                color: isDark
+                                    ? Colors.white.withValues(alpha: 0.08)
+                                    : Colors.black.withValues(alpha: 0.05),
+                              )
+                            : null,
                       ),
                       child: Row(
                         children: [

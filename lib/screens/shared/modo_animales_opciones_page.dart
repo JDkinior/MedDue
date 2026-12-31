@@ -274,9 +274,11 @@ class _ModoAnimalesOpcionesPageState extends State<ModoAnimalesOpcionesPage> {
                           decoration: BoxDecoration(
                             color: _animalAccent.withValues(alpha: 0.08),
                             borderRadius: BorderRadius.circular(16),
-                            border: Border.all(
-                              color: _animalAccent.withValues(alpha: 0.22),
-                            ),
+                            border: (palette.showCardBorder || palette.highContrast)
+                                ? Border.all(
+                                    color: _animalAccent.withValues(alpha: 0.22),
+                                  )
+                                : null,
                           ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -317,12 +319,14 @@ class _ModoAnimalesOpcionesPageState extends State<ModoAnimalesOpcionesPage> {
                                           ? _animalAccent
                                           : palette.secondaryTextColor,
                                     ),
-                                    side: BorderSide(
-                                      color: selected
-                                          ? _animalAccent
-                                          : palette.secondaryTextColor
-                                              .withValues(alpha: 0.25),
-                                    ),
+                                    side: (palette.showCardBorder || palette.highContrast)
+                                        ? BorderSide(
+                                            color: selected
+                                                ? _animalAccent
+                                                : palette.secondaryTextColor
+                                                    .withValues(alpha: 0.25),
+                                          )
+                                        : BorderSide.none,
                                   );
                                 }).toList(),
                               ),

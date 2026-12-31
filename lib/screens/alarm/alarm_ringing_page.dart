@@ -11,6 +11,7 @@ import 'package:meditime/services/alarm_sound_service.dart';
 import 'package:meditime/theme/app_theme.dart';
 import 'package:meditime/core/l10n_helper.dart';
 import 'package:meditime/core/app_icons.dart';
+import 'package:meditime/core/utils.dart';
 import 'package:meditime/l10n/generated/app_localizations.dart';
 
 class AlarmRingingPage extends StatefulWidget {
@@ -644,7 +645,10 @@ color: Colors.white,
                             child: Text(
                               l10n.alarmDoseBadge(
                                 '${widget.dosisPorToma}',
-                                widget.presentacion,
+                                AppUtils.localizePresentation(
+                                  context,
+                                  widget.presentacion,
+                                ),
                               ),
                               style: const TextStyle(
                                 fontSize: 14,
