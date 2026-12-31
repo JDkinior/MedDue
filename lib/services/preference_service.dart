@@ -588,7 +588,7 @@ class PreferenceService {
   Future<void> saveTermsAccepted(
     String userId, {
     required bool accepted,
-    String version = '2.40.0',
+    String version = '2.41.0',
     DateTime? timestamp,
   }) async {
     final prefs = await SharedPreferences.getInstance();

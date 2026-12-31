@@ -10,7 +10,7 @@ MedDue es una aplicación móvil multiplataforma desarrollada con Flutter, dise�
 
 La aplicación utiliza Firebase como backend para ofrecer una experiencia de usuario fluida y sincronizada en tiempo real, desde la autenticación hasta el almacenamiento seguro de tus datos de salud, siguiendo una arquitectura de software limpia y escalable.
 
-**Versión actual:** 2.40.0
+**Versión actual:** 2.41.0
 
 ## 🔥 Características Principales
 
@@ -501,31 +501,33 @@ Agradecimientos especiales a la **Universidad de Cundinamarca**, seccional Ubat�
 
 ---
 
-**MedDue v2.40.0** - Tu salud, nuestra prioridad 💊✨
+**MedDue v2.41.0** - Tu salud, nuestra prioridad 💊✨
 
-### 🆕 Novedades en v2.40.0
+### 🆕 Novedades en v2.41.0
 
-#### 🌍 Localización Trilingüe Masiva (es / en / pt)
-- **Expansión Integral de Traducciones:** Más de 2.600 nuevas líneas en `app_es.arb`, `app_en.arb` y `app_pt.arb` con regeneración completa de `app_localizations`.
-- **Soporte Localizado en Contenido Legal y Ayuda:** Incorporación de `lib/core/l10n_helper.dart`, ampliación de `LegalContent` y pruebas de localización secundaria (`secondary_localization_test.dart`).
+#### 🤖 Asistente Midi e Inteligencia Clínica (`GeminiService` & `ChatBotScreen`)
+- **Evolución de Chat y Gemini:** Ampliación sustancial de `chat_bot_screen.dart`, `gemini_service.dart`, `chat_follow_up_suggester.dart`, `midi_report_sheet.dart`, `prescription_form_card.dart` y `midi_blinking_icon.dart`.
+- **Cobertura de Pruebas:** Expansión de `gemini_service_test.dart` y `midi_variant_avatar_test.dart`.
 
-#### 🤖 Asistente Midi: Feedback, Reportes y Efectos AI Glow
-- **Nuevos Componentes de Chat:** Incorporación de `ai_glow_widgets.dart`, `midi_report_sheet.dart` y servicio `midi_feedback_service.dart` para retroalimentación y reportes contextuales.
-- **Refinamiento de Conversación y Voz:** Mejoras en `ChatBotScreen`, `AdherenceChartCard`, `ChatBubble`, `VoiceService` y `VoiceTextNormalizer`.
+#### 💊 Gestión de Recetas, Dosis e Inventario
+- **Hoja de Opciones de Dosis:** Nuevo componente `lib/widgets/dose_options_sheet.dart` para gestión rápida de tomas.
+- **Refactorización de Recetas y Cuidador:** Mejoras en `receta_page.dart`, `general_caregiver_page.dart`, `home_page.dart`, `calendario_page.dart` y soporte de inventario en `Tratamiento` (`tratamiento_inventory_test.dart`).
 
-#### 📊 Progreso Animado y Optimización de UI
-- **Widgets de Progreso Animado:** Nuevo `animated_progress_widgets.dart` y pruebas de morphing (`progreso_morph_animation_test.dart`) en `ProgresoPage`.
-- **Refinamiento de Opciones y Accesibilidad:** Auditoría integral de pantallas de configuración (`options_comprehensive_audit_test.dart`, `options_adversarial_stress_test.dart`, `accessibility_borders_visual_test.dart`).
+#### 🔔 Notificaciones Localizadas y Alarmas
+- **Localización Trilingüe (es / en / pt):** Actualización de `app_es.arb`, `app_en.arb`, `app_pt.arb` y regeneración de `app_localizations`.
+- **Resiliencia en Notificaciones:** Mejoras en `notification_service.dart` y `alarm_callback_handler.dart`, con pruebas de localización (`notification_localization_test.dart`).
 
-#### ⚙️ Arquitectura y Resiliencia
-- **Utilidades de Streams:** Nuevo `lib/core/stream_utils.dart` y mejoras en `StreamCache`, `NotificationService` y `alarm_callback_handler.dart`.
+#### 🎨 Pulido Visual, Reportes y Suscripciones
+- **UI/UX y Tema:** Refinamiento en `app_theme.dart`, `modern_app_bar.dart` (`modern_app_bar_test.dart`), `styled_text_field.dart`, `settings_widgets.dart`, `qr_invite_card.dart` y pantallas de reportes (`progreso_page.dart`, `evolution_details_sheet.dart`, `omission_analysis_sheet.dart`, `streak_celebration_sheet.dart`).
 
 ---
 
 ### 📋 Historial de Versiones Anteriores
 
 <details>
-<summary><b>v2.26.5 - v2.39.0</b> (Click para desplegar)</summary>
+<summary><b>v2.26.5 - v2.40.0</b> (Click para desplegar)</summary>
+
+- **v2.40.0:** Localización trilingüe masiva (es/en/pt), feedback y reportes en Midi con efectos AI Glow (`ai_glow_widgets.dart`, `midi_report_sheet.dart`, `midi_feedback_service.dart`), progreso animado (`animated_progress_widgets.dart`), utilidades de streams (`stream_utils.dart`) y auditoría integral de opciones y accesibilidad.
 
 - **v2.39.0:** Widgets de escritorio Android renovados (`MediTimeDoseListService`, `MediTimeMidiWidgetProvider`, `MediTimeMiniWidgetProvider`, `WidgetIconHelper`), voz neural en Midi, onboarding personalizado, módulo de tutoriales, planes de suscripción y guardia contra alarmas fantasma.
 

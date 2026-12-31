@@ -690,7 +690,7 @@ color: isDark ? const Color(0xFFBCA2F3) : const Color(0xFF8B62D4),
                   child: FutureBuilder<PackageInfo>(
                     future: _packageInfoFuture,
                     builder: (context, snapshot) {
-                      final version = snapshot.hasData ? snapshot.data!.version : '2.40.0';
+                      final version = snapshot.hasData ? snapshot.data!.version : '2.41.0';
                       return Text(
                         'MedDue v$version',
                         style: TextStyle(
