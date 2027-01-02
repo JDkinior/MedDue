@@ -430,6 +430,366 @@ abstract class AppLocalizations {
   /// **'Configura cómo quieres recibir tus recordatorios.'**
   String get optionsNotificationsSubtitle;
 
+  /// No description provided for @optionsPermissions.
+  ///
+  /// In es, this message translates to:
+  /// **'Permisos'**
+  String get optionsPermissions;
+
+  /// No description provided for @optionsPermissionsSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Notificaciones, pantalla completa, alarmas exactas y batería siempre a la mano.'**
+  String get optionsPermissionsSubtitle;
+
+  /// No description provided for @voiceAlarmCardTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Alarma con Voz'**
+  String get voiceAlarmCardTitle;
+
+  /// No description provided for @voiceAlarmCardSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Lee en voz alta el medicamento y la persona al sonar la alarma. Ideal para adultos mayores y familias.'**
+  String get voiceAlarmCardSubtitle;
+
+  /// No description provided for @voiceAlarmEnableTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Activar alarma hablada'**
+  String get voiceAlarmEnableTitle;
+
+  /// No description provided for @voiceAlarmIncludeNameTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Decir nombre de la persona'**
+  String get voiceAlarmIncludeNameTitle;
+
+  /// No description provided for @voiceAlarmIncludeDoseTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Decir dosis a tomar'**
+  String get voiceAlarmIncludeDoseTitle;
+
+  /// No description provided for @voiceAlarmSpeakOnBannerTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Hablar también en notificación flotante'**
+  String get voiceAlarmSpeakOnBannerTitle;
+
+  /// No description provided for @voiceAlarmIncludeLocationTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Decir habitación / ubicación'**
+  String get voiceAlarmIncludeLocationTitle;
+
+  /// No description provided for @voiceAlarmRepeatTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Repetir aviso de voz'**
+  String get voiceAlarmRepeatTitle;
+
+  /// No description provided for @voiceAlarmRepeatIntervalTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Intervalo de repetición'**
+  String get voiceAlarmRepeatIntervalTitle;
+
+  /// No description provided for @voiceAlarmVoiceTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Voz de la alarma'**
+  String get voiceAlarmVoiceTitle;
+
+  /// No description provided for @voiceAlarmVoiceSystemDefault.
+  ///
+  /// In es, this message translates to:
+  /// **'Predeterminada del sistema'**
+  String get voiceAlarmVoiceSystemDefault;
+
+  /// No description provided for @voiceAlarmPreviewButton.
+  ///
+  /// In es, this message translates to:
+  /// **'Escuchar ejemplo'**
+  String get voiceAlarmPreviewButton;
+
+  /// No description provided for @voiceAlarmStopPreviewButton.
+  ///
+  /// In es, this message translates to:
+  /// **'Detener ejemplo'**
+  String get voiceAlarmStopPreviewButton;
+
+  /// No description provided for @voiceAlarmProLockedSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Disponible en planes Pro y Familiar. Toca para ver planes.'**
+  String get voiceAlarmProLockedSubtitle;
+
+  /// No description provided for @permissionsRefreshTooltip.
+  ///
+  /// In es, this message translates to:
+  /// **'Actualizar estado'**
+  String get permissionsRefreshTooltip;
+
+  /// No description provided for @permissionsSummaryReady.
+  ///
+  /// In es, this message translates to:
+  /// **'Todo listo ({count} de 4 activos)'**
+  String permissionsSummaryReady(String count);
+
+  /// No description provided for @permissionsSummaryReadySubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'MedDue puede sonar con pantalla completa y sin interrupciones.'**
+  String get permissionsSummaryReadySubtitle;
+
+  /// No description provided for @permissionsSummaryPending.
+  ///
+  /// In es, this message translates to:
+  /// **'{count} de 4 permisos activos'**
+  String permissionsSummaryPending(String count);
+
+  /// No description provided for @permissionsSummaryPendingSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Activa los permisos pendientes para asegurar tus alarmas.'**
+  String get permissionsSummaryPendingSubtitle;
+
+  /// No description provided for @permissionsSectionAlarms.
+  ///
+  /// In es, this message translates to:
+  /// **'Alarmas y Notificaciones'**
+  String get permissionsSectionAlarms;
+
+  /// No description provided for @permissionsLiveStatusTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Estado en tiempo real'**
+  String get permissionsLiveStatusTitle;
+
+  /// No description provided for @permissionsLiveStatusSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Toca cualquier permiso para abrir directamente los ajustes de Android.'**
+  String get permissionsLiveStatusSubtitle;
+
+  /// No description provided for @permissionsNotificationsTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Notificaciones'**
+  String get permissionsNotificationsTitle;
+
+  /// No description provided for @permissionsNotificationsOn.
+  ///
+  /// In es, this message translates to:
+  /// **'Activas y autorizadas'**
+  String get permissionsNotificationsOn;
+
+  /// No description provided for @permissionsNotificationsOff.
+  ///
+  /// In es, this message translates to:
+  /// **'Desactivadas. No recibirás recordatorios.'**
+  String get permissionsNotificationsOff;
+
+  /// No description provided for @permissionsExactAlarmsTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Alarmas exactas'**
+  String get permissionsExactAlarmsTitle;
+
+  /// No description provided for @permissionsExactAlarmsOn.
+  ///
+  /// In es, this message translates to:
+  /// **'Permitido. Sonará al minuto exacto.'**
+  String get permissionsExactAlarmsOn;
+
+  /// No description provided for @permissionsExactAlarmsOff.
+  ///
+  /// In es, this message translates to:
+  /// **'Restringido. Android puede retrasar avisos.'**
+  String get permissionsExactAlarmsOff;
+
+  /// No description provided for @permissionsFullScreenTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Pantalla completa'**
+  String get permissionsFullScreenTitle;
+
+  /// No description provided for @permissionsFullScreenBadge.
+  ///
+  /// In es, this message translates to:
+  /// **'Modo Alarma'**
+  String get permissionsFullScreenBadge;
+
+  /// No description provided for @permissionsFullScreenOn.
+  ///
+  /// In es, this message translates to:
+  /// **'Autorizado. La alarma encenderá la pantalla.'**
+  String get permissionsFullScreenOn;
+
+  /// No description provided for @permissionsFullScreenOff.
+  ///
+  /// In es, this message translates to:
+  /// **'Desactivado. Solo mostrará una notificación normal.'**
+  String get permissionsFullScreenOff;
+
+  /// No description provided for @permissionsBatteryTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Batería sin restricciones'**
+  String get permissionsBatteryTitle;
+
+  /// No description provided for @permissionsBatteryOn.
+  ///
+  /// In es, this message translates to:
+  /// **'Óptimo. Sin ahorro de energía en segundo plano.'**
+  String get permissionsBatteryOn;
+
+  /// No description provided for @permissionsBatteryOff.
+  ///
+  /// In es, this message translates to:
+  /// **'Optimizada. El sistema puede suspender alarmas.'**
+  String get permissionsBatteryOff;
+
+  /// No description provided for @permissionsStatusActive.
+  ///
+  /// In es, this message translates to:
+  /// **'Activo'**
+  String get permissionsStatusActive;
+
+  /// No description provided for @permissionsStatusEnable.
+  ///
+  /// In es, this message translates to:
+  /// **'Activar'**
+  String get permissionsStatusEnable;
+
+  /// No description provided for @permissionsSamsungNoteTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Nota para Samsung (One UI)'**
+  String get permissionsSamsungNoteTitle;
+
+  /// No description provided for @permissionsSamsungNoteBody.
+  ///
+  /// In es, this message translates to:
+  /// **'Samsung One UI puede revocar \"Pantalla completa\" o volver a restringir la batería tras actualizar/reinstalar la app o ponerla en suspensión. En \"Información de la app\" desactiva \"Gestionar app si no se usa\" y añade MedDue a \"Aplicaciones nunca suspendidas\".'**
+  String get permissionsSamsungNoteBody;
+
+  /// No description provided for @permissionsSectionOther.
+  ///
+  /// In es, this message translates to:
+  /// **'Otros Permisos y Sistema'**
+  String get permissionsSectionOther;
+
+  /// No description provided for @permissionsAutoStartTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Inicio automático / Batería ({brand})'**
+  String permissionsAutoStartTitle(String brand);
+
+  /// No description provided for @permissionsAutoStartSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Permite que MedDue siga activo tras reiniciar o limpiar memoria.'**
+  String get permissionsAutoStartSubtitle;
+
+  /// No description provided for @permissionsAppInfoTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Información de la app y permisos'**
+  String get permissionsAppInfoTitle;
+
+  /// No description provided for @permissionsAppInfoSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Cámara (QR), micrófono (Midi), ubicación (farmacias) y suspensión.'**
+  String get permissionsAppInfoSubtitle;
+
+  /// No description provided for @permissionsGuideTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Guía de optimización por marca'**
+  String get permissionsGuideTitle;
+
+  /// No description provided for @permissionsGuideSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Pasos detallados para evitar que Android silencie tus alarmas.'**
+  String get permissionsGuideSubtitle;
+
+  /// No description provided for @fullScreenDialogTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Activa pantalla completa'**
+  String get fullScreenDialogTitle;
+
+  /// No description provided for @fullScreenDialogBody.
+  ///
+  /// In es, this message translates to:
+  /// **'Para que el Modo Alarma se abra a pantalla completa al sonar (y no como una notificación normal), autoriza el permiso de pantalla completa en los ajustes de Android.'**
+  String get fullScreenDialogBody;
+
+  /// No description provided for @fullScreenDialogLater.
+  ///
+  /// In es, this message translates to:
+  /// **'Más tarde'**
+  String get fullScreenDialogLater;
+
+  /// No description provided for @fullScreenDialogEnable.
+  ///
+  /// In es, this message translates to:
+  /// **'Activar'**
+  String get fullScreenDialogEnable;
+
+  /// No description provided for @alarmStyleCardTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Apariencia de la Alarma'**
+  String get alarmStyleCardTitle;
+
+  /// No description provided for @alarmStyleCardSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Personaliza el color, la animación del fondo o elige una foto propia.'**
+  String get alarmStyleCardSubtitle;
+
+  /// No description provided for @alarmStyleColorLabel.
+  ///
+  /// In es, this message translates to:
+  /// **'Color de acento'**
+  String get alarmStyleColorLabel;
+
+  /// No description provided for @alarmStyleAnimatedBgTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Fondo degradado en movimiento'**
+  String get alarmStyleAnimatedBgTitle;
+
+  /// No description provided for @alarmStyleCustomPhotoTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Foto de fondo personalizada'**
+  String get alarmStyleCustomPhotoTitle;
+
+  /// No description provided for @alarmStylePickPhoto.
+  ///
+  /// In es, this message translates to:
+  /// **'Elegir foto'**
+  String get alarmStylePickPhoto;
+
+  /// No description provided for @alarmStyleChangePhoto.
+  ///
+  /// In es, this message translates to:
+  /// **'Cambiar foto'**
+  String get alarmStyleChangePhoto;
+
+  /// No description provided for @alarmStyleRemovePhoto.
+  ///
+  /// In es, this message translates to:
+  /// **'Quitar foto'**
+  String get alarmStyleRemovePhoto;
+
   /// No description provided for @optionsPrivacy.
   ///
   /// In es, this message translates to:

@@ -133,6 +133,11 @@ class AlarmSoundService {
     _autoStopTimer?.cancel();
     _autoStopTimer = null;
 
+    // 0. Señalizar a cualquier bucle de voz en segundo plano que debe detenerse
+    try {
+      await PreferenceService().markVoiceAlarmStopped();
+    } catch (_) {}
+
     // 1. Detener reproductor nativo
     try {
       await _channel.invokeMethod('stop');
@@ -167,6 +172,29 @@ class AlarmSoundService {
   static Future<void> stopPreview() async {
     try {
       await _channel.invokeMethod('stopPreview');
+    } catch (_) {}
+  }
+
+  /// Reproduce una frase de alarma por voz usando TextToSpeech nativo de Android
+  /// (útil cuando la alarma se muestra como notificación flotante en segundo plano).
+  static Future<void> speakBackgroundVoice({
+    required String text,
+    required String langCode,
+  }) async {
+    try {
+      await _channel.invokeMethod('speakBackgroundVoice', {
+        'text': text,
+        'langCode': langCode,
+      });
+    } catch (e) {
+      debugPrint("Error reproduciendo voz en segundo plano: $e");
+    }
+  }
+
+  /// Detiene inmediatamente cualquier reproducción de voz en segundo plano.
+  static Future<void> stopBackgroundVoice() async {
+    try {
+      await _channel.invokeMethod('stopBackgroundVoice');
     } catch (_) {}
   }
 

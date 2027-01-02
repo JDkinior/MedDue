@@ -67,6 +67,7 @@ class SubscriptionNotifier extends ChangeNotifier {
 
   bool get canExportPdf => isPremium;
   bool get canUseVoiceAssistant => isPremium;
+  bool get canUseVoiceAlarm => isPremium;
   bool get canUseHomeWidgets => isPremium;
 
   // Plan-aware mode capabilities

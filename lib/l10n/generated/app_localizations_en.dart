@@ -177,6 +177,208 @@ class AppLocalizationsEn extends AppLocalizations {
       'Configure how you want to receive your reminders.';
 
   @override
+  String get optionsPermissions => 'Permissions';
+
+  @override
+  String get optionsPermissionsSubtitle =>
+      'Notifications, full screen, exact alarms, and battery always at hand.';
+
+  @override
+  String get voiceAlarmCardTitle => 'Voice Alarm';
+
+  @override
+  String get voiceAlarmCardSubtitle =>
+      'Reads aloud the medication and person when the alarm rings. Ideal for seniors and families.';
+
+  @override
+  String get voiceAlarmEnableTitle => 'Enable spoken alarm';
+
+  @override
+  String get voiceAlarmIncludeNameTitle => 'Speak person\'s name';
+
+  @override
+  String get voiceAlarmIncludeDoseTitle => 'Speak dose to take';
+
+  @override
+  String get voiceAlarmSpeakOnBannerTitle => 'Also speak on floating banner';
+
+  @override
+  String get voiceAlarmIncludeLocationTitle => 'Speak room / location';
+
+  @override
+  String get voiceAlarmRepeatTitle => 'Repeat voice alert';
+
+  @override
+  String get voiceAlarmRepeatIntervalTitle => 'Repeat interval';
+
+  @override
+  String get voiceAlarmVoiceTitle => 'Alarm voice';
+
+  @override
+  String get voiceAlarmVoiceSystemDefault => 'System default';
+
+  @override
+  String get voiceAlarmPreviewButton => 'Listen to sample';
+
+  @override
+  String get voiceAlarmStopPreviewButton => 'Stop sample';
+
+  @override
+  String get voiceAlarmProLockedSubtitle =>
+      'Available on Pro and Family plans. Tap to view plans.';
+
+  @override
+  String get permissionsRefreshTooltip => 'Refresh status';
+
+  @override
+  String permissionsSummaryReady(String count) {
+    return 'All set ($count of 4 active)';
+  }
+
+  @override
+  String get permissionsSummaryReadySubtitle =>
+      'MedDue can ring full screen without interruptions.';
+
+  @override
+  String permissionsSummaryPending(String count) {
+    return '$count of 4 permissions active';
+  }
+
+  @override
+  String get permissionsSummaryPendingSubtitle =>
+      'Enable pending permissions to keep your alarms reliable.';
+
+  @override
+  String get permissionsSectionAlarms => 'Alarms & Notifications';
+
+  @override
+  String get permissionsLiveStatusTitle => 'Real-time status';
+
+  @override
+  String get permissionsLiveStatusSubtitle =>
+      'Tap any permission to open Android settings directly.';
+
+  @override
+  String get permissionsNotificationsTitle => 'Notifications';
+
+  @override
+  String get permissionsNotificationsOn => 'Active and authorized';
+
+  @override
+  String get permissionsNotificationsOff =>
+      'Disabled. You will not receive reminders.';
+
+  @override
+  String get permissionsExactAlarmsTitle => 'Exact alarms';
+
+  @override
+  String get permissionsExactAlarmsOn => 'Allowed. Rings at the exact minute.';
+
+  @override
+  String get permissionsExactAlarmsOff =>
+      'Restricted. Android may delay alerts.';
+
+  @override
+  String get permissionsFullScreenTitle => 'Full screen';
+
+  @override
+  String get permissionsFullScreenBadge => 'Alarm Mode';
+
+  @override
+  String get permissionsFullScreenOn =>
+      'Authorized. Alarm will turn on the screen.';
+
+  @override
+  String get permissionsFullScreenOff =>
+      'Disabled. Will only show a standard notification.';
+
+  @override
+  String get permissionsBatteryTitle => 'Unrestricted battery';
+
+  @override
+  String get permissionsBatteryOn => 'Optimal. No background power saving.';
+
+  @override
+  String get permissionsBatteryOff => 'Optimized. The system may pause alarms.';
+
+  @override
+  String get permissionsStatusActive => 'Active';
+
+  @override
+  String get permissionsStatusEnable => 'Enable';
+
+  @override
+  String get permissionsSamsungNoteTitle => 'Note for Samsung (One UI)';
+
+  @override
+  String get permissionsSamsungNoteBody =>
+      'Samsung One UI may revoke \"Full screen\" or re-restrict battery after updating/reinstalling the app or putting it to sleep. In \"App info\", disable \"Manage app if unused\" and add MedDue to \"Never sleeping apps\".';
+
+  @override
+  String get permissionsSectionOther => 'Other Permissions & System';
+
+  @override
+  String permissionsAutoStartTitle(String brand) {
+    return 'Autostart / Battery ($brand)';
+  }
+
+  @override
+  String get permissionsAutoStartSubtitle =>
+      'Allows MedDue to stay active after restarting or clearing memory.';
+
+  @override
+  String get permissionsAppInfoTitle => 'App info & permissions';
+
+  @override
+  String get permissionsAppInfoSubtitle =>
+      'Camera (QR), microphone (Midi), location (pharmacies), and sleep.';
+
+  @override
+  String get permissionsGuideTitle => 'Optimization guide by brand';
+
+  @override
+  String get permissionsGuideSubtitle =>
+      'Detailed steps to prevent Android from silencing your alarms.';
+
+  @override
+  String get fullScreenDialogTitle => 'Enable full screen';
+
+  @override
+  String get fullScreenDialogBody =>
+      'So that Alarm Mode opens full screen when ringing (instead of as a regular notification), allow the full-screen permission in Android settings.';
+
+  @override
+  String get fullScreenDialogLater => 'Later';
+
+  @override
+  String get fullScreenDialogEnable => 'Enable';
+
+  @override
+  String get alarmStyleCardTitle => 'Alarm Appearance';
+
+  @override
+  String get alarmStyleCardSubtitle =>
+      'Customize the accent color, animated background, or pick a custom photo.';
+
+  @override
+  String get alarmStyleColorLabel => 'Accent color';
+
+  @override
+  String get alarmStyleAnimatedBgTitle => 'Animated gradient background';
+
+  @override
+  String get alarmStyleCustomPhotoTitle => 'Custom background photo';
+
+  @override
+  String get alarmStylePickPhoto => 'Pick photo';
+
+  @override
+  String get alarmStyleChangePhoto => 'Change photo';
+
+  @override
+  String get alarmStyleRemovePhoto => 'Remove photo';
+
+  @override
   String get optionsPrivacy => 'Data & Privacy';
 
   @override

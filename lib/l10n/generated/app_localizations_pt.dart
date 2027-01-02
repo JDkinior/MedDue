@@ -177,6 +177,210 @@ class AppLocalizationsPt extends AppLocalizations {
       'Configure como deseja receber seus lembretes.';
 
   @override
+  String get optionsPermissions => 'Permissões';
+
+  @override
+  String get optionsPermissionsSubtitle =>
+      'Notificações, tela cheia, alarmes exatos e bateria sempre à mão.';
+
+  @override
+  String get voiceAlarmCardTitle => 'Alarme por Voz';
+
+  @override
+  String get voiceAlarmCardSubtitle =>
+      'Lê em voz alta o medicamento e a pessoa quando o alarme tocar. Ideal para idosos e famílias.';
+
+  @override
+  String get voiceAlarmEnableTitle => 'Ativar alarme falado';
+
+  @override
+  String get voiceAlarmIncludeNameTitle => 'Dizer o nome da pessoa';
+
+  @override
+  String get voiceAlarmIncludeDoseTitle => 'Dizer a dose a tomar';
+
+  @override
+  String get voiceAlarmSpeakOnBannerTitle =>
+      'Falar também na notificação flutuante';
+
+  @override
+  String get voiceAlarmIncludeLocationTitle => 'Dizer quarto / localização';
+
+  @override
+  String get voiceAlarmRepeatTitle => 'Repetir aviso de voz';
+
+  @override
+  String get voiceAlarmRepeatIntervalTitle => 'Intervalo de repetição';
+
+  @override
+  String get voiceAlarmVoiceTitle => 'Voz do alarme';
+
+  @override
+  String get voiceAlarmVoiceSystemDefault => 'Padrão do sistema';
+
+  @override
+  String get voiceAlarmPreviewButton => 'Ouvir exemplo';
+
+  @override
+  String get voiceAlarmStopPreviewButton => 'Parar exemplo';
+
+  @override
+  String get voiceAlarmProLockedSubtitle =>
+      'Disponível nos planos Pro e Família. Toque para ver planos.';
+
+  @override
+  String get permissionsRefreshTooltip => 'Atualizar status';
+
+  @override
+  String permissionsSummaryReady(String count) {
+    return 'Tudo pronto ($count de 4 ativos)';
+  }
+
+  @override
+  String get permissionsSummaryReadySubtitle =>
+      'O MedDue pode tocar em tela cheia sem interrupções.';
+
+  @override
+  String permissionsSummaryPending(String count) {
+    return '$count de 4 permissões ativas';
+  }
+
+  @override
+  String get permissionsSummaryPendingSubtitle =>
+      'Ative as permissões pendentes para garantir seus alarmes.';
+
+  @override
+  String get permissionsSectionAlarms => 'Alarmes e Notificações';
+
+  @override
+  String get permissionsLiveStatusTitle => 'Status em tempo real';
+
+  @override
+  String get permissionsLiveStatusSubtitle =>
+      'Toque em qualquer permissão para abrir diretamente os ajustes do Android.';
+
+  @override
+  String get permissionsNotificationsTitle => 'Notificações';
+
+  @override
+  String get permissionsNotificationsOn => 'Ativas e autorizadas';
+
+  @override
+  String get permissionsNotificationsOff =>
+      'Desativadas. Você não receberá lembretes.';
+
+  @override
+  String get permissionsExactAlarmsTitle => 'Alarmes exatos';
+
+  @override
+  String get permissionsExactAlarmsOn => 'Permitido. Tocará no minuto exato.';
+
+  @override
+  String get permissionsExactAlarmsOff =>
+      'Restrito. O Android pode atrasar avisos.';
+
+  @override
+  String get permissionsFullScreenTitle => 'Tela cheia';
+
+  @override
+  String get permissionsFullScreenBadge => 'Modo Alarme';
+
+  @override
+  String get permissionsFullScreenOn => 'Autorizado. O alarme acenderá a tela.';
+
+  @override
+  String get permissionsFullScreenOff =>
+      'Desativado. Mostrará apenas uma notificação normal.';
+
+  @override
+  String get permissionsBatteryTitle => 'Bateria sem restrições';
+
+  @override
+  String get permissionsBatteryOn =>
+      'Ótimo. Sem economia de energia em segundo plano.';
+
+  @override
+  String get permissionsBatteryOff =>
+      'Otimizada. O sistema pode suspender alarmes.';
+
+  @override
+  String get permissionsStatusActive => 'Ativo';
+
+  @override
+  String get permissionsStatusEnable => 'Ativar';
+
+  @override
+  String get permissionsSamsungNoteTitle => 'Nota para Samsung (One UI)';
+
+  @override
+  String get permissionsSamsungNoteBody =>
+      'A Samsung One UI pode revogar \"Tela cheia\" ou restringir a bateria após atualizar/reinstalar o app ou colocá-lo em suspensão. Em \"Informações do app\", desative \"Gerenciar app se não usado\" e adicione o MedDue a \"Apps nunca suspensos\".';
+
+  @override
+  String get permissionsSectionOther => 'Outras Permissões e Sistema';
+
+  @override
+  String permissionsAutoStartTitle(String brand) {
+    return 'Início automático / Bateria ($brand)';
+  }
+
+  @override
+  String get permissionsAutoStartSubtitle =>
+      'Permite que o MedDue continue ativo após reiniciar ou limpar a memória.';
+
+  @override
+  String get permissionsAppInfoTitle => 'Informações do app e permissões';
+
+  @override
+  String get permissionsAppInfoSubtitle =>
+      'Câmera (QR), microfone (Midi), localização (farmácias) e suspensão.';
+
+  @override
+  String get permissionsGuideTitle => 'Guia de otimização por marca';
+
+  @override
+  String get permissionsGuideSubtitle =>
+      'Passos detalhados para evitar que o Android silencie seus alarmes.';
+
+  @override
+  String get fullScreenDialogTitle => 'Ative a tela cheia';
+
+  @override
+  String get fullScreenDialogBody =>
+      'Para que o Modo Alarme abra em tela cheia ao tocar (e não como uma notificação comum), autorize a permissão de tela cheia nas configurações do Android.';
+
+  @override
+  String get fullScreenDialogLater => 'Mais tarde';
+
+  @override
+  String get fullScreenDialogEnable => 'Ativar';
+
+  @override
+  String get alarmStyleCardTitle => 'Aparência do Alarme';
+
+  @override
+  String get alarmStyleCardSubtitle =>
+      'Personalize a cor de destaque, o fundo animado ou escolha uma foto própria.';
+
+  @override
+  String get alarmStyleColorLabel => 'Cor de destaque';
+
+  @override
+  String get alarmStyleAnimatedBgTitle => 'Fundo gradiente em movimento';
+
+  @override
+  String get alarmStyleCustomPhotoTitle => 'Foto de fundo personalizada';
+
+  @override
+  String get alarmStylePickPhoto => 'Escolher foto';
+
+  @override
+  String get alarmStyleChangePhoto => 'Trocar foto';
+
+  @override
+  String get alarmStyleRemovePhoto => 'Remover foto';
+
+  @override
   String get optionsPrivacy => 'Dados e Privacidade';
 
   @override

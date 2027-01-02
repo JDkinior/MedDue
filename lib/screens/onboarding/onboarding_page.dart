@@ -87,6 +87,8 @@ class _OnboardingPageState extends State<OnboardingPage>
 
   // Paso: Alertas, privacidad y permisos
   DoseReminderMode _selectedReminderMode = DoseReminderMode.alarm;
+  String _selectedAlarmThemeColor = 'blue';
+  bool _selectedAlarmAnimatedBg = true;
   int _selectedSnoozeDuration = 10;
   List<int> _snoozeChoices = const [5, 10, 15, 30];
   bool _hideMedicineNameOnLockScreen = false;
@@ -350,6 +352,8 @@ class _OnboardingPageState extends State<OnboardingPage>
         }
 
         _selectedReminderMode = prefNotifier.reminderMode;
+        _selectedAlarmThemeColor = prefNotifier.alarmThemeColor;
+        _selectedAlarmAnimatedBg = prefNotifier.alarmAnimatedBackground;
       } else {
         // Primer inicio: valores modernos recomendados por defecto
         _selectedInterfaceStyle = 'modern';
@@ -682,6 +686,9 @@ class _OnboardingPageState extends State<OnboardingPage>
         hideMedicineNameOnLockScreen: _hideMedicineNameOnLockScreen,
         animalModeType: effectiveAnimalTypeForSave,
       );
+      await preferenceNotifier.setAlarmThemeColor(_selectedAlarmThemeColor);
+      await preferenceNotifier
+          .setAlarmAnimatedBackground(_selectedAlarmAnimatedBg);
 
       // Si cambió el modo de recordatorio y ya tenía medicamentos activos, reprogramar alarmas
       if (previousReminderMode != _selectedReminderMode && userId.isNotEmpty) {
@@ -2274,6 +2281,68 @@ class _OnboardingPageState extends State<OnboardingPage>
             ),
           ),
         ),
+        if (_selectedReminderMode == DoseReminderMode.alarm) ...[
+          const SizedBox(height: 8),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: const <MapEntry<String, Color>>[
+              MapEntry('blue', Color(0xFF2563EB)),
+              MapEntry('emerald', Color(0xFF10B981)),
+              MapEntry('purple', Color(0xFF8B5CF6)),
+              MapEntry('amber', Color(0xFFF59E0B)),
+              MapEntry('rose', Color(0xFFF43F5E)),
+              MapEntry('teal', Color(0xFF14B8A6)),
+            ].map((entry) {
+              final isSelected = _selectedAlarmThemeColor == entry.key;
+              return Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: GestureDetector(
+                  onTap: () {
+                    setState(() => _selectedAlarmThemeColor = entry.key);
+                  },
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 180),
+                    width: 24,
+                    height: 24,
+                    decoration: BoxDecoration(
+                      color: entry.value,
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: isSelected ? Colors.white : Colors.white24,
+                        width: isSelected ? 2 : 1,
+                      ),
+                    ),
+                    child: isSelected
+                        ? const Center(
+                            child: AppIcon(
+                              icon: HugeIcons.strokeRoundedTick02,
+                              color: Colors.white,
+                              size: 13,
+                            ),
+                          )
+                        : null,
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+          const SizedBox(height: 2),
+          SwitchListTile.adaptive(
+            dense: true,
+            contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+            title: Text(
+              l10n?.alarmStyleAnimatedBgTitle ??
+                  'Fondo degradado en movimiento',
+              style: const TextStyle(
+                fontSize: 12,
+                color: Colors.white,
+              ),
+            ),
+            value: _selectedAlarmAnimatedBg,
+            activeTrackColor: accentColor,
+            onChanged: (val) => setState(() => _selectedAlarmAnimatedBg = val),
+          ),
+        ],
         const SizedBox(height: 6),
         Row(
           children: [

@@ -88,6 +88,29 @@ class PreferenceService {
   static const String _midiVoiceSpeedKey = 'midi_voice_speed';
   static const String _midiVoiceAutoReadKey = 'midi_voice_auto_read';
   static const String _midiResponseStyleKey = 'midi_response_style';
+
+  // Voice Alarm keys (Pro / Familiar)
+  static const String _voiceAlarmEnabledKey = 'voice_alarm_enabled';
+  static const String _voiceAlarmIncludePatientNameKey =
+      'voice_alarm_include_patient_name';
+  static const String _voiceAlarmIncludeDoseKey = 'voice_alarm_include_dose';
+  static const String _voiceAlarmSpeakOnBannerKey =
+      'voice_alarm_speak_on_banner';
+  static const String _voiceAlarmRepeatKey = 'voice_alarm_repeat';
+  static const String _voiceAlarmRepeatIntervalSecondsKey =
+      'voice_alarm_repeat_interval_seconds';
+  static const String _voiceAlarmIncludeLocationKey =
+      'voice_alarm_include_location';
+  static const String _voiceAlarmVoiceNameKey = 'voice_alarm_voice_name';
+  static const String _voiceAlarmVoiceLocaleKey = 'voice_alarm_voice_locale';
+  static const String _voiceAlarmStopEpochKey = 'voice_alarm_stop_epoch';
+
+  // Alarm Appearance keys
+  static const String _alarmThemeColorKey = 'alarm_theme_color';
+  static const String _alarmBackgroundImagePathKey =
+      'alarm_background_image_path';
+  static const String _alarmAnimatedBackgroundKey =
+      'alarm_animated_background';
   static const String _animalModeTypeKey = 'animal_mode_type';
   static const String _animalActiveProfileKey = 'animal_active_profile';
   static const String _animalNotifyDosesKey = 'animal_notify_doses';
@@ -561,6 +584,164 @@ class PreferenceService {
     final prefs = await SharedPreferences.getInstance();
     if (reload) await prefs.reload();
     return prefs.getBool(_hideMedicineNameOnLockScreenKey) ?? false;
+  }
+
+  Future<void> saveVoiceAlarmEnabled(bool val) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_voiceAlarmEnabledKey, val);
+  }
+
+  Future<bool> getVoiceAlarmEnabled({bool reload = true}) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (reload) await prefs.reload();
+    return prefs.getBool(_voiceAlarmEnabledKey) ?? false;
+  }
+
+  Future<void> saveVoiceAlarmIncludePatientName(bool val) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_voiceAlarmIncludePatientNameKey, val);
+  }
+
+  Future<bool> getVoiceAlarmIncludePatientName({bool reload = true}) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (reload) await prefs.reload();
+    return prefs.getBool(_voiceAlarmIncludePatientNameKey) ?? true;
+  }
+
+  Future<void> saveVoiceAlarmIncludeDose(bool val) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_voiceAlarmIncludeDoseKey, val);
+  }
+
+  Future<bool> getVoiceAlarmIncludeDose({bool reload = true}) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (reload) await prefs.reload();
+    return prefs.getBool(_voiceAlarmIncludeDoseKey) ?? true;
+  }
+
+  Future<void> saveVoiceAlarmSpeakOnBanner(bool val) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_voiceAlarmSpeakOnBannerKey, val);
+  }
+
+  Future<bool> getVoiceAlarmSpeakOnBanner({bool reload = true}) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (reload) await prefs.reload();
+    return prefs.getBool(_voiceAlarmSpeakOnBannerKey) ?? true;
+  }
+
+  Future<void> saveVoiceAlarmRepeat(bool val) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_voiceAlarmRepeatKey, val);
+  }
+
+  Future<bool> getVoiceAlarmRepeat({bool reload = true}) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (reload) await prefs.reload();
+    return prefs.getBool(_voiceAlarmRepeatKey) ?? true;
+  }
+
+  Future<void> saveVoiceAlarmRepeatIntervalSeconds(int seconds) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt(_voiceAlarmRepeatIntervalSecondsKey, seconds);
+  }
+
+  Future<int> getVoiceAlarmRepeatIntervalSeconds({bool reload = true}) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (reload) await prefs.reload();
+    return prefs.getInt(_voiceAlarmRepeatIntervalSecondsKey) ?? 5;
+  }
+
+  Future<void> saveVoiceAlarmIncludeLocation(bool val) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_voiceAlarmIncludeLocationKey, val);
+  }
+
+  Future<bool> getVoiceAlarmIncludeLocation({bool reload = true}) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (reload) await prefs.reload();
+    return prefs.getBool(_voiceAlarmIncludeLocationKey) ?? true;
+  }
+
+  Future<void> saveVoiceAlarmVoice(String? name, String? locale) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (name == null || name.trim().isEmpty) {
+      await prefs.remove(_voiceAlarmVoiceNameKey);
+      await prefs.remove(_voiceAlarmVoiceLocaleKey);
+    } else {
+      await prefs.setString(_voiceAlarmVoiceNameKey, name.trim());
+      if (locale != null && locale.trim().isNotEmpty) {
+        await prefs.setString(_voiceAlarmVoiceLocaleKey, locale.trim());
+      } else {
+        await prefs.remove(_voiceAlarmVoiceLocaleKey);
+      }
+    }
+  }
+
+  Future<String?> getVoiceAlarmVoiceName({bool reload = true}) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (reload) await prefs.reload();
+    final val = prefs.getString(_voiceAlarmVoiceNameKey);
+    return (val == null || val.trim().isEmpty) ? null : val.trim();
+  }
+
+  Future<String?> getVoiceAlarmVoiceLocale({bool reload = true}) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (reload) await prefs.reload();
+    final val = prefs.getString(_voiceAlarmVoiceLocaleKey);
+    return (val == null || val.trim().isEmpty) ? null : val.trim();
+  }
+
+  Future<void> markVoiceAlarmStopped() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt(
+      _voiceAlarmStopEpochKey,
+      DateTime.now().millisecondsSinceEpoch,
+    );
+  }
+
+  Future<int> getVoiceAlarmStopEpoch({bool reload = true}) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (reload) await prefs.reload();
+    return prefs.getInt(_voiceAlarmStopEpochKey) ?? 0;
+  }
+
+  Future<void> saveAlarmThemeColor(String colorKey) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_alarmThemeColorKey, colorKey);
+  }
+
+  Future<String> getAlarmThemeColor({bool reload = true}) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (reload) await prefs.reload();
+    return prefs.getString(_alarmThemeColorKey) ?? 'blue';
+  }
+
+  Future<void> saveAlarmBackgroundImagePath(String? path) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (path == null || path.trim().isEmpty) {
+      await prefs.remove(_alarmBackgroundImagePathKey);
+    } else {
+      await prefs.setString(_alarmBackgroundImagePathKey, path.trim());
+    }
+  }
+
+  Future<String?> getAlarmBackgroundImagePath({bool reload = true}) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (reload) await prefs.reload();
+    final val = prefs.getString(_alarmBackgroundImagePathKey);
+    return (val == null || val.trim().isEmpty) ? null : val.trim();
+  }
+
+  Future<void> saveAlarmAnimatedBackground(bool val) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_alarmAnimatedBackgroundKey, val);
+  }
+
+  Future<bool> getAlarmAnimatedBackground({bool reload = true}) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (reload) await prefs.reload();
+    return prefs.getBool(_alarmAnimatedBackgroundKey) ?? true;
   }
 
   Future<void> saveSecureScreen(bool val) async {

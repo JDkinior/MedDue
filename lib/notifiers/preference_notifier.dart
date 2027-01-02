@@ -98,6 +98,42 @@ class PreferenceNotifier extends ChangeNotifier {
   String _midiResponseStyle = 'balanced';
   String get midiResponseStyle => _midiResponseStyle;
 
+  bool _voiceAlarmEnabled = false;
+  bool get voiceAlarmEnabled => _voiceAlarmEnabled;
+
+  bool _voiceAlarmIncludePatientName = true;
+  bool get voiceAlarmIncludePatientName => _voiceAlarmIncludePatientName;
+
+  bool _voiceAlarmIncludeDose = true;
+  bool get voiceAlarmIncludeDose => _voiceAlarmIncludeDose;
+
+  bool _voiceAlarmSpeakOnBanner = true;
+  bool get voiceAlarmSpeakOnBanner => _voiceAlarmSpeakOnBanner;
+
+  bool _voiceAlarmRepeat = true;
+  bool get voiceAlarmRepeat => _voiceAlarmRepeat;
+
+  int _voiceAlarmRepeatIntervalSeconds = 5;
+  int get voiceAlarmRepeatIntervalSeconds => _voiceAlarmRepeatIntervalSeconds;
+
+  bool _voiceAlarmIncludeLocation = true;
+  bool get voiceAlarmIncludeLocation => _voiceAlarmIncludeLocation;
+
+  String? _voiceAlarmVoiceName;
+  String? get voiceAlarmVoiceName => _voiceAlarmVoiceName;
+
+  String? _voiceAlarmVoiceLocale;
+  String? get voiceAlarmVoiceLocale => _voiceAlarmVoiceLocale;
+
+  String _alarmThemeColor = 'blue';
+  String get alarmThemeColor => _alarmThemeColor;
+
+  String? _alarmBackgroundImagePath;
+  String? get alarmBackgroundImagePath => _alarmBackgroundImagePath;
+
+  bool _alarmAnimatedBackground = true;
+  bool get alarmAnimatedBackground => _alarmAnimatedBackground;
+
   ThemeMode get themeModeEnum {
     switch (_themeMode) {
       case 'light':
@@ -169,6 +205,31 @@ class PreferenceNotifier extends ChangeNotifier {
     final midiVoiceAutoRead = await _preferenceService.getMidiVoiceAutoRead(reload: false);
     final midiResponseStyle = await _preferenceService.getMidiResponseStyle(reload: false);
 
+    final voiceAlarmEnabled = await _preferenceService.getVoiceAlarmEnabled(reload: false);
+    final voiceAlarmIncludePatientName =
+        await _preferenceService.getVoiceAlarmIncludePatientName(reload: false);
+    final voiceAlarmIncludeDose =
+        await _preferenceService.getVoiceAlarmIncludeDose(reload: false);
+    final voiceAlarmSpeakOnBanner =
+        await _preferenceService.getVoiceAlarmSpeakOnBanner(reload: false);
+    final voiceAlarmRepeat =
+        await _preferenceService.getVoiceAlarmRepeat(reload: false);
+    final voiceAlarmRepeatIntervalSeconds = await _preferenceService
+        .getVoiceAlarmRepeatIntervalSeconds(reload: false);
+    final voiceAlarmIncludeLocation =
+        await _preferenceService.getVoiceAlarmIncludeLocation(reload: false);
+    final voiceAlarmVoiceName =
+        await _preferenceService.getVoiceAlarmVoiceName(reload: false);
+    final voiceAlarmVoiceLocale =
+        await _preferenceService.getVoiceAlarmVoiceLocale(reload: false);
+
+    final alarmThemeColor =
+        await _preferenceService.getAlarmThemeColor(reload: false);
+    final alarmBackgroundImagePath =
+        await _preferenceService.getAlarmBackgroundImagePath(reload: false);
+    final alarmAnimatedBackground =
+        await _preferenceService.getAlarmAnimatedBackground(reload: false);
+
     if (_isDisposed) return;
 
     // If any mutation ran concurrently while loading from disk, do not overwrite
@@ -208,6 +269,20 @@ class PreferenceNotifier extends ChangeNotifier {
       _midiVoiceSpeed = midiVoiceSpeed;
       _midiVoiceAutoRead = midiVoiceAutoRead;
       _midiResponseStyle = midiResponseStyle;
+
+      _voiceAlarmEnabled = voiceAlarmEnabled;
+      _voiceAlarmIncludePatientName = voiceAlarmIncludePatientName;
+      _voiceAlarmIncludeDose = voiceAlarmIncludeDose;
+      _voiceAlarmSpeakOnBanner = voiceAlarmSpeakOnBanner;
+      _voiceAlarmRepeat = voiceAlarmRepeat;
+      _voiceAlarmRepeatIntervalSeconds = voiceAlarmRepeatIntervalSeconds;
+      _voiceAlarmIncludeLocation = voiceAlarmIncludeLocation;
+      _voiceAlarmVoiceName = voiceAlarmVoiceName;
+      _voiceAlarmVoiceLocale = voiceAlarmVoiceLocale;
+
+      _alarmThemeColor = alarmThemeColor;
+      _alarmBackgroundImagePath = alarmBackgroundImagePath;
+      _alarmAnimatedBackground = alarmAnimatedBackground;
     }
 
     _isLoading = false;
@@ -586,5 +661,110 @@ class PreferenceNotifier extends ChangeNotifier {
     _midiResponseStyle = valid;
     _safeNotify();
     await _preferenceService.saveMidiResponseStyle(valid);
+  }
+
+  Future<void> setVoiceAlarmEnabled(bool val) async {
+    if (_voiceAlarmEnabled == val) return;
+    _mutationEpoch++;
+    _voiceAlarmEnabled = val;
+    _safeNotify();
+    await _preferenceService.saveVoiceAlarmEnabled(val);
+  }
+
+  Future<void> setVoiceAlarmIncludePatientName(bool val) async {
+    if (_voiceAlarmIncludePatientName == val) return;
+    _mutationEpoch++;
+    _voiceAlarmIncludePatientName = val;
+    _safeNotify();
+    await _preferenceService.saveVoiceAlarmIncludePatientName(val);
+  }
+
+  Future<void> setVoiceAlarmIncludeDose(bool val) async {
+    if (_voiceAlarmIncludeDose == val) return;
+    _mutationEpoch++;
+    _voiceAlarmIncludeDose = val;
+    _safeNotify();
+    await _preferenceService.saveVoiceAlarmIncludeDose(val);
+  }
+
+  Future<void> setVoiceAlarmSpeakOnBanner(bool val) async {
+    if (_voiceAlarmSpeakOnBanner == val) return;
+    _mutationEpoch++;
+    _voiceAlarmSpeakOnBanner = val;
+    _safeNotify();
+    await _preferenceService.saveVoiceAlarmSpeakOnBanner(val);
+  }
+
+  Future<void> setVoiceAlarmRepeat(bool val) async {
+    if (_voiceAlarmRepeat == val) return;
+    _mutationEpoch++;
+    _voiceAlarmRepeat = val;
+    _safeNotify();
+    await _preferenceService.saveVoiceAlarmRepeat(val);
+  }
+
+  Future<void> setVoiceAlarmRepeatIntervalSeconds(int seconds) async {
+    final valid = const [3, 5, 8, 10, 15].contains(seconds) ? seconds : 5;
+    if (_voiceAlarmRepeatIntervalSeconds == valid) return;
+    _mutationEpoch++;
+    _voiceAlarmRepeatIntervalSeconds = valid;
+    _safeNotify();
+    await _preferenceService.saveVoiceAlarmRepeatIntervalSeconds(valid);
+  }
+
+  Future<void> setVoiceAlarmIncludeLocation(bool val) async {
+    if (_voiceAlarmIncludeLocation == val) return;
+    _mutationEpoch++;
+    _voiceAlarmIncludeLocation = val;
+    _safeNotify();
+    await _preferenceService.saveVoiceAlarmIncludeLocation(val);
+  }
+
+  Future<void> setVoiceAlarmVoice(String? name, String? locale) async {
+    final normalizedName =
+        (name == null || name.trim().isEmpty) ? null : name.trim();
+    final normalizedLocale =
+        (locale == null || locale.trim().isEmpty) ? null : locale.trim();
+    if (_voiceAlarmVoiceName == normalizedName &&
+        _voiceAlarmVoiceLocale == normalizedLocale) {
+      return;
+    }
+    _mutationEpoch++;
+    _voiceAlarmVoiceName = normalizedName;
+    _voiceAlarmVoiceLocale = normalizedLocale;
+    _safeNotify();
+    await _preferenceService.saveVoiceAlarmVoice(
+      normalizedName,
+      normalizedLocale,
+    );
+  }
+
+  Future<void> setAlarmThemeColor(String colorKey) async {
+    final valid = const ['blue', 'emerald', 'purple', 'amber', 'rose', 'teal']
+            .contains(colorKey)
+        ? colorKey
+        : 'blue';
+    if (_alarmThemeColor == valid) return;
+    _mutationEpoch++;
+    _alarmThemeColor = valid;
+    _safeNotify();
+    await _preferenceService.saveAlarmThemeColor(valid);
+  }
+
+  Future<void> setAlarmBackgroundImagePath(String? path) async {
+    final normalized = (path == null || path.trim().isEmpty) ? null : path.trim();
+    if (_alarmBackgroundImagePath == normalized) return;
+    _mutationEpoch++;
+    _alarmBackgroundImagePath = normalized;
+    _safeNotify();
+    await _preferenceService.saveAlarmBackgroundImagePath(normalized);
+  }
+
+  Future<void> setAlarmAnimatedBackground(bool val) async {
+    if (_alarmAnimatedBackground == val) return;
+    _mutationEpoch++;
+    _alarmAnimatedBackground = val;
+    _safeNotify();
+    await _preferenceService.saveAlarmAnimatedBackground(val);
   }
 }

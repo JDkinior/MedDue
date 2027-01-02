@@ -4,9 +4,11 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_tts/flutter_tts.dart';
 import 'package:intl/intl.dart';
 import 'package:meditime/core/l10n_helper.dart';
 import 'package:meditime/core/utils.dart';
+import 'package:meditime/core/voice_alarm_helper.dart';
 import 'package:meditime/models/tratamiento.dart';
 import 'package:meditime/models/caregiver_profile.dart';
 import 'package:meditime/services/firestore_service.dart';
@@ -466,6 +468,94 @@ void alarmCallbackLogic(int id, Map<String, dynamic> params) async {
                 : l10n.alarmNotificationBodyAuto('$intervaloHoras')),
         payload: activePayload,
       );
+    }
+
+    // Reproducir voz en segundo plano cuando la alarma se muestra como banner flotante
+    if (reminderMode == DoseReminderMode.alarm ||
+        reminderMode == DoseReminderMode.active) {
+      try {
+        final voiceEnabled =
+            await preferenceService.getVoiceAlarmEnabled(reload: false);
+        final speakOnBanner =
+            await preferenceService.getVoiceAlarmSpeakOnBanner(reload: false);
+        if (voiceEnabled && speakOnBanner) {
+          final includeName = await preferenceService
+              .getVoiceAlarmIncludePatientName(reload: false);
+          final includeDose =
+              await preferenceService.getVoiceAlarmIncludeDose(reload: false);
+          final includeLocation = await preferenceService
+              .getVoiceAlarmIncludeLocation(reload: false);
+          final repeatEnabled =
+              await preferenceService.getVoiceAlarmRepeat(reload: false);
+          final repeatIntervalSec = await preferenceService
+              .getVoiceAlarmRepeatIntervalSeconds(reload: false);
+          final langCode = await preferenceService.getLanguageCode(reload: false);
+          final resolvedLang = langCode == 'system'
+              ? PlatformDispatcher.instance.locale.languageCode
+              : langCode;
+          final bool isAnimalBg = params['isAnimal'] as bool? ?? false;
+          final bool isCaregiverPatient =
+              pacienteNombre != null && pacienteNombre.trim().isNotEmpty;
+          final String? personName = (includeName && isCaregiverPatient)
+              ? pacienteNombre.trim()
+              : null;
+          final String? doseText = includeDose
+              ? '$dosisPorToma ${AppUtils.localizePresentationWithL10n(l10n, presentacion)}'
+              : null;
+
+          final phrase = buildVoiceAlarmPhrase(
+            langCode: resolvedLang,
+            medicationName: nombreMedicamento,
+            doseText: doseText,
+            personName: personName,
+            location: habitacion,
+            isCaregiverPatient: isCaregiverPatient,
+            isAnimal: isAnimalBg,
+            hideMedName: hideOnLockScreen,
+            includeLocation: includeLocation,
+          );
+
+          final alarmVoiceName =
+              await preferenceService.getVoiceAlarmVoiceName(reload: false);
+          final alarmVoiceLocale =
+              await preferenceService.getVoiceAlarmVoiceLocale(reload: false);
+          final midiVoiceName =
+              await preferenceService.getMidiVoiceName(reload: false);
+          final midiVoiceLocale =
+              await preferenceService.getMidiVoiceLocale(reload: false);
+          final midiVoiceSpeed =
+              await preferenceService.getMidiVoiceSpeed(reload: false);
+          final startEpoch = DateTime.now().millisecondsSinceEpoch;
+          final maxRepeats = repeatEnabled ? 4 : 1;
+          final tts = FlutterTts();
+          try {
+            await configureAlarmTts(
+              tts,
+              langCode: resolvedLang,
+              voiceName: alarmVoiceName ?? midiVoiceName,
+              voiceLocale: alarmVoiceLocale ?? midiVoiceLocale,
+              speedMultiplier: midiVoiceSpeed,
+            );
+            for (int attempt = 0; attempt < maxRepeats; attempt++) {
+              final stopEpoch =
+                  await preferenceService.getVoiceAlarmStopEpoch(reload: true);
+              if (stopEpoch >= startEpoch) break;
+              await tts.speak(phrase);
+              if (attempt + 1 < maxRepeats) {
+                await Future<void>.delayed(
+                  Duration(seconds: repeatIntervalSec),
+                );
+              }
+            }
+          } finally {
+            try {
+              await tts.stop();
+            } catch (_) {}
+          }
+        }
+      } catch (e) {
+        debugPrint("Advertencia reproduciendo voz en banner: $e");
+      }
     }
 
     // Nunca auto-marcar como tomada la dosis de un paciente externo vinculado

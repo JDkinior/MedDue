@@ -64,3 +64,7 @@ documentos/generate_deck_12_slides.py
 documentos/generate_deck_official_template.py
 documentos/generate_visual_deck.py
 documentos/generate_deck_from_thesis.py
+
+# Local environment / API keys (never commit)
+.env.json
+*.env.json

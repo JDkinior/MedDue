@@ -1,20 +1,28 @@
 import 'dart:async';
+import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_tts/flutter_tts.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import 'package:meditime/services/auth_service.dart';
 import 'package:meditime/services/notification_service.dart';
 import 'package:meditime/services/preference_service.dart';
 import 'package:meditime/services/system_settings_service.dart';
 import 'package:meditime/services/alarm_sound_service.dart';
+import 'package:meditime/services/voice_service.dart';
 import 'package:meditime/notifiers/preference_notifier.dart';
+import 'package:meditime/notifiers/subscription_notifier.dart';
 import 'package:meditime/theme/app_theme.dart';
 import 'package:meditime/screens/alarm/alarm_ringing_page.dart';
 import 'package:meditime/screens/shared/guia_optimizacion_page.dart';
+import 'package:meditime/screens/subscription/subscription_page.dart';
 import 'package:meditime/widgets/modern_app_bar.dart';
 import 'package:meditime/widgets/modern_content_fade.dart';
 import 'package:meditime/widgets/settings/settings_widgets.dart';
 import 'package:meditime/l10n/generated/app_localizations.dart';
 import 'package:meditime/core/app_icons.dart';
+import 'package:meditime/core/voice_alarm_helper.dart';
 
 class NotificacionesOpcionesPage extends StatefulWidget {
   const NotificacionesOpcionesPage({super.key});
@@ -33,6 +41,8 @@ class _NotificacionesOpcionesPageState extends State<NotificacionesOpcionesPage>
   bool _canUseFullScreen = true;
   String? _activePreviewId;
   Timer? _previewResetTimer;
+  FlutterTts? _alarmPreviewTts;
+  bool _isVoicePreviewPlaying = false;
 
   @override
   void initState() {
@@ -46,6 +56,8 @@ class _NotificacionesOpcionesPageState extends State<NotificacionesOpcionesPage>
     _previewResetTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     AlarmSoundService.stopPreview();
+    _alarmPreviewTts?.stop();
+    _alarmPreviewTts = null;
     super.dispose();
   }
 
@@ -146,6 +158,68 @@ class _NotificacionesOpcionesPageState extends State<NotificacionesOpcionesPage>
               duration: const Duration(seconds: 2),
             ),
           );
+
+        if (mode == DoseReminderMode.alarm) {
+          final canFullScreen =
+              await SystemSettingsService.canUseFullScreenIntent();
+          await _checkSystemSettings();
+          if (!canFullScreen && mounted) {
+            final palette = AppTheme.of(context);
+            final dialogL10n = AppLocalizations.of(context);
+            showDialog<void>(
+              context: context,
+              builder: (dialogContext) => AlertDialog(
+                backgroundColor: palette.cardColor,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                title: Row(
+                  children: [
+                    const AppIcon(
+                      icon: HugeIcons.strokeRoundedFullscreen,
+                      color: Colors.deepPurple,
+                      size: 22,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        dialogL10n?.fullScreenDialogTitle ??
+                            'Activa pantalla completa',
+                        style: TextStyle(
+                          color: palette.primaryTextColor,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 16,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                content: Text(
+                  dialogL10n?.fullScreenDialogBody ??
+                      'Para que el Modo Alarma se abra a pantalla completa al sonar (y no como una notificación normal), autoriza el permiso de pantalla completa en los ajustes de Android.',
+                  style: TextStyle(
+                    color: palette.secondaryTextColor,
+                    fontSize: 13.5,
+                    height: 1.4,
+                  ),
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(dialogContext),
+                    child: Text(dialogL10n?.fullScreenDialogLater ?? 'Más tarde'),
+                  ),
+                  FilledButton(
+                    onPressed: () {
+                      Navigator.pop(dialogContext);
+                      SystemSettingsService.openFullScreenIntentSettings();
+                    },
+                    child: Text(dialogL10n?.fullScreenDialogEnable ?? 'Activar'),
+                  ),
+                ],
+              ),
+            );
+          }
+        }
       }
     } catch (e) {
       debugPrint("Error cambiando modo de recordatorio: $e");
@@ -443,6 +517,10 @@ color: currentMode == DoseReminderMode.alarm
 
                   _buildAlarmSoundCard(context, preferenceNotifier),
 
+                  _buildVoiceAlarmCard(context, preferenceNotifier),
+
+                  _buildAlarmStyleCard(context, preferenceNotifier),
+
                   _buildSnoozeCard(context, preferenceNotifier),
 
                   SettingsCardWrapper(
@@ -621,6 +699,631 @@ size: 24,
                 ],
               ),
             ),
+    );
+  }
+
+  Future<void> _toggleVoiceAlarmPreview(
+    BuildContext context,
+    PreferenceNotifier preferenceNotifier,
+  ) async {
+    if (_isVoicePreviewPlaying) {
+      await _alarmPreviewTts?.stop();
+      if (mounted) setState(() => _isVoicePreviewPlaying = false);
+      return;
+    }
+
+    final langCode =
+        Localizations.maybeLocaleOf(context)?.languageCode ?? 'es';
+    await AlarmSoundService.stopPreview();
+    if (mounted) {
+      setState(() {
+        _activePreviewId = null;
+        _isVoicePreviewPlaying = true;
+      });
+    }
+
+    final includeName = preferenceNotifier.voiceAlarmIncludePatientName;
+    final includeDose = preferenceNotifier.voiceAlarmIncludeDose;
+    final includeLocation = preferenceNotifier.voiceAlarmIncludeLocation;
+
+    final lower = langCode.toLowerCase();
+    final samplePhrase = buildVoiceAlarmPhrase(
+      langCode: langCode,
+      medicationName: lower.startsWith('en')
+          ? 'Paracetamol 500 milligrams'
+          : (lower.startsWith('pt')
+              ? 'Paracetamol 500 miligramas'
+              : 'Paracetamol 500 miligramos'),
+      doseText: includeDose
+          ? (lower.startsWith('en')
+              ? '1 tablet'
+              : (lower.startsWith('pt') ? '1 comprimido' : '1 tableta'))
+          : null,
+      personName: includeName ? (lower.startsWith('en') ? 'Maria' : 'María') : null,
+      location: includeLocation ? '204' : null,
+      isCaregiverPatient: false,
+      isAnimal: false,
+      hideMedName: false,
+      includeLocation: includeLocation,
+    );
+
+    final tts = _alarmPreviewTts ?? FlutterTts();
+    _alarmPreviewTts = tts;
+    await configureAlarmTts(
+      tts,
+      langCode: langCode,
+      voiceName: preferenceNotifier.voiceAlarmVoiceName ??
+          preferenceNotifier.midiVoiceName,
+      voiceLocale: preferenceNotifier.voiceAlarmVoiceLocale ??
+          preferenceNotifier.midiVoiceLocale,
+      speedMultiplier: preferenceNotifier.midiVoiceSpeed,
+    );
+
+    try {
+      await tts.speak(samplePhrase);
+    } finally {
+      if (mounted) {
+        setState(() => _isVoicePreviewPlaying = false);
+      }
+    }
+  }
+
+  Future<void> _openAlarmVoiceSelector(
+    BuildContext context,
+    PreferenceNotifier preferenceNotifier,
+  ) async {
+    final l10n = AppLocalizations.of(context);
+    final palette = AppTheme.of(context);
+    final langCode =
+        Localizations.maybeLocaleOf(context)?.languageCode ?? 'es';
+    final voiceService = VoiceService();
+    await voiceService.updateLanguage(langCode);
+    final voices = await voiceService.getAvailableVoices(forceRefresh: true);
+    voiceService.dispose();
+
+    if (!context.mounted) return;
+    final currentVoiceName = preferenceNotifier.voiceAlarmVoiceName ??
+        preferenceNotifier.midiVoiceName;
+
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: palette.cardColor,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetContext) {
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const SizedBox(height: 12),
+              Text(
+                l10n?.voiceAlarmVoiceTitle ?? 'Voz de la alarma',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                  color: palette.primaryTextColor,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Flexible(
+                child: ListView(
+                  shrinkWrap: true,
+                  children: [
+                    ListTile(
+                      leading: AppIcon(
+                        icon: HugeIcons.strokeRoundedVolumeHigh,
+                        color: currentVoiceName == null
+                            ? palette.primaryColor
+                            : palette.secondaryTextColor,
+                        size: 20,
+                      ),
+                      title: Text(
+                        l10n?.voiceAlarmVoiceSystemDefault ??
+                            'Predeterminada del sistema',
+                        style: TextStyle(
+                          color: palette.primaryTextColor,
+                          fontWeight: currentVoiceName == null
+                              ? FontWeight.bold
+                              : FontWeight.w500,
+                        ),
+                      ),
+                      trailing: currentVoiceName == null
+                          ? AppIcon(
+                              icon: HugeIcons.strokeRoundedTick02,
+                              color: palette.primaryColor,
+                              size: 18,
+                            )
+                          : null,
+                      onTap: () {
+                        preferenceNotifier.setVoiceAlarmVoice(null, null);
+                        Navigator.pop(sheetContext);
+                      },
+                    ),
+                    for (final v in voices)
+                      ListTile(
+                        leading: AppIcon(
+                          icon: HugeIcons.strokeRoundedVoice,
+                          color: currentVoiceName == v.name
+                              ? palette.primaryColor
+                              : palette.secondaryTextColor,
+                          size: 20,
+                        ),
+                        title: Text(
+                          v.displayName,
+                          style: TextStyle(
+                            color: palette.primaryTextColor,
+                            fontWeight: currentVoiceName == v.name
+                                ? FontWeight.bold
+                                : FontWeight.w500,
+                          ),
+                        ),
+                        subtitle: Text(
+                          v.locale,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: palette.secondaryTextColor,
+                          ),
+                        ),
+                        trailing: currentVoiceName == v.name
+                            ? AppIcon(
+                                icon: HugeIcons.strokeRoundedTick02,
+                                color: palette.primaryColor,
+                                size: 18,
+                              )
+                            : null,
+                        onTap: () {
+                          preferenceNotifier.setVoiceAlarmVoice(
+                            v.name,
+                            v.locale,
+                          );
+                          if (preferenceNotifier.midiVoiceName == null) {
+                            preferenceNotifier.setMidiVoice(v.name, v.locale);
+                          }
+                          Navigator.pop(sheetContext);
+                        },
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 8),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildVoiceAlarmCard(
+    BuildContext context,
+    PreferenceNotifier preferenceNotifier,
+  ) {
+    final l10n = AppLocalizations.of(context);
+    final palette = AppTheme.of(context);
+    final canUse = context.watch<SubscriptionNotifier>().canUseVoiceAlarm;
+
+    if (!canUse) {
+      return SettingsActionTileCard(
+        title: l10n?.voiceAlarmCardTitle ?? 'Alarma con Voz',
+        subtitle: l10n?.voiceAlarmProLockedSubtitle ??
+            'Disponible en planes Pro y Familiar. Toca para ver planes.',
+        icon: HugeIcons.strokeRoundedVoice,
+        iconColor: palette.primaryColor,
+        isPro: true,
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const SubscriptionPage()),
+        ),
+      );
+    }
+
+    final enabled = preferenceNotifier.voiceAlarmEnabled;
+    final includeName = preferenceNotifier.voiceAlarmIncludePatientName;
+    final includeDose = preferenceNotifier.voiceAlarmIncludeDose;
+    final includeLocation = preferenceNotifier.voiceAlarmIncludeLocation;
+    final speakOnBanner = preferenceNotifier.voiceAlarmSpeakOnBanner;
+    final repeatEnabled = preferenceNotifier.voiceAlarmRepeat;
+    final repeatIntervalSec =
+        preferenceNotifier.voiceAlarmRepeatIntervalSeconds;
+
+    return SettingsCardWrapper(
+      title: l10n?.voiceAlarmCardTitle ?? 'Alarma con Voz',
+      subtitle: l10n?.voiceAlarmCardSubtitle ??
+          'Lee en voz alta el medicamento y la persona al sonar la alarma. Ideal para adultos mayores y familias.',
+      child: Column(
+        children: [
+          SwitchListTile.adaptive(
+            contentPadding: EdgeInsets.zero,
+            title: Text(
+              l10n?.voiceAlarmEnableTitle ?? 'Activar alarma hablada',
+              style: TextStyle(
+                color: palette.primaryTextColor,
+                fontWeight: FontWeight.w600,
+                fontSize: 14,
+              ),
+            ),
+            secondary: AppIcon(
+              icon: HugeIcons.strokeRoundedVoice,
+              color: enabled ? palette.primaryColor : palette.secondaryTextColor,
+              size: 22,
+            ),
+            value: enabled,
+            activeTrackColor: palette.primaryColor,
+            onChanged: (val) => preferenceNotifier.setVoiceAlarmEnabled(val),
+          ),
+          if (enabled) ...[
+            const Divider(height: 12),
+            SwitchListTile.adaptive(
+              contentPadding: EdgeInsets.zero,
+              title: Text(
+                l10n?.voiceAlarmIncludeNameTitle ??
+                    'Decir nombre de la persona',
+                style: TextStyle(
+                  color: palette.primaryTextColor,
+                  fontSize: 13.5,
+                ),
+              ),
+              value: includeName,
+              activeTrackColor: palette.primaryColor,
+              onChanged: (val) =>
+                  preferenceNotifier.setVoiceAlarmIncludePatientName(val),
+            ),
+            SwitchListTile.adaptive(
+              contentPadding: EdgeInsets.zero,
+              title: Text(
+                l10n?.voiceAlarmIncludeDoseTitle ?? 'Decir dosis a tomar',
+                style: TextStyle(
+                  color: palette.primaryTextColor,
+                  fontSize: 13.5,
+                ),
+              ),
+              value: includeDose,
+              activeTrackColor: palette.primaryColor,
+              onChanged: (val) =>
+                  preferenceNotifier.setVoiceAlarmIncludeDose(val),
+            ),
+            SwitchListTile.adaptive(
+              contentPadding: EdgeInsets.zero,
+              title: Text(
+                l10n?.voiceAlarmIncludeLocationTitle ??
+                    'Decir habitación / ubicación',
+                style: TextStyle(
+                  color: palette.primaryTextColor,
+                  fontSize: 13.5,
+                ),
+              ),
+              value: includeLocation,
+              activeTrackColor: palette.primaryColor,
+              onChanged: (val) =>
+                  preferenceNotifier.setVoiceAlarmIncludeLocation(val),
+            ),
+            SwitchListTile.adaptive(
+              contentPadding: EdgeInsets.zero,
+              title: Text(
+                l10n?.voiceAlarmSpeakOnBannerTitle ??
+                    'Hablar también en notificación flotante',
+                style: TextStyle(
+                  color: palette.primaryTextColor,
+                  fontSize: 13.5,
+                ),
+              ),
+              value: speakOnBanner,
+              activeTrackColor: palette.primaryColor,
+              onChanged: (val) =>
+                  preferenceNotifier.setVoiceAlarmSpeakOnBanner(val),
+            ),
+            SwitchListTile.adaptive(
+              contentPadding: EdgeInsets.zero,
+              title: Text(
+                l10n?.voiceAlarmRepeatTitle ?? 'Repetir aviso de voz',
+                style: TextStyle(
+                  color: palette.primaryTextColor,
+                  fontSize: 13.5,
+                ),
+              ),
+              value: repeatEnabled,
+              activeTrackColor: palette.primaryColor,
+              onChanged: (val) => preferenceNotifier.setVoiceAlarmRepeat(val),
+            ),
+            if (repeatEnabled)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 4),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      l10n?.voiceAlarmRepeatIntervalTitle ??
+                          'Intervalo de repetición',
+                      style: TextStyle(
+                        color: palette.secondaryTextColor,
+                        fontSize: 13,
+                      ),
+                    ),
+                    DropdownButton<int>(
+                      value: const [3, 5, 8, 10, 15].contains(repeatIntervalSec)
+                          ? repeatIntervalSec
+                          : 5,
+                      underline: const SizedBox.shrink(),
+                      dropdownColor: palette.cardColor,
+                      style: TextStyle(
+                        color: palette.primaryColor,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13.5,
+                      ),
+                      items: const [3, 5, 8, 10, 15]
+                          .map(
+                            (sec) => DropdownMenuItem<int>(
+                              value: sec,
+                              child: Text('${sec}s'),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: (val) {
+                        if (val != null) {
+                          preferenceNotifier
+                              .setVoiceAlarmRepeatIntervalSeconds(val);
+                        }
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: AppIcon(
+                icon: HugeIcons.strokeRoundedVolumeHigh,
+                color: palette.primaryColor,
+                size: 20,
+              ),
+              title: Text(
+                l10n?.voiceAlarmVoiceTitle ?? 'Voz de la alarma',
+                style: TextStyle(
+                  color: palette.primaryTextColor,
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              subtitle: Text(
+                preferenceNotifier.voiceAlarmVoiceName ??
+                    preferenceNotifier.midiVoiceName ??
+                    (l10n?.voiceAlarmVoiceSystemDefault ??
+                        'Predeterminada del sistema'),
+                style: TextStyle(
+                  color: palette.secondaryTextColor,
+                  fontSize: 12,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              trailing: const AppIcon(
+                icon: HugeIcons.strokeRoundedArrowRight01,
+                size: 18,
+                color: Colors.grey,
+              ),
+              onTap: () => _openAlarmVoiceSelector(context, preferenceNotifier),
+            ),
+            const SizedBox(height: 8),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: () =>
+                    _toggleVoiceAlarmPreview(context, preferenceNotifier),
+                icon: AppIcon(
+                  icon: _isVoicePreviewPlaying
+                      ? HugeIcons.strokeRoundedStop
+                      : HugeIcons.strokeRoundedVolumeHigh,
+                  size: 18,
+                  color: palette.primaryColor,
+                ),
+                label: Text(
+                  _isVoicePreviewPlaying
+                      ? (l10n?.voiceAlarmStopPreviewButton ?? 'Detener ejemplo')
+                      : (l10n?.voiceAlarmPreviewButton ?? 'Escuchar ejemplo'),
+                  style: TextStyle(
+                    fontWeight: FontWeight.w600,
+                    color: palette.primaryColor,
+                  ),
+                ),
+                style: OutlinedButton.styleFrom(
+                  side: BorderSide(
+                    color: palette.primaryColor.withValues(alpha: 0.35),
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  padding: const EdgeInsets.symmetric(vertical: 10),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAlarmStyleCard(
+    BuildContext context,
+    PreferenceNotifier preferenceNotifier,
+  ) {
+    final l10n = AppLocalizations.of(context);
+    final palette = AppTheme.of(context);
+    final selectedColorKey = preferenceNotifier.alarmThemeColor;
+    final animatedBg = preferenceNotifier.alarmAnimatedBackground;
+    final photoPath = preferenceNotifier.alarmBackgroundImagePath;
+    final hasPhoto = photoPath != null && File(photoPath).existsSync();
+
+    const swatches = <MapEntry<String, Color>>[
+      MapEntry('blue', Color(0xFF2563EB)),
+      MapEntry('emerald', Color(0xFF10B981)),
+      MapEntry('purple', Color(0xFF8B5CF6)),
+      MapEntry('amber', Color(0xFFF59E0B)),
+      MapEntry('rose', Color(0xFFF43F5E)),
+      MapEntry('teal', Color(0xFF14B8A6)),
+    ];
+
+    return SettingsCardWrapper(
+      title: l10n?.alarmStyleCardTitle ?? 'Apariencia de la Alarma',
+      subtitle: l10n?.alarmStyleCardSubtitle ??
+          'Personaliza el color, la animación del fondo o elige una foto propia.',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            l10n?.alarmStyleColorLabel ?? 'Color de acento',
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: palette.primaryTextColor,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: swatches.map((entry) {
+              final isSelected = selectedColorKey == entry.key;
+              return GestureDetector(
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  preferenceNotifier.setAlarmThemeColor(entry.key);
+                },
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: entry.value,
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: isSelected ? Colors.white : Colors.transparent,
+                      width: 2.5,
+                    ),
+                    boxShadow: isSelected
+                        ? [
+                            BoxShadow(
+                              color: entry.value.withValues(alpha: 0.45),
+                              blurRadius: 10,
+                              spreadRadius: 1,
+                            ),
+                          ]
+                        : null,
+                  ),
+                  child: isSelected
+                      ? const Center(
+                          child: AppIcon(
+                            icon: HugeIcons.strokeRoundedTick02,
+                            color: Colors.white,
+                            size: 18,
+                          ),
+                        )
+                      : null,
+                ),
+              );
+            }).toList(),
+          ),
+          const Divider(height: 24),
+          SwitchListTile.adaptive(
+            contentPadding: EdgeInsets.zero,
+            title: Text(
+              l10n?.alarmStyleAnimatedBgTitle ??
+                  'Fondo degradado en movimiento',
+              style: TextStyle(
+                color: palette.primaryTextColor,
+                fontSize: 13.5,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            secondary: AppIcon(
+              icon: HugeIcons.strokeRoundedSparkles,
+              color: animatedBg
+                  ? palette.primaryColor
+                  : palette.secondaryTextColor,
+              size: 20,
+            ),
+            value: animatedBg,
+            activeTrackColor: palette.primaryColor,
+            onChanged: (val) =>
+                preferenceNotifier.setAlarmAnimatedBackground(val),
+          ),
+          const Divider(height: 16),
+          Text(
+            l10n?.alarmStyleCustomPhotoTitle ?? 'Foto de fondo personalizada',
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: palette.primaryTextColor,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              if (hasPhoto) ...[
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(10),
+                  child: Image.file(
+                    File(photoPath),
+                    width: 48,
+                    height: 48,
+                    fit: BoxFit.cover,
+                  ),
+                ),
+                const SizedBox(width: 12),
+              ],
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () async {
+                    final picker = ImagePicker();
+                    final picked = await picker.pickImage(
+                      source: ImageSource.gallery,
+                      maxWidth: 1600,
+                      imageQuality: 85,
+                    );
+                    if (picked != null) {
+                      await preferenceNotifier
+                          .setAlarmBackgroundImagePath(picked.path);
+                    }
+                  },
+                  icon: AppIcon(
+                    icon: HugeIcons.strokeRoundedImage02,
+                    size: 18,
+                    color: palette.primaryColor,
+                  ),
+                  label: Text(
+                    hasPhoto
+                        ? (l10n?.alarmStyleChangePhoto ?? 'Cambiar foto')
+                        : (l10n?.alarmStylePickPhoto ?? 'Elegir foto'),
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      color: palette.primaryColor,
+                    ),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    side: BorderSide(
+                      color: palette.primaryColor.withValues(alpha: 0.35),
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                  ),
+                ),
+              ),
+              if (hasPhoto) ...[
+                const SizedBox(width: 8),
+                IconButton(
+                  tooltip: l10n?.alarmStyleRemovePhoto ?? 'Quitar foto',
+                  onPressed: () =>
+                      preferenceNotifier.setAlarmBackgroundImagePath(null),
+                  icon: const AppIcon(
+                    icon: HugeIcons.strokeRoundedDelete02,
+                    color: AppTheme.errorColor,
+                    size: 20,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ],
+      ),
     );
   }
 

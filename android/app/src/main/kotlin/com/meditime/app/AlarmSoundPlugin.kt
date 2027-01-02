@@ -17,7 +17,9 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 import android.provider.Settings
+import android.speech.tts.TextToSpeech
 import android.util.Log
+import java.util.Locale
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.embedding.engine.plugins.activity.ActivityAware
 import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
@@ -42,6 +44,7 @@ class AlarmSoundPlugin : FlutterPlugin, ActivityAware, PluginRegistry.ActivityRe
         private val mainHandler = Handler(Looper.getMainLooper())
         private var alarmStopRunnable: Runnable? = null
         private var previewStopRunnable: Runnable? = null
+        private var bgTts: TextToSpeech? = null
         private const val MAX_ALARM_DURATION_MS = 5 * 60 * 1000L
 
         private fun getRawResourceUri(ctx: Context, resourceName: String): Uri? {
@@ -228,6 +231,7 @@ class AlarmSoundPlugin : FlutterPlugin, ActivityAware, PluginRegistry.ActivityRe
         fun stopAlarm(ctx: Context? = null) {
             alarmStopRunnable?.let { mainHandler.removeCallbacks(it) }
             alarmStopRunnable = null
+            stopBackgroundVoice()
 
             try {
                 mediaPlayer?.let {
@@ -328,6 +332,64 @@ class AlarmSoundPlugin : FlutterPlugin, ActivityAware, PluginRegistry.ActivityRe
             }
         }
 
+        @Synchronized
+        fun speakBackgroundVoice(ctx: Context, text: String, langCode: String) {
+            stopBackgroundVoice()
+            val appCtx = ctx.applicationContext ?: ctx
+            val locale = when {
+                langCode.lowercase().startsWith("en") -> Locale("en", "US")
+                langCode.lowercase().startsWith("pt") -> Locale("pt", "BR")
+                else -> Locale("es", "MX")
+            }
+            mainHandler.post {
+                try {
+                    var instance: TextToSpeech? = null
+                    instance = TextToSpeech(appCtx) { status ->
+                        if (status == TextToSpeech.SUCCESS) {
+                            try {
+                                instance?.language = locale
+                                instance?.setAudioAttributes(
+                                    AudioAttributes.Builder()
+                                        .setUsage(AudioAttributes.USAGE_ALARM)
+                                        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                                        .build()
+                                )
+                                instance?.speak(
+                                    text,
+                                    TextToSpeech.QUEUE_FLUSH,
+                                    null,
+                                    "meddue_voice_alarm"
+                                )
+                            } catch (e: Exception) {
+                                Log.e(TAG, "Error reproduciendo TTS en segundo plano", e)
+                            }
+                        } else {
+                            Log.w(TAG, "TextToSpeech init falló con status=$status")
+                        }
+                    }
+                    bgTts = instance
+                } catch (e: Exception) {
+                    Log.e(TAG, "Error creando TextToSpeech en segundo plano", e)
+                }
+            }
+        }
+
+        @Synchronized
+        fun stopBackgroundVoice() {
+            val instance = bgTts
+            bgTts = null
+            if (instance != null) {
+                mainHandler.post {
+                    try {
+                        instance.stop()
+                    } catch (_: Exception) {}
+                    try {
+                        instance.shutdown()
+                    } catch (_: Exception) {}
+                }
+            }
+        }
+
         fun getSystemRingtones(ctx: Context): List<Map<String, String>> {
             val result = mutableListOf<Map<String, String>>()
             var cursor: Cursor? = null
@@ -413,6 +475,18 @@ class AlarmSoundPlugin : FlutterPlugin, ActivityAware, PluginRegistry.ActivityRe
             }
             "stopPreview" -> {
                 stopPreview()
+                result.success(true)
+            }
+            "speakBackgroundVoice" -> {
+                val text = call.argument<String>("text") ?: ""
+                val langCode = call.argument<String>("langCode") ?: "es"
+                if (text.isNotEmpty()) {
+                    speakBackgroundVoice(ctx, text, langCode)
+                }
+                result.success(true)
+            }
+            "stopBackgroundVoice" -> {
+                stopBackgroundVoice()
                 result.success(true)
             }
             "getRingtones" -> {

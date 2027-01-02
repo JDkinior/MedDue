@@ -4,6 +4,7 @@ import 'package:meditime/theme/app_theme.dart';
 import 'package:meditime/screens/shared/accesibilidad_page.dart';
 import 'package:meditime/screens/shared/diseno_apariencia_page.dart';
 import 'package:meditime/screens/shared/notificaciones_opciones_page.dart';
+import 'package:meditime/screens/shared/permisos_page.dart';
 import 'package:meditime/screens/shared/datos_privacidad_page.dart';
 import 'package:meditime/services/auth_service.dart';
 import 'package:meditime/notifiers/preference_notifier.dart';
@@ -109,6 +110,17 @@ class OpcionesPage extends StatelessWidget {
               onTap: () => Navigator.push(
                 context,
                 MaterialPageRoute(builder: (_) => const NotificacionesOpcionesPage()),
+              ),
+            ),
+            SettingsActionTileCard(
+              title: l10n?.optionsPermissions ?? 'Permisos',
+              subtitle: l10n?.optionsPermissionsSubtitle ??
+                  'Notificaciones, pantalla completa, alarmas exactas y batería siempre a la mano.',
+              icon: HugeIcons.strokeRoundedShield01,
+              iconColor: Colors.teal,
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const PermisosPage()),
               ),
             ),
             SettingsActionTileCard(
